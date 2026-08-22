@@ -13,6 +13,9 @@ export declare class SiteController {
     private readonly cacheTtlMs;
     private siteUrl;
     private adminUrl;
+    private sitemapCache;
+    private readonly sitemapCacheTtl;
+    private readonly logger;
     constructor(apiService: ApiService, seoService: SeoService, configService: ConfigService);
     private loadSettings;
     private getCachedSettings;
@@ -24,9 +27,9 @@ export declare class SiteController {
     search(q: string, res: Response, req: Request, page?: string): Promise<void>;
     sitemap(res: Response): Promise<void>;
     robots(res: Response): void;
-    private buildQuery;
-    private getTheme;
-    private renderPage;
-    private renderError;
-    private renderNotFound;
+    private refreshSitemap;
+    private generateSitemapXml;
+    res: any;
+    type(: any): any;
+    send(txt: any): any;
 }

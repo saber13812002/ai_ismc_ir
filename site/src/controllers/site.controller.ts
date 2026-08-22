@@ -21,6 +21,9 @@ export class SiteController {
   private readonly cacheTtlMs = 60 * 1000; // ۶۰ ثانیه
   private siteUrl: string;
   private adminUrl: string;
+  private sitemapCache: { xml: string; lastUpdated: number } | null = null;
+  private readonly sitemapCacheTtl = 60 * 60 * 1000; // 1 hour
+  private readonly logger = new Logger(SiteController.name);
 
   constructor(
     private apiService: ApiService,
@@ -30,6 +33,8 @@ export class SiteController {
     this.siteUrl = this.configService.get<string>('siteUrl') || 'http://localhost:3001';
     this.adminUrl = this.configService.get<string>('adminUrl') || 'http://localhost:3000';
     this.loadSettings();
+    this.refreshSitemap();
+    setInterval(() => this.refreshSitemap(), this.sitemapCacheTtl);
   }
 
   private async loadSettings() {
@@ -382,7 +387,90 @@ Allow: /
 Disallow: /search
 Sitemap: ${this.siteUrl}/sitemap.xml`;
 
-    res.type('text/plain').send(txt);
+  private async refreshSitemap() {
+    try {
+      const xml = await this.generateSitemapXml();
+      this.sitemapCache = { xml, lastUpdated: Date.now() };
+    } catch (e) {
+      this.logger.error('Failed to refresh sitemap', e);
+    }
+  }
+
+  private async generateSitemapXml(): Promise<string> {
+    const allContents: any[] = [];
+    let page = 1;
+    let hasMore = true;
+
+    while (hasMore) {
+      const res = await this.apiService.getPublishedContents({ page, per_page: 50 });
+      allContents.push(...res.data);
+      hasMore = res.meta.current_page < res.meta.last_page;
+      page++;
+    }
+
+    const pagesResult = await this.apiService.getPublishedPages({ per_page: 100 }).catch(() => null);
+    const pages = pagesResult?.data || [];
+
+    let categories: any[] = [];
+    let tags: any[] = [];
+    try {
+      categories = await this.apiService.getCategories();
+    } catch (e) {
+      this.logger.warn('Failed to fetch categories for sitemap', e);
+    }
+    try {
+      tags = await this.apiService.getTags();
+    } catch (e) {
+      this.logger.warn('Failed to fetch tags for sitemap', e);
+    }
+
+    const urls = allContents.map((c) => {
+      return `  <url>
+    <loc>${this.siteUrl}/article/${c.slug}</loc>
+    <lastmod>${c.updated_at}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`;
+    }).join('\n');
+
+    const pageUrls = pages.map((p: any) => {
+      return `  <url>
+    <loc>${this.siteUrl}/page/${p.slug}</loc>
+    <lastmod>${p.updated_at}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>`;
+    }).join('\n');
+
+    const categoryUrls = categories.map((c) => {
+      return `  <url>
+    <loc>${this.siteUrl}/category/${c.slug}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>`;
+    }).join('\n');
+
+    const tagUrls = tags.map((t) => {
+      return `  <url>
+    <loc>${this.siteUrl}/?tag_id=${t.id}</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>`;
+    }).join('\n');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${this.siteUrl}</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+${urls}
+${pageUrls}
+${categoryUrls}
+${tagUrls}
+</urlset>`;
+  }    res.type('text/plain').send(txt);
   }
 
   /** ساخت query string با حفظ فیلترها برای صفحه‌بندی */

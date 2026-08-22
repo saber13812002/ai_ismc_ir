@@ -11,13 +11,14 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
+var SiteController_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SiteController = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const api_service_1 = require("../services/api.service");
 const seo_service_1 = require("../services/seo.service");
-let SiteController = class SiteController {
+let SiteController = SiteController_1 = class SiteController {
     apiService;
     seoService;
     configService;
@@ -28,6 +29,9 @@ let SiteController = class SiteController {
     cacheTtlMs = 60 * 1000;
     siteUrl;
     adminUrl;
+    sitemapCache = null;
+    sitemapCacheTtl = 60 * 60 * 1000;
+    logger = new Logger(SiteController_1.name);
     constructor(apiService, seoService, configService) {
         this.apiService = apiService;
         this.seoService = seoService;
@@ -35,6 +39,8 @@ let SiteController = class SiteController {
         this.siteUrl = this.configService.get('siteUrl') || 'http://localhost:3001';
         this.adminUrl = this.configService.get('adminUrl') || 'http://localhost:3000';
         this.loadSettings();
+        this.refreshSitemap();
+        setInterval(() => this.refreshSitemap(), this.sitemapCacheTtl);
     }
     async loadSettings() {
         try {
@@ -323,50 +329,87 @@ ${pageUrls}
 Allow: /
 Disallow: /search
 Sitemap: ${this.siteUrl}/sitemap.xml`;
-        res.type('text/plain').send(txt);
     }
-    buildQuery(filters, overrides = {}) {
-        const q = {};
-        if (filters.search)
-            q.search = filters.search;
-        if (filters.category_id)
-            q.category_id = filters.category_id;
-        if (filters.tag_id)
-            q.tag_id = filters.tag_id;
-        if (filters.type)
-            q.type = filters.type;
-        Object.entries(overrides).forEach(([k, v]) => {
-            if (v !== undefined && v !== null && v !== '')
-                q[k] = String(v);
-        });
-        return new URLSearchParams(q).toString();
+    async refreshSitemap() {
+        try {
+            const xml = await this.generateSitemapXml();
+            this.sitemapCache = { xml, lastUpdated: Date.now() };
+        }
+        catch (e) {
+            this.logger.error('Failed to refresh sitemap', e);
+        }
     }
-    getTheme(req) {
-        const theme = req.cookies?.theme;
-        return theme === 'dark' ? 'dark' : 'light';
+    async generateSitemapXml() {
+        const allContents = [];
+        let page = 1;
+        let hasMore = true;
+        while (hasMore) {
+            const res = await this.apiService.getPublishedContents({ page, per_page: 50 });
+            allContents.push(...res.data);
+            hasMore = res.meta.current_page < res.meta.last_page;
+            page++;
+        }
+        const pagesResult = await this.apiService.getPublishedPages({ per_page: 100 }).catch(() => null);
+        const pages = pagesResult?.data || [];
+        let categories = [];
+        let tags = [];
+        try {
+            categories = await this.apiService.getCategories();
+        }
+        catch (e) {
+            this.logger.warn('Failed to fetch categories for sitemap', e);
+        }
+        try {
+            tags = await this.apiService.getTags();
+        }
+        catch (e) {
+            this.logger.warn('Failed to fetch tags for sitemap', e);
+        }
+        const urls = allContents.map((c) => {
+            return `  <url>
+    <loc>${this.siteUrl}/article/${c.slug}</loc>
+    <lastmod>${c.updated_at}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`;
+        }).join('\n');
+        const pageUrls = pages.map((p) => {
+            return `  <url>
+    <loc>${this.siteUrl}/page/${p.slug}</loc>
+    <lastmod>${p.updated_at}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>`;
+        }).join('\n');
+        const categoryUrls = categories.map((c) => {
+            return `  <url>
+    <loc>${this.siteUrl}/category/${c.slug}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>`;
+        }).join('\n');
+        const tagUrls = tags.map((t) => {
+            return `  <url>
+    <loc>${this.siteUrl}/?tag_id=${t.id}</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>`;
+        }).join('\n');
+        return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${this.siteUrl}</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+${urls}
+${pageUrls}
+${categoryUrls}
+${tagUrls}
+</urlset>`;
     }
-    renderPage(res, view, data) {
-        data.buildQuery = (overrides = {}) => this.buildQuery(data.filters || {}, overrides);
-        data.adminUrl = this.adminUrl;
-        res.render(view, data);
-    }
-    renderError(res, error, req) {
-        res.status(500).render('error', {
-            message: 'خطایی رخ داده است',
-            settings: this.settings,
-            menus: this.menus,
-            seo: '<title>خطا</title>',
-            theme: req ? this.getTheme(req) : 'light',
-        });
-    }
-    renderNotFound(res, req) {
-        res.status(404).render('404', {
-            settings: this.settings,
-            menus: this.menus,
-            seo: '<title>صفحه یافت نشد</title>',
-            theme: req ? this.getTheme(req) : 'light',
-        });
-    }
+    res;
+    type() { }
 };
 exports.SiteController = SiteController;
 __decorate([
@@ -434,10 +477,59 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], SiteController.prototype, "robots", null);
-exports.SiteController = SiteController = __decorate([
+exports.SiteController = SiteController = SiteController_1 = __decorate([
     (0, common_1.Controller)(),
     __metadata("design:paramtypes", [api_service_1.ApiService,
         seo_service_1.SeoService,
         config_1.ConfigService])
 ], SiteController);
+buildQuery(filters, any, overrides, (Record) = {});
+string;
+{
+    const q = {};
+    if (filters.search)
+        q.search = filters.search;
+    if (filters.category_id)
+        q.category_id = filters.category_id;
+    if (filters.tag_id)
+        q.tag_id = filters.tag_id;
+    if (filters.type)
+        q.type = filters.type;
+    Object.entries(overrides).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '')
+            q[k] = String(v);
+    });
+    return new URLSearchParams(q).toString();
+}
+getTheme(req, Request);
+string;
+{
+    const theme = req.cookies?.theme;
+    return theme === 'dark' ? 'dark' : 'light';
+}
+renderPage(res, Response, view, string, data, any);
+{
+    data.buildQuery = (overrides = {}) => this.buildQuery(data.filters || {}, overrides);
+    data.adminUrl = this.adminUrl;
+    res.render(view, data);
+}
+renderError(res, Response, error, any, req ?  : Request);
+{
+    res.status(500).render('error', {
+        message: 'خطایی رخ داده است',
+        settings: this.settings,
+        menus: this.menus,
+        seo: '<title>خطا</title>',
+        theme: req ? this.getTheme(req) : 'light',
+    });
+}
+renderNotFound(res, Response, req ?  : Request);
+{
+    res.status(404).render('404', {
+        settings: this.settings,
+        menus: this.menus,
+        seo: '<title>صفحه یافت نشد</title>',
+        theme: req ? this.getTheme(req) : 'light',
+    });
+}
 //# sourceMappingURL=site.controller.js.map
