@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class SiteSettingResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'site_name' => $this->site_name,
+            'logo' => $this->logo,
+            'default_cover_image' => $this->default_cover_image,
+            'favicon' => $this->favicon,
+            'description' => $this->description,
+            'keywords' => $this->keywords,
+            'google_analytics_id' => $this->google_analytics_id,
+            'google_search_console' => $this->google_search_console,
+            'twitter_handle' => $this->twitter_handle,
+            'facebook_url' => $this->facebook_url,
+            'instagram_url' => $this->instagram_url,
+            'telegram_url' => $this->telegram_url,
+            'footer_text' => $this->footer_text,
+            'primary_color' => $this->primary_color,
+            'updated_at' => $this->updated_at,
+        ];
+    }
+}

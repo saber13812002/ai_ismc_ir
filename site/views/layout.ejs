@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <% if (typeof seo !== 'undefined' && seo) { %>
+    <%- seo %>
+  <% } %>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <a href="/" class="logo">
+          <% if (typeof settings !== 'undefined' && settings.logo) { %>
+            <img src="<%= settings.logo %>" alt="<%= settings.site_name %>" />
+          <% } else { %>
+            📋 <%= settings?.site_name || 'سامانه محتوا' %>
+          <% } %>
+        </a>
+        <nav class="main-nav">
+          <% if (typeof menus !== 'undefined' && menus) { %>
+            <% menus.forEach(function(item) { %>
+              <a href="<%= item.url %>"<%= item.type === 'external' ? ' target="_blank"' : '' %>>
+                <%= item.title %>
+              </a>
+            <% }) %>
+          <% } %>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main">
+    <div class="container">
+      <%- body %>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><%= settings?.footer_text || '© سامانه مدیریت محتوا' %></p>
+    </div>
+  </footer>
+</body>
+</html>

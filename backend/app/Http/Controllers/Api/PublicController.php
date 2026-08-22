@@ -1,0 +1,218 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\ContentResource;
+use App\Http\Resources\MenuItemResource;
+use App\Http\Resources\SiteSettingResource;
+use App\Models\Content;
+use App\Models\MenuItem;
+use App\Models\PageView;
+use App\Models\SiteSetting;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PublicController extends Controller
+{
+    /**
+     * فقط محتواهای منتشر شده برای سایت عمومی
+     */
+    public function publishedContents(Request $request)
+    {
+        // صفحه‌های اختصاصی (type=صفحه) در لیست‌های عمومی نمایش داده نمی‌شوند
+        // و آدرس مستقل خودشان را دارند (/page/slug)
+        $query = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->whereNotNull('published_at')
+            ->orderBy('published_at', 'desc');
+
+        if ($search = $request->get('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('excerpt', 'like', "%{$search}%")
+                  ->orWhere('body', 'like', "%{$search}%");
+            });
+        }
+
+        if ($categoryId = $request->get('category_id')) {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($type = $request->get('type')) {
+            $query->where('type', $type);
+        }
+
+        if ($tagId = $request->get('tag_id')) {
+            $query->whereHas('tags', fn($q) => $q->where('tags.id', $tagId));
+        }
+
+        $perPage = min((int) $request->get('per_page', 12), 50);
+        $contents = $query->paginate($perPage);
+
+        return ContentResource::collection($contents);
+    }
+
+    /**
+     * نمایش یک محتوای منتشر شده
+     */
+    public function showPublished(string $slug)
+    {
+        // فقط مقاله/خبر — صفحه‌های اختصاصی از /page/slug قابل دسترسی هستند
+        $content = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->where('slug', $slug)
+            ->whereNotNull('published_at')
+            ->first();
+
+        if (!$content) {
+            return response()->json([
+                'message' => 'محتوا یافت نشد.',
+            ], 404);
+        }
+
+        return new ContentResource($content);
+    }
+
+    /**
+     * نمایش یک صفحه اختصاصی (type=صفحه) با slug
+     */
+    public function pageBySlug(string $slug)
+    {
+        $page = Content::published()
+            ->where('type', 'صفحه')
+            ->where('slug', $slug)
+            ->whereNotNull('published_at')
+            ->first();
+
+        if (!$page) {
+            return response()->json([
+                'message' => 'صفحه یافت نشد.',
+            ], 404);
+        }
+
+        return new ContentResource($page);
+    }
+
+    /**
+     * فهرست همه صفحه‌های اختصاصی منتشر شده (برای sitemap و منو)
+     */
+    public function publishedPages(Request $request)
+    {
+        $perPage = min((int) $request->get('per_page', 50), 100);
+
+        $pages = Content::published()
+            ->where('type', 'صفحه')
+            ->whereNotNull('published_at')
+            ->orderBy('published_at', 'desc')
+            ->paginate($perPage);
+
+        return ContentResource::collection($pages);
+    }
+
+    /**
+     * ثبت بازدید یک محتوا
+     */
+    public function trackView(Request $request, string $slug): JsonResponse
+    {
+        $content = Content::published()->where('slug', $slug)->first();
+
+        if (!$content) {
+            return response()->json([
+                'message' => 'محتوا یافت نشد.',
+            ], 404);
+        }
+
+        PageView::create([
+            'content_id' => $content->id,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'referer' => $request->header('referer'),
+            'session_id' => session()->getId(),
+        ]);
+
+        $content->increment('views_count');
+
+        return response()->json([
+            'message' => 'بازدید ثبت شد.',
+            'views_count' => $content->fresh()->views_count,
+        ]);
+    }
+
+    /**
+     * آمار بازدید کلی
+     */
+    public function analytics(Request $request)
+    {
+        $totalViews = PageView::count();
+        $totalContents = Content::published()->count();
+        $todayViews = PageView::whereDate('created_at', today())->count();
+        $weekViews = PageView::whereDate('created_at', '>=', now()->subDays(7))->count();
+
+        $topContents = Content::published()
+            ->orderBy('views_count', 'desc')
+            ->limit(10)
+            ->get(['id', 'title', 'slug', 'views_count']);
+
+        $dailyViews = PageView::selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->whereDate('created_at', '>=', now()->subDays(30))
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
+
+        return response()->json([
+            'total_views' => $totalViews,
+            'total_contents' => $totalContents,
+            'today_views' => $todayViews,
+            'week_views' => $weekViews,
+            'top_contents' => $topContents,
+            'daily_views' => $dailyViews,
+        ]);
+    }
+
+    /**
+     * نمایش یک دسته‌بندی با slug برای سایت عمومی
+     */
+    public function categoryBySlug(string $slug)
+    {
+        $category = \App\Models\Category::where('slug', $slug)
+            ->where('is_active', true)
+            ->first();
+
+        if (!$category) {
+            return response()->json([
+                'message' => 'دسته‌بندی یافت نشد.',
+            ], 404);
+        }
+
+        return new \App\Http\Resources\CategoryResource($category);
+    }
+
+    /**
+     * تنظیمات سایت برای سایت عمومی
+     */
+    public function settings(): SiteSettingResource
+    {
+        return new SiteSettingResource(SiteSetting::getSettings());
+    }
+
+    /**
+     * منوهای سایت برای سایت عمومی
+     */
+    public function menus(Request $request)
+    {
+        $query = MenuItem::where('is_active', true)
+            ->whereNull('parent_id')
+            ->with('children');
+
+        if ($location = $request->get('location', 'main')) {
+            $query->where('location', $location);
+        }
+
+        return MenuItemResource::collection(
+            $query->orderBy('sort_order')->get()
+        );
+    }
+}

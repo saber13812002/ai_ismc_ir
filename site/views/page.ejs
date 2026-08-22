@@ -1,0 +1,22 @@
+<%- include('layout-header') %>
+<div class="page-detail">
+  <nav class="breadcrumb">
+    <a href="/">خانه</a>
+    <span>‹</span>
+    <span class="breadcrumb-current"><%= page.title %></span>
+  </nav>
+
+  <h1 class="article-title"><%= page.title %></h1>
+
+  <% if (page.cover_image || settings.default_cover_image) { %>
+    <div class="article-cover">
+      <img src="<%= page.cover_image || settings.default_cover_image %>" alt="<%= page.title %>" />
+    </div>
+  <% } %>
+
+  <div class="article-body page-body">
+    <%- page.body %>
+  </div>
+</div>
+<%- include('partials/player') %>
+<%- include('layout-footer') %>

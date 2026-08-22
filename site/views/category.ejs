@@ -1,0 +1,65 @@
+<%- include('layout-header') %>
+
+<div class="category-page">
+  <header class="category-header">
+    <nav class="breadcrumb">
+      <a href="/">خانه</a>
+      <span>‹</span>
+      <span class="breadcrumb-current"><%= category.name %></span>
+    </nav>
+    <h1 class="page-title"><%= category.name %></h1>
+    <% if (category.description) { %>
+      <p class="category-description"><%= category.description %></p>
+    <% } %>
+    <p class="category-count"><%= meta.total %> محتوا</p>
+  </header>
+
+  <% if (contents.length === 0) { %>
+    <p class="empty">در این دسته‌بندی هنوز محتوایی منتشر نشده است.</p>
+  <% } else { %>
+    <div class="articles-grid">
+      <% contents.forEach(function(content) { %>
+        <article class="article-card">
+          <a href="/article/<%= content.slug %>" class="card-link">
+            <% if (content.cover_image || settings.default_cover_image) { %>
+              <div class="card-image">
+                <img src="<%= content.cover_image || settings.default_cover_image %>" alt="<%= content.title %>" loading="lazy" />
+              </div>
+            <% } %>
+            <div class="card-body">
+              <div class="card-badges">
+                <span class="card-type"><%= content.type || '' %></span>
+              </div>
+              <h2 class="card-title"><%= content.title %></h2>
+              <p class="card-excerpt"><%= content.excerpt || '' %></p>
+              <div class="card-meta">
+                <span><%= content.author?.name || '' %></span>
+                <span>•</span>
+                <span><%= content.reading_time || '' %></span>
+                <span>•</span>
+                <span><%= content.views_count || 0 %> بازدید</span>
+              </div>
+            </div>
+          </a>
+        </article>
+      <% }) %>
+    </div>
+
+    <% if (meta.last_page > 1) { %>
+      <nav class="pagination">
+        <% if (meta.current_page > 1) { %>
+          <a href="?page=<%= meta.current_page - 1 %>" class="page-btn">قبلی</a>
+        <% } %>
+        <% for (let i = 1; i <= meta.last_page; i++) { %>
+          <a href="?page=<%= i %>" class="page-btn <%= i === meta.current_page ? 'active' : '' %>">
+            <%= i.toLocaleString('fa-IR') %>
+          </a>
+        <% } %>
+        <% if (meta.current_page < meta.last_page) { %>
+          <a href="?page=<%= meta.current_page + 1 %>" class="page-btn">بعدی</a>
+        <% } %>
+      </nav>
+    <% } %>
+  <% } %>
+</div>
+<%- include('layout-footer') %>

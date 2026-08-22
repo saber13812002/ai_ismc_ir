@@ -1,0 +1,32 @@
+import type { Request, Response } from 'express';
+import { ConfigService } from '@nestjs/config';
+import { ApiService } from '../services/api.service';
+import { SeoService } from '../services/seo.service';
+export declare class SiteController {
+    private apiService;
+    private seoService;
+    private configService;
+    private settings;
+    private menus;
+    private settingsLoadedAt;
+    private menusLoadedAt;
+    private readonly cacheTtlMs;
+    private siteUrl;
+    private adminUrl;
+    constructor(apiService: ApiService, seoService: SeoService, configService: ConfigService);
+    private loadSettings;
+    private getCachedSettings;
+    private getCachedMenus;
+    home(res: Response, req: Request, page?: string, search?: string, categoryId?: string, tagId?: string, type?: string): Promise<void>;
+    article(slug: string, res: Response, req: Request): Promise<void>;
+    category(slug: string, res: Response, req: Request, page?: string): Promise<void>;
+    page(slug: string, res: Response, req: Request): Promise<void>;
+    search(q: string, res: Response, req: Request, page?: string): Promise<void>;
+    sitemap(res: Response): Promise<void>;
+    robots(res: Response): void;
+    private buildQuery;
+    private getTheme;
+    private renderPage;
+    private renderError;
+    private renderNotFound;
+}

@@ -1,0 +1,97 @@
+<!-- پخش‌کننده پیشرفته و سبک Plyr برای ویدیو و صوت -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css" />
+<script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.min.js"></script>
+<style>
+  .plyr {
+    --plyr-color-main: #2563eb;
+    --plyr-audio-controls-background: var(--surface);
+    --plyr-audio-control-color: var(--text);
+    --plyr-audio-control-color-hover: var(--text-strong);
+    --plyr-menu-background: var(--surface);
+    --plyr-menu-color: var(--text);
+  }
+  [data-theme="dark"] .plyr {
+    --plyr-color-main: #3b82f6;
+  }
+</style>
+<script>
+  (function () {
+    if (typeof Plyr === 'undefined') return;
+
+    var options = {
+      controls: [
+        'play-large', 'play', 'progress', 'current-time', 'duration',
+        'mute', 'volume', 'captions', 'settings', 'pip', 'fullscreen'
+      ],
+      i18n: {
+        restart: 'شروع مجدد',
+        rewind: 'عقب {seektime} ثانیه',
+        play: 'پخش',
+        pause: 'توقف',
+        fastForward: 'جلو {seektime} ثانیه',
+        seek: 'جستجو',
+        seekLabel: '{currentTime} از {duration}',
+        played: 'پخش‌شده',
+        buffered: 'بافر شده',
+        currentTime: 'زمان فعلی',
+        duration: 'مدت',
+        volume: 'صدا',
+        mute: 'بی‌صدا',
+        unmute: 'با صدا',
+        enableCaptions: 'فعال‌سازی زیرنویس',
+        disableCaptions: 'غیرفعال‌سازی زیرنویس',
+        download: 'دانلود',
+        enterFullscreen: 'تمام‌صفحه',
+        exitFullscreen: 'خروج از تمام‌صفحه',
+        frameTitle: 'پخش‌کننده برای {title}',
+        captions: 'زیرنویس‌ها',
+        settings: 'تنظیمات',
+        pip: 'تصویر در تصویر',
+        menuBack: 'بازگشت به منوی قبلی',
+        speed: 'سرعت',
+        normal: 'عادی',
+        quality: 'کیفیت',
+        loop: 'تکرار'
+      }
+    };
+
+    // استخراج provider و شناسه از آدرس iframe (یوتیوب/ویمئو)
+    function parseEmbed(src) {
+      var yt =
+        src.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]+)/) ||
+        src.match(/youtu\.be\/([a-zA-Z0-9_-]+)/);
+      if (yt) return { provider: 'youtube', id: yt[1] };
+
+      var vm =
+        src.match(/player\.vimeo\.com\/video\/(\d+)/) ||
+        src.match(/vimeo\.com\/(\d+)/);
+      if (vm) return { provider: 'vimeo', id: vm[1] };
+
+      return null;
+    }
+
+    // ۱) ویدیو/صوت بومی (فایل‌های mp4 و mp3 و...)
+    document.querySelectorAll('.article-body video, .article-body audio, .page-body video, .page-body audio').forEach(function (el) {
+      new Plyr(el, options);
+    });
+
+    // ۲) iframe های یوتیوب/ویمئو → تبدیل به پخش‌کننده Plyr
+    document.querySelectorAll('.article-body iframe, .page-body iframe').forEach(function (iframe) {
+      var src = iframe.getAttribute('src') || '';
+      var parsed = parseEmbed(src);
+
+      if (!parsed) {
+        // iframe غیرمدیا: فقط ریسپانسیو
+        iframe.classList.add('article-iframe');
+        return;
+      }
+
+      var wrap = document.createElement('div');
+      wrap.className = 'plyr-embed';
+      wrap.setAttribute('data-plyr-provider', parsed.provider);
+      wrap.setAttribute('data-plyr-embed-id', parsed.id);
+      iframe.parentNode.replaceChild(wrap, iframe);
+      new Plyr(wrap, options);
+    });
+  })();
+</script>

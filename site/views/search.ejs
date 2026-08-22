@@ -1,0 +1,39 @@
+<%- include('layout-header') %>
+<div class="search-page">
+  <h1 class="page-title">نتایج جستجو: <%= query %></h1>
+
+  <% if (contents.length === 0) { %>
+    <p class="empty">نتیجه‌ای یافت نشد.</p>
+  <% } else { %>
+    <div class="articles-grid">
+      <% contents.forEach(function(content) { %>
+        <article class="article-card">
+          <div class="card-body">
+            <% if (content.category) { %>
+              <a href="/category/<%= content.category.slug %>" class="card-category card-category-link"><%= content.category.name %></a>
+            <% } %>
+            <h2 class="card-title">
+              <a href="/article/<%= content.slug %>" class="card-title-link"><%= content.title %></a>
+            </h2>
+            <p class="card-excerpt"><%= content.excerpt || '' %></p>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+
+    <% if (meta.last_page > 1) { %>
+      <nav class="pagination">
+        <% if (meta.current_page > 1) { %>
+          <a href="?q=<%= query %>&page=<%= meta.current_page - 1 %>" class="page-btn">قبلی</a>
+        <% } %>
+        <% for (let i = 1; i <= meta.last_page; i++) { %>
+          <a href="?q=<%= query %>&page=<%= i %>" class="page-btn <%= i === meta.current_page ? 'active' : '' %>"><%= i %></a>
+        <% } %>
+        <% if (meta.current_page < meta.last_page) { %>
+          <a href="?q=<%= query %>&page=<%= meta.current_page + 1 %>" class="page-btn">بعدی</a>
+        <% } %>
+      </nav>
+    <% } %>
+  <% } %>
+</div>
+<%- include('layout-footer') %>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- جلوگیری از فلش تم (FOUC): قبل از لود CSS تم را از کوکی اعمال می‌کند -->
+  <script>
+    (function () {
+      try {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+          var c = cookies[i].trim();
+          if (c.indexOf('theme=') === 0) {
+            var v = c.split('=')[1];
+            if (v === 'dark' || v === 'light') {
+              document.documentElement.setAttribute('data-theme', v);
+            }
+            break;
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <% if (typeof seo !== 'undefined' && seo) { %>
+    <%- seo %>
+  <% } %>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <a href="/" class="logo">
+          <% if (typeof settings !== 'undefined' && settings && settings.logo) { %>
+            <img src="<%= settings.logo %>" alt="<%= settings.site_name %>" />
+          <% } else { %>
+            <span class="logo-text"><%= settings?.site_name || 'سامانه محتوا' %></span>
+          <% } %>
+        </a>
+        <div class="header-actions">
+          <form action="/search" method="get" class="search-box">
+            <input type="text" name="q" placeholder="جستجو..." value="<%= typeof query !== 'undefined' ? query : '' %>" />
+            <button type="submit" aria-label="جستجو">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.35-4.35"></path>
+              </svg>
+            </button>
+          </form>
+
+          <button type="button" class="theme-toggle" id="theme-toggle" aria-label="تغییر حالت شب و روز" title="تغییر حالت شب و روز">
+            <svg class="icon icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="icon icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <nav class="main-nav">
+            <% if (typeof menus !== 'undefined' && menus) { %>
+              <% menus.forEach(function(item) { %>
+                <a href="<%= item.url %>"<%= item.type === 'external' ? ' target="_blank"' : '' %>>
+                  <%= item.title %>
+                </a>
+              <% }) %>
+            <% } %>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main">
+    <div class="container">

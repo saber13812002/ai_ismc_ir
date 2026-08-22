@@ -1,0 +1,49 @@
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><%= settings?.footer_text || '© سامانه مدیریت محتوا' %></p>
+      <p class="footer-admin-link">
+        <a href="<%= typeof adminUrl !== 'undefined' && adminUrl ? adminUrl : 'http://localhost:3000' %>" target="_blank" rel="noopener">
+          ورود به پنل مدیریت
+        </a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      if (!btn) return;
+      var root = document.documentElement;
+
+      function currentTheme() {
+        return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      }
+
+      function apply(theme) {
+        root.setAttribute('data-theme', theme);
+        // ذخیره در کوکی (یک سال) و localStorage
+        document.cookie =
+          'theme=' + theme + '; path=/; max-age=' + 60 * 60 * 24 * 365 + '; SameSite=Lax';
+        try { localStorage.setItem('theme', theme); } catch (e) {}
+      }
+
+      // اگر کوکی نبود اما localStorage تم را داشت (اولین بازدید با JS)
+      var hasCookie = document.cookie.split(';').some(function (c) {
+        return c.trim().indexOf('theme=') === 0;
+      });
+      if (!hasCookie) {
+        var saved = null;
+        try { saved = localStorage.getItem('theme'); } catch (e) {}
+        if (saved === 'dark' || saved === 'light') apply(saved);
+      }
+
+      btn.addEventListener('click', function () {
+        apply(currentTheme() === 'dark' ? 'light' : 'dark');
+      });
+    })();
+  </script>
+</body>
+</html>

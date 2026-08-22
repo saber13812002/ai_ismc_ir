@@ -1,0 +1,77 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\MenuItem;
+use App\Models\SiteSetting;
+use Illuminate\Database\Seeder;
+
+class SiteSettingSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // تنظیمات پیش‌فرض سایت
+        SiteSetting::create([
+            'site_name' => 'سامانه مدیریت محتوا',
+            'description' => 'سامانه مدیریت محتوا و مقالات فارسی',
+            'footer_text' => '© ۱۴۰۳ سامانه مدیریت محتوا. تمامی حقوق محفوظ است.',
+            'primary_color' => '#2563eb',
+        ]);
+
+        // منوی اصلی
+        MenuItem::create([
+            'title' => 'صفحه اصلی',
+            'url' => '/',
+            'type' => 'link',
+            'location' => 'main',
+            'sort_order' => 0,
+            'is_active' => true,
+        ]);
+
+        MenuItem::create([
+            'title' => 'مقالات',
+            'url' => '/articles',
+            'type' => 'link',
+            'location' => 'main',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        MenuItem::create([
+            'title' => 'درباره ما',
+            'url' => '/about',
+            'type' => 'link',
+            'location' => 'main',
+            'sort_order' => 2,
+            'is_active' => true,
+        ]);
+
+        MenuItem::create([
+            'title' => 'تماس با ما',
+            'url' => '/contact',
+            'type' => 'link',
+            'location' => 'main',
+            'sort_order' => 3,
+            'is_active' => true,
+        ]);
+
+        // منوی فوتر
+        MenuItem::create([
+            'title' => 'حریم خصوصی',
+            'url' => '/privacy',
+            'type' => 'link',
+            'location' => 'footer',
+            'sort_order' => 0,
+            'is_active' => true,
+        ]);
+
+        MenuItem::create([
+            'title' => 'شرایط استفاده',
+            'url' => '/terms',
+            'type' => 'link',
+            'location' => 'footer',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+    }
+}

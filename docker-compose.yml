@@ -1,0 +1,109 @@
+services:
+  # دیتابیس MySQL
+  mysql:
+    image: mysql:8.0
+    container_name: cms_mysql
+    restart: unless-stopped
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-cms}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_USER: ${DB_USERNAME:-cms_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - cms_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # بک‌اند لاراول + Nginx
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cms_backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-cms}
+      DB_USERNAME: ${DB_USERNAME:-cms_user}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: base64:4gC5SZN8A0r/4FqT1QuStc8JDtzERwrQ1tft2M54Buc=
+      APP_LOCALE: fa
+      SERVER_PORT: "8000"
+      FRONTEND_PORT: "3000"
+      SITE_PORT: "3001"
+      FRONTEND_URL: http://localhost:3000
+      SITE_URL: http://localhost:3001
+    volumes:
+      - ./backend:/var/www/html
+      - /var/www/html/vendor
+    networks:
+      - cms_network
+
+  nginx:
+    build:
+      context: ./backend/nginx
+    container_name: cms_nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/var/www/html
+    networks:
+      - cms_network
+
+  # پنل مدیریت فرانت‌اند
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: cms_frontend
+    restart: unless-stopped
+    depends_on:
+      - nginx
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}/api
+      PORT: "3000"
+    networks:
+      - cms_network
+
+  # سایت عمومی NestJS
+  site:
+    build:
+      context: ./site
+      dockerfile: Dockerfile
+    container_name: cms_site
+    restart: unless-stopped
+    depends_on:
+      - nginx
+    ports:
+      - "${SITE_PORT:-3001}:3001"
+    environment:
+      BACKEND_API_URL: http://nginx:8000/api
+      PORT: "3001"
+    networks:
+      - cms_network
+
+volumes:
+  mysql_data:
+
+networks:
+  cms_network:
+    driver: bridge

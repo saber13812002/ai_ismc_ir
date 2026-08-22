@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Content\RejectContentRequest;
+use App\Http\Requests\Content\StoreContentRequest;
+use App\Http\Requests\Content\UpdateContentRequest;
+use App\Http\Resources\ContentResource;
+use App\Http\Resources\ContentVersionResource;
+use App\Services\ContentService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class ContentController extends Controller
+{
+    public function __construct(
+        private ContentService $contentService
+    ) {}
+
+    public function index(Request $request)
+    {
+        $contents = $this->contentService->getPaginated(
+            $request->only([
+                'search', 'status', 'type', 'category_id', 'tag_id',
+                'author_id', 'sort_by', 'sort_dir', 'per_page',
+            ])
+        );
+
+        return ContentResource::collection($contents);
+    }
+
+    public function store(StoreContentRequest $request): ContentResource
+    {
+        $data = $request->only([
+            'title', 'slug', 'body', 'excerpt', 'cover_image',
+            'status', 'type', 'category_id',
+        ]);
+
+        return new ContentResource(
+            $this->contentService->create(
+                $data,
+                $request->user()->id,
+                $request->tags ?? []
+            )
+        );
+    }
+
+    public function show(int $content): ContentResource
+    {
+        return new ContentResource(
+            $this->contentService->find($content)
+        );
+    }
+
+    public function update(UpdateContentRequest $request, int $content): ContentResource
+    {
+        $data = $request->only([
+            'title', 'slug', 'body', 'excerpt', 'cover_image',
+            'status', 'type', 'category_id', 'rejection_reason', 'change_note',
+        ]);
+
+        return new ContentResource(
+            $this->contentService->update(
+                $content,
+                $data,
+                $request->user()->id,
+                $request->tags
+            )
+        );
+    }
+
+    public function destroy(int $content): JsonResponse
+    {
+        $this->contentService->delete($content);
+
+        return response()->json([
+            'message' => 'محتوا با موفقیت حذف شد.',
+        ]);
+    }
+
+    public function submitForReview(int $content): ContentResource
+    {
+        return new ContentResource(
+            $this->contentService->submitForReview($content)
+        );
+    }
+
+    public function publish(int $content): ContentResource
+    {
+        return new ContentResource(
+            $this->contentService->publish($content)
+        );
+    }
+
+    public function reject(RejectContentRequest $request, int $content): ContentResource
+    {
+        return new ContentResource(
+            $this->contentService->reject(
+                $content,
+                $request->rejection_reason
+            )
+        );
+    }
+
+    public function versions(int $content)
+    {
+        $versions = $this->contentService->getVersions($content);
+
+        return ContentVersionResource::collection($versions);
+    }
+}

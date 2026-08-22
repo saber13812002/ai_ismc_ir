@@ -1,0 +1,201 @@
+<%- include('layout-header') %>
+
+<!-- هیرو -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <h1 class="hero-title">
+        به <span class="hero-accent">سامانه مدیریت محتوا</span> خوش آمدید
+      </h1>
+      <p class="hero-subtitle">
+        <%= meta.total %> محتوای منتشر شده — جدیدترین مقالات و اخبار
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="home-page">
+  <% if (slides.length > 0) { %>
+    <!-- اسلایدر عکس و محتوا -->
+    <section class="slider" id="hero-slider" aria-label="محتواهای ویژه">
+      <div class="slider-track" id="slider-track">
+        <% slides.forEach(function(slide, i) { %>
+          <a href="/article/<%= slide.slug %>" class="slider-slide <%= i === 0 ? 'active' : '' %>" data-index="<%= i %>">
+            <img src="<%= slide.cover_image || settings.default_cover_image %>" alt="<%= slide.title %>" class="slider-img" />
+            <div class="slider-overlay"></div>
+            <div class="slider-caption">
+              <div class="slider-badges">
+                <% if (slide.category) { %>
+                  <span class="slider-badge"><%= slide.category.name %></span>
+                <% } %>
+                <% if (slide.type) { %>
+                  <span class="slider-badge slider-badge-type"><%= slide.type %></span>
+                <% } %>
+              </div>
+              <h2 class="slider-title"><%= slide.title %></h2>
+              <% if (slide.excerpt) { %>
+                <p class="slider-excerpt"><%= slide.excerpt %></p>
+              <% } %>
+            </div>
+          </a>
+        <% }) %>
+      </div>
+
+      <button type="button" class="slider-nav slider-prev" aria-label="اسلاید قبلی">‹</button>
+      <button type="button" class="slider-nav slider-next" aria-label="اسلاید بعدی">›</button>
+
+      <div class="slider-dots" id="slider-dots">
+        <% slides.forEach(function(slide, i) { %>
+          <button type="button" class="slider-dot <%= i === 0 ? 'active' : '' %>" data-index="<%= i %>" aria-label="اسلاید <%= i + 1 %>"></button>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <!-- فیلترها -->
+  <form action="/" method="get" class="filters-bar">
+    <input
+      type="text"
+      name="search"
+      placeholder="جستجو در مقالات..."
+      value="<%= filters.search %>"
+      class="filter-input"
+    />
+    <select name="category_id" class="filter-select">
+      <option value="">همه دسته‌ها</option>
+      <% categories.forEach(function(cat) { %>
+        <option value="<%= cat.id %>" <%= String(filters.category_id) === String(cat.id) ? 'selected' : '' %>>
+          <%= cat.name %>
+        </option>
+      <% }) %>
+    </select>
+    <select name="tag_id" class="filter-select">
+      <option value="">همه کلیدواژه‌ها</option>
+      <% (tags || []).forEach(function(tag) { %>
+        <option value="<%= tag.id %>" <%= String(filters.tag_id) === String(tag.id) ? 'selected' : '' %>>
+          <%= tag.name %>
+        </option>
+      <% }) %>
+    </select>
+    <select name="type" class="filter-select">
+      <option value="">همه انواع</option>
+      <option value="مقاله" <%= filters.type === 'مقاله' ? 'selected' : '' %>>مقاله</option>
+      <option value="خبر" <%= filters.type === 'خبر' ? 'selected' : '' %>>خبر</option>
+    </select>
+    <button type="submit" class="filter-btn">جستجو</button>
+    <% if (filters.search || filters.category_id || filters.tag_id || filters.type) { %>
+      <a href="/" class="filter-clear">پاک‌کردن فیلترها</a>
+    <% } %>
+  </form>
+
+  <% if (contents.length === 0) { %>
+    <p class="empty">موردی برای نمایش وجود ندارد.</p>
+  <% } else { %>
+    <div class="articles-grid">
+      <% contents.forEach(function(content) { %>
+        <article class="article-card">
+          <% if (content.cover_image || settings.default_cover_image) { %>
+            <a href="/article/<%= content.slug %>" class="card-image-link">
+              <div class="card-image">
+                <img src="<%= content.cover_image || settings.default_cover_image %>" alt="<%= content.title %>" loading="lazy" />
+              </div>
+            </a>
+          <% } %>
+          <div class="card-body">
+            <div class="card-badges">
+              <% if (content.category) { %>
+                <a href="/category/<%= content.category.slug %>" class="card-category card-category-link"><%= content.category.name %></a>
+              <% } %>
+              <span class="card-type"><%= content.type || '' %></span>
+            </div>
+            <% if (content.tags && content.tags.length) { %>
+              <div class="card-tags">
+                <% content.tags.slice(0, 3).forEach(function(tag) { %>
+                  <a href="/?tag_id=<%= tag.id %>" class="card-tag">#<%= tag.name %></a>
+                <% }) %>
+              </div>
+            <% } %>
+            <h2 class="card-title">
+              <a href="/article/<%= content.slug %>" class="card-title-link"><%= content.title %></a>
+            </h2>
+            <p class="card-excerpt"><%= content.excerpt || '' %></p>
+            <div class="card-meta">
+              <span><%= content.author?.name || '' %></span>
+              <span>•</span>
+              <span><%= content.reading_time || '' %></span>
+              <span>•</span>
+              <span><%= content.views_count || 0 %> بازدید</span>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+
+    <% if (meta.last_page > 1) { %>
+      <nav class="pagination">
+        <% if (meta.current_page > 1) { %>
+          <a href="?<%= buildQuery({ page: meta.current_page - 1 }) %>" class="page-btn">قبلی</a>
+        <% } %>
+        <% for (let i = 1; i <= meta.last_page; i++) { %>
+          <a href="?<%= buildQuery({ page: i }) %>" class="page-btn <%= i === meta.current_page ? 'active' : '' %>">
+            <%= i.toLocaleString('fa-IR') %>
+          </a>
+        <% } %>
+        <% if (meta.current_page < meta.last_page) { %>
+          <a href="?<%= buildQuery({ page: meta.current_page + 1 }) %>" class="page-btn">بعدی</a>
+        <% } %>
+      </nav>
+    <% } %>
+  <% } %>
+</div>
+<% if (slides.length > 0) { %>
+<script>
+  (function () {
+    var slides = document.querySelectorAll('#hero-slider .slider-slide');
+    var dots = document.querySelectorAll('#hero-slider .slider-dot');
+    var current = 0;
+    var timer = null;
+
+    function show(i) {
+      current = (i + slides.length) % slides.length;
+      slides.forEach(function (s, idx) { s.classList.toggle('active', idx === current); });
+      dots.forEach(function (d, idx) { d.classList.toggle('active', idx === current); });
+    }
+
+    function next() { show(current + 1); }
+    function prev() { show(current - 1); }
+
+    function start() {
+      stop();
+      timer = setInterval(next, 5000);
+    }
+
+    function stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    document.querySelector('#hero-slider .slider-prev').addEventListener('click', function () { prev(); start(); });
+    document.querySelector('#hero-slider .slider-next').addEventListener('click', function () { next(); start(); });
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () { show(parseInt(d.dataset.index, 10)); start(); });
+    });
+
+    var slider = document.getElementById('hero-slider');
+    slider.addEventListener('mouseenter', stop);
+    slider.addEventListener('mouseleave', start);
+
+    // لمس (سوایپ) در موبایل
+    var startX = 0;
+    slider.addEventListener('touchstart', function (e) { startX = e.touches[0].clientX; stop(); });
+    slider.addEventListener('touchend', function (e) {
+      var dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 40) { dx > 0 ? prev() : next(); }
+      start();
+    });
+
+    if (slides.length > 1) start();
+  })();
+</script>
+<% } %>
+<%- include('layout-footer') %>
