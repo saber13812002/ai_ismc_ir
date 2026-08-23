@@ -17,7 +17,7 @@ class ContentRepository extends BaseRepository implements ContentRepositoryInter
 
     public function paginateWithFilters(array $filters): LengthAwarePaginator
     {
-        $query = $this->model->with(['author', 'category', 'tags']);
+        $query = $this->model->with(['author', 'category', 'tags', 'attachments']);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
@@ -61,7 +61,7 @@ class ContentRepository extends BaseRepository implements ContentRepositoryInter
 
     public function findWithRelations(int $id): ?Content
     {
-        return $this->model->with(['author', 'category', 'tags'])->find($id);
+        return $this->model->with(['author', 'category', 'tags', 'attachments'])->find($id);
     }
 
     public function createWithTags(array $data, array $tagIds = []): Content

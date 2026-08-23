@@ -10,7 +10,8 @@ class ContentService
 {
     public function __construct(
         private ContentRepositoryInterface $contentRepository,
-        private UploadService $uploadService
+        private UploadService $uploadService,
+        private SitemapService $sitemapService
     ) {}
 
     public function getPaginated(array $filters): LengthAwarePaginator
@@ -44,6 +45,11 @@ class ContentService
             'ایجاد محتوا'
         );
 
+        // اگر محتوا منتشر شده، sitemap را آپدیت کن
+        if ($content->status === 'published') {
+            $this->sitemapService->notify('content_created');
+        }
+
         return $content;
     }
 
@@ -67,7 +73,14 @@ class ContentService
 
         $data['_editor_id'] = $editorId;
 
-        return $this->contentRepository->updateWithTags($id, $data, $tagIds);
+        $result = $this->contentRepository->updateWithTags($id, $data, $tagIds);
+
+        // اگر محتوای منتشرشده ویرایش شد، sitemap را آپدیت کن
+        if ($result->status === 'published') {
+            $this->sitemapService->notify('content_updated');
+        }
+
+        return $result;
     }
 
     public function delete(int $id): void
@@ -78,10 +91,17 @@ class ContentService
             throw new NotFoundException('محتوا یافت نشد.');
         }
 
+        $wasPublished = $content->status === 'published';
+
         // حذف فایل تصویر کاور
         $this->uploadService->deleteByUrl($content->cover_image);
 
         $this->contentRepository->delete($id);
+
+        // اگر محتوای منتشرشده حذف شد، sitemap را آپدیت کن
+        if ($wasPublished) {
+            $this->sitemapService->notify('content_deleted');
+        }
     }
 
     public function submitForReview(int $id)
@@ -103,7 +123,12 @@ class ContentService
             throw new NotFoundException('محتوا یافت نشد.');
         }
 
-        return $this->contentRepository->publish($id);
+        $result = $this->contentRepository->publish($id);
+
+        // انتشار محتوا → sitemap فوری
+        $this->sitemapService->notify('content_published');
+
+        return $result;
     }
 
     public function reject(int $id, string $reason)

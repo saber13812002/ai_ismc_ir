@@ -3,11 +3,9 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p><%= settings?.footer_text || '© سامانه مدیریت محتوا' %></p>
+      <p><%= settings?.footer_text || '© ' + new Date().toLocaleDateString('fa-IR', {year: 'numeric'}) + ' سامانه مدیریت محتوا. تمامی حقوق محفوظ است.' %></p>
       <p class="footer-admin-link">
-        <a href="<%= typeof adminUrl !== 'undefined' && adminUrl ? adminUrl : 'http://localhost:3000' %>" target="_blank" rel="noopener">
-          ورود به پنل مدیریت
-        </a>
+        <a href="/categories">دسته‌بندی‌ها</a>
       </p>
     </div>
   </footer>

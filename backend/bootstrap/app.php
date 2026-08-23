@@ -1,12 +1,14 @@
 <?php
 
 use App\Exceptions\ApiException;
+use App\Services\FailureLoggerService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException as LaravelValidationException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -29,6 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
         ]);
+
+        // هدرهای امنیتی روی همه درخواست‌ها
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
         // اعمال محدودیت نرخ پیش‌فرض (throttle:api) روی کل گروه api
         // نرخ آن در AppServiceProvider با نام «api» تعریف شده است.
@@ -76,6 +81,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // Symfony HttpException (e.g. 403) → generic message in API
         $exceptions->renderable(function (HttpException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
+                // لاگ 401های مکرر (احراز هویت ناموفق از middleware)
+                if ($e->getStatusCode() === 401 && $request->bearerToken()) {
+                    Log::warning('Unauthorized API access attempt', [
+                        'ip' => $request->ip(),
+                        'path' => $request->path(),
+                        'method' => $request->method(),
+                    ]);
+                }
+
                 return response()->json([
                     'message' => match ($e->getStatusCode()) {
                         403 => 'شما اجازه انجام این عملیات را ندارید.',

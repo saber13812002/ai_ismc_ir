@@ -26,6 +26,8 @@ class User extends Authenticatable
         'two_factor_enabled',
         'two_factor_code',
         'two_factor_expires_at',
+        'two_factor_secret',
+        'two_factor_confirmed_at',
         'last_login_at',
         'last_login_ip',
     ];

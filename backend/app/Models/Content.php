@@ -66,6 +66,16 @@ class Content extends Model
         return $this->hasMany(PageView::class);
     }
 
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ContentAttachment::class);
+    }
+
     /**
      * فقط محتواهای منتشر شده
      */

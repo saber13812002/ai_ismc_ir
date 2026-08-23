@@ -3,5 +3,6 @@ declare const _default: () => {
     adminUrl: string;
     siteUrl: string;
     port: number;
+    sitemapSecret: string;
 };
 export default _default;

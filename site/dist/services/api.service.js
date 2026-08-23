@@ -53,12 +53,20 @@ let ApiService = ApiService_1 = class ApiService {
         const res = await (0, rxjs_1.firstValueFrom)(this.httpService.get(`${this.baseUrl}/categories`, { params: { per_page: 100 } }));
         return res.data.data ?? res.data;
     }
+    async getAllCategories() {
+        const res = await (0, rxjs_1.firstValueFrom)(this.httpService.get(`${this.baseUrl}/public/categories`));
+        return res.data.data ?? res.data;
+    }
     async getTags() {
         const res = await (0, rxjs_1.firstValueFrom)(this.httpService.get(`${this.baseUrl}/tags`, { params: { per_page: 100 } }));
         return res.data.data ?? res.data;
     }
     async getCategoryBySlug(slug) {
         const res = await (0, rxjs_1.firstValueFrom)(this.httpService.get(`${this.baseUrl}/public/categories/${slug}`));
+        return res.data.data ?? res.data;
+    }
+    async getTagBySlug(slug) {
+        const res = await (0, rxjs_1.firstValueFrom)(this.httpService.get(`${this.baseUrl}/public/tags/${slug}`));
         return res.data.data ?? res.data;
     }
     async getPublishedPage(slug) {

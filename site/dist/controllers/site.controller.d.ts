@@ -21,15 +21,25 @@ export declare class SiteController {
     private getCachedSettings;
     private getCachedMenus;
     home(res: Response, req: Request, page?: string, search?: string, categoryId?: string, tagId?: string, type?: string): Promise<void>;
+    categories(res: Response, req: Request): Promise<void>;
     article(slug: string, res: Response, req: Request): Promise<void>;
     category(slug: string, res: Response, req: Request, page?: string): Promise<void>;
+    tag(slug: string, res: Response, req: Request, page?: string): Promise<void>;
     page(slug: string, res: Response, req: Request): Promise<void>;
     search(q: string, res: Response, req: Request, page?: string): Promise<void>;
     sitemap(res: Response): Promise<void>;
+    webhookSitemap(body: {
+        secret?: string;
+        action?: string;
+    }, res: Response): Promise<void>;
     robots(res: Response): void;
+    rss(res: Response): Promise<void>;
     private refreshSitemap;
     private generateSitemapXml;
-    res: any;
-    type(: any): any;
-    send(txt: any): any;
+    private buildQuery;
+    private getTheme;
+    private renderPage;
+    private renderError;
+    private renderNotFound;
+    notFound(req: Request, res: Response): void;
 }

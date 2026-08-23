@@ -3,4 +3,5 @@ export default () => ({
   adminUrl: process.env.ADMIN_URL || 'http://localhost:3000',
   siteUrl: process.env.SITE_URL || 'http://localhost:3001',
   port: parseInt(process.env.PORT || '3001', 10),
+  sitemapSecret: process.env.SITEMAP_SECRET || '',
 });

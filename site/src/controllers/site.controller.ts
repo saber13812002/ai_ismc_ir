@@ -1,11 +1,17 @@
 import {
+  All,
   Controller,
   Get,
+  Post,
+  Body,
+  Header,
+  Logger,
   Query,
   Res,
   Req,
   Param,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
@@ -134,6 +140,39 @@ export class SiteController {
     }
   }
 
+  // صفحه همه دسته‌بندی‌ها
+  @Get('categories')
+  async categories(
+    @Res() res: Response,
+    @Req() req: Request,
+  ) {
+    try {
+      const [categories, settings, menus] = await Promise.all([
+        this.apiService.getAllCategories(),
+        this.getCachedSettings(),
+        this.getCachedMenus(),
+      ]);
+
+      const seo = this.seoService.buildMetaTags({
+        title: 'دسته‌بندی‌ها',
+        description: 'لیست همه دسته‌بندی‌های محتوا',
+        keywords: 'دسته‌بندی, مقالات, اخبار',
+        siteName: settings.site_name,
+        ogType: 'website',
+      });
+
+      this.renderPage(res, 'categories', {
+        categories,
+        settings,
+        menus,
+        seo,
+        theme: this.getTheme(req),
+      });
+    } catch (e) {
+      this.renderError(res, e, req);
+    }
+  }
+
   // صفحه جزئیات مقاله
   @Get('article/:slug')
   async article(@Param('slug') slug: string, @Res() res: Response, @Req() req: Request) {
@@ -183,7 +222,7 @@ export class SiteController {
         theme: this.getTheme(req),
       });
     } catch (e) {
-      if (e instanceof NotFoundException) {
+      if (e instanceof NotFoundException || e?.response?.status === 404) {
         this.renderNotFound(res, req);
       } else {
         this.renderError(res, e, req);
@@ -230,6 +269,59 @@ export class SiteController {
         contents: contents.data,
         meta: contents.meta,
         filters: { category_id: String(category.id) },
+        settings,
+        menus,
+        seo,
+        theme: this.getTheme(req),
+      });
+    } catch (e) {
+      if (e?.response?.status === 404) {
+        this.renderNotFound(res, req);
+        return;
+      }
+      this.renderError(res, e, req);
+    }
+  }
+
+  // صفحه آرشیو کلیدواژه
+  @Get('tag/:slug')
+  async tag(
+    @Param('slug') slug: string,
+    @Res() res: Response,
+    @Req() req: Request,
+    @Query('page') page = '1',
+  ) {
+    try {
+      const tag = await this.apiService.getTagBySlug(slug);
+
+      if (!tag) {
+        this.renderNotFound(res, req);
+        return;
+      }
+
+      const [contents, settings, menus] = await Promise.all([
+        this.apiService.getPublishedContents({
+          tag_id: tag.id,
+          page,
+          per_page: '12',
+        }),
+        this.getCachedSettings(),
+        this.getCachedMenus(),
+      ]);
+
+      const seo = this.seoService.buildMetaTags({
+        title: `کلیدواژه: ${tag.name}`,
+        description: `محتواهای برچسب‌خورده با ${tag.name}`,
+        keywords: tag.name,
+        siteName: settings.site_name,
+        ogType: 'website',
+      });
+
+      this.renderPage(res, 'tag', {
+        tag,
+        contents: contents.data,
+        meta: contents.meta,
+        filters: { tag_id: String(tag.id) },
         settings,
         menus,
         seo,
@@ -325,58 +417,50 @@ export class SiteController {
     }
   }
 
-  // فایل sitemap.xml
+  // فایل sitemap.xml — از کش استفاده میکنه و با وب‌هوک فوری آپدیت میشه
   @Get('sitemap.xml')
   async sitemap(@Res() res: Response) {
     try {
-      const allContents: any[] = [];
-      let page = 1;
-      let hasMore = true;
-
-      while (hasMore) {
-        const res = await this.apiService.getPublishedContents({ page, per_page: 50 });
-        allContents.push(...res.data);
-        hasMore = res.meta.current_page < res.meta.last_page;
-        page++;
+      // اگر کش وجود داره و هنوز تازه است، از کش استفاده کن
+      if (this.sitemapCache && Date.now() - this.sitemapCache.lastUpdated < this.sitemapCacheTtl) {
+        res.type('application/xml').send(this.sitemapCache.xml);
+        return;
       }
 
-      // صفحات اختصاصی (آدرس مستقل /page/slug)
-      const pagesResult = await this.apiService.getPublishedPages({ per_page: 100 }).catch(() => null);
-      const pages = pagesResult?.data || [];
+      // در غیر این صورت، بازسازی کن
+      await this.refreshSitemap();
 
-      const urls = allContents.map((c) => {
-        return `  <url>
-    <loc>${this.siteUrl}/article/${c.slug}</loc>
-    <lastmod>${c.updated_at}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
-      }).join('\n');
-
-      const pageUrls = pages.map((p: any) => {
-        return `  <url>
-    <loc>${this.siteUrl}/page/${p.slug}</loc>
-    <lastmod>${p.updated_at}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>`;
-      }).join('\n');
-
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${this.siteUrl}</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-${urls}
-${pageUrls}
-</urlset>`;
-
-      res.type('text/xml').send(xml);
+      if (this.sitemapCache) {
+        res.type('application/xml').send(this.sitemapCache.xml);
+      } else {
+        res.status(500).send('<error>خطا در تولید نقشه سایت</error>');
+      }
     } catch (e) {
       res.status(500).send('<error>خطا در تولید نقشه سایت</error>');
     }
+  }
+
+  // وب‌هوک: دریافت نوتیفیکیت از بک‌اند برای بازسازی فوری sitemap
+  @Post('webhook/sitemap')
+  @Header('Content-Type', 'application/json')
+  async webhookSitemap(
+    @Body() body: { secret?: string; action?: string },
+    @Res() res: Response,
+  ) {
+    const expectedSecret = this.configService.get<string>('sitemapSecret');
+
+    // بررسی رمز عبور مشترک
+    if (expectedSecret && body.secret !== expectedSecret) {
+      res.status(401).json({ message: 'دسترسی غیرمجاز' });
+      return;
+    }
+
+    this.logger.log(`🔔 وب‌هوک sitemap دریافت شد: ${body.action || 'refresh'}`);
+
+    // بازسازی فوری sitemap
+    await this.refreshSitemap();
+
+    res.json({ message: 'sitemap با موفقیت بازسازی شد.', updatedAt: new Date().toISOString() });
   }
 
   // فایل robots.txt
@@ -385,7 +469,72 @@ ${pageUrls}
     const txt = `User-agent: *
 Allow: /
 Disallow: /search
-Sitemap: ${this.siteUrl}/sitemap.xml`;
+Sitemap: ${this.siteUrl}/sitemap.xml
+RSS: ${this.siteUrl}/rss.xml`;
+    res.type('text/plain').send(txt);
+  }
+
+  // فایل RSS Feed
+  @Get('rss.xml')
+  async rss(@Res() res: Response) {
+    try {
+      const [contents, settings] = await Promise.all([
+        this.apiService.getPublishedContents({ per_page: '20' }),
+        this.getCachedSettings(),
+      ]);
+
+      const siteName = settings?.site_name || 'سامانه مدیریت محتوا';
+      const siteDescription = settings?.description || '';
+      const now = new Date().toUTCString();
+
+      const items = (contents.data || []).map((c: any) => {
+        const pubDate = c.published_at ? new Date(c.published_at).toUTCString() : now;
+        const category = c.category ? c.category.name : '';
+        const tags = c.tags ? c.tags.map((t: any) => t.name).join(', ') : '';
+        const description = c.excerpt || c.meta_description || '';
+        const author = c.author?.name || '';
+
+        return `    <item>
+      <title><![CDATA[${c.title}]]></title>
+      <link>${this.siteUrl}/article/${c.slug}</link>
+      <guid isPermaLink="true">${this.siteUrl}/article/${c.slug}</guid>
+      <description><![CDATA[${description}]]></description>
+      <content:encoded><![CDATA[${c.body || ''}]]></content:encoded>
+      <pubDate>${pubDate}</pubDate>
+      ${author ? `<dc:creator><![CDATA[${author}]]></dc:creator>` : ''}
+      ${category ? `<category><![CDATA[${category}]]></category>` : ''}
+      ${tags ? `<category><![CDATA[${tags}]]></category>` : ''}
+      ${c.cover_image ? `<enclosure url="${c.cover_image}" type="image/jpeg" />` : ''}
+    </item>`;
+      }).join('\n');
+
+      const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title><![CDATA[${siteName}]]></title>
+    <link>${this.siteUrl}</link>
+    <description><![CDATA[${siteDescription}]]></description>
+    <language>fa</language>
+    <lastBuildDate>${now}</lastBuildDate>
+    <atom:link href="${this.siteUrl}/rss.xml" rel="self" type="application/rss+xml" />
+    ${settings?.default_cover_image ? `<image>
+      <url>${settings.default_cover_image}</url>
+      <title><![CDATA[${siteName}]]></title>
+      <link>${this.siteUrl}</link>
+    </image>` : ''}
+${items}
+  </channel>
+</rss>`;
+
+      res.type('application/rss+xml; charset=utf-8').send(rss);
+    } catch (e) {
+      this.logger.error('Failed to generate RSS feed', e);
+      res.status(500).send('خطا در تولید RSS');
+    }
+  }
 
   private async refreshSitemap() {
     try {
@@ -452,7 +601,7 @@ Sitemap: ${this.siteUrl}/sitemap.xml`;
 
     const tagUrls = tags.map((t) => {
       return `  <url>
-    <loc>${this.siteUrl}/?tag_id=${t.id}</loc>
+    <loc>${this.siteUrl}/tag/${t.slug}</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>`;
@@ -470,7 +619,6 @@ ${pageUrls}
 ${categoryUrls}
 ${tagUrls}
 </urlset>`;
-  }    res.type('text/plain').send(txt);
   }
 
   /** ساخت query string با حفظ فیلترها برای صفحه‌بندی */
@@ -519,5 +667,19 @@ ${tagUrls}
       seo: '<title>صفحه یافت نشد</title>',
       theme: req ? this.getTheme(req) : 'light',
     });
+  }
+
+  /** هر مسیر پیدا نشده → صفحه ۴۰۴ فارسی (به‌جای JSON خام) — باید آخرین route باشد */
+  @All('*')
+  notFound(@Req() req: Request, @Res() res: Response) {
+    const accept = req.headers.accept || '';
+    const wantsJson =
+      req.path.startsWith('/api') ||
+      (accept && !accept.includes('text/html') && !accept.includes('*/*'));
+    if (wantsJson) {
+      res.status(404).json({ message: 'صفحه مورد نظر یافت نشد', statusCode: 404 });
+      return;
+    }
+    this.renderNotFound(res, req);
   }
 }

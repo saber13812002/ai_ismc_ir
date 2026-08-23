@@ -23,7 +23,7 @@ class PublicController extends Controller
         // صفحه‌های اختصاصی (type=صفحه) در لیست‌های عمومی نمایش داده نمی‌شوند
         // و آدرس مستقل خودشان را دارند (/page/slug)
         $query = Content::published()
-            ->with(['author', 'category', 'tags'])
+            ->with(['author', 'category', 'tags', 'attachments'])
             ->where('type', '!=', 'صفحه')
             ->whereNotNull('published_at')
             ->orderBy('published_at', 'desc');
@@ -61,7 +61,7 @@ class PublicController extends Controller
     {
         // فقط مقاله/خبر — صفحه‌های اختصاصی از /page/slug قابل دسترسی هستند
         $content = Content::published()
-            ->with(['author', 'category', 'tags'])
+            ->with(['author', 'category', 'tags', 'attachments'])
             ->where('type', '!=', 'صفحه')
             ->where('slug', $slug)
             ->whereNotNull('published_at')
@@ -113,7 +113,7 @@ class PublicController extends Controller
     }
 
     /**
-     * ثبت بازدید یک محتوا
+     * ثبت بازدید یک محتوا (جلوگیری از شمارش تکراری بر اساس IP در بازه ۲۴ ساعته)
      */
     public function trackView(Request $request, string $slug): JsonResponse
     {
@@ -125,9 +125,24 @@ class PublicController extends Controller
             ], 404);
         }
 
+        $ip = $request->ip();
+
+        // بررسی: آیا همین IP قبلاً در ۲۴ ساعت اخیر این محتوا را دیده؟
+        $recentView = PageView::where('content_id', $content->id)
+            ->where('ip_address', $ip)
+            ->where('created_at', '>=', now()->subHours(24))
+            ->exists();
+
+        if ($recentView) {
+            return response()->json([
+                'message' => 'بازدید قبلاً ثبت شده است.',
+                'views_count' => $content->views_count,
+            ]);
+        }
+
         PageView::create([
             'content_id' => $content->id,
-            'ip_address' => $request->ip(),
+            'ip_address' => $ip,
             'user_agent' => $request->userAgent(),
             'referer' => $request->header('referer'),
             'session_id' => session()->getId(),
@@ -188,6 +203,44 @@ class PublicController extends Controller
         }
 
         return new \App\Http\Resources\CategoryResource($category);
+    }
+
+    /**
+     * نمایش یک کلیدواژه با slug برای سایت عمومی
+     */
+    public function tagBySlug(string $slug)
+    {
+        $tag = \App\Models\Tag::withCount('contents')->where('slug', $slug)->first();
+
+        if (!$tag) {
+            return response()->json([
+                'message' => 'کلیدواژه یافت نشد.',
+            ], 404);
+        }
+
+        return new \App\Http\Resources\TagResource($tag);
+    }
+
+    /**
+     * لیست همه دسته‌بندی‌های فعال با تعداد محتوای منتشر شده
+     */
+    public function allCategories(): JsonResponse
+    {
+        $categories = \App\Models\Category::where('is_active', true)
+            ->whereNull('parent_id')
+            ->withCount(['contents' => function ($q) {
+                $q->where('status', 'published')->whereNotNull('published_at');
+            }])
+            ->with(['children' => function ($q) {
+                $q->where('is_active', true)
+                  ->withCount(['contents' => function ($q2) {
+                      $q2->where('status', 'published')->whereNotNull('published_at');
+                  }]);
+            }])
+            ->orderBy('name')
+            ->get();
+
+        return response()->json(['data' => $categories]);
     }
 
     /**

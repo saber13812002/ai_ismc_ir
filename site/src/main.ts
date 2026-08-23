@@ -5,6 +5,8 @@ import { join } from 'path';
 import * as ejs from 'ejs';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { ViewExceptionFilter } from './common/view-exception.filter';
+import { SecurityHeadersMiddleware } from './common/security-headers.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -12,6 +14,9 @@ async function bootstrap() {
 
   // پارس کوکی‌ها (برای ذخیره تم شب/روز کاربر)
   app.use(cookieParser());
+
+  // هدرهای امنیتی
+  app.use(new SecurityHeadersMiddleware().use.bind(new SecurityHeadersMiddleware()));
 
   // تنظیم موتور قالب EJS
   app.setBaseViewsDir(join(__dirname, '..', 'views'));
@@ -21,6 +26,10 @@ async function bootstrap() {
   app.useStaticAssets(join(__dirname, '..', 'public'));
 
   const port = config.get<number>('port') || 3001;
+
+  // فیلتر سراسری خطا — نمایش صفحات فارسی به‌جای JSON خام
+  app.useGlobalFilters(new ViewExceptionFilter());
+
   await app.listen(port);
   console.log(`🚀 سایت عمومی روی پورت ${port} اجرا شد`);
 }

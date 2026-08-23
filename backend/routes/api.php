@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\MenuItemController;
+use App\Http\Controllers\Api\PublicCommentController;
 use App\Http\Controllers\Api\PublicController;
+use App\Http\Controllers\Api\SecuritySettingController;
 use App\Http\Controllers\Api\SiteSettingController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\UploadController;
@@ -19,7 +22,11 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('logout', [AuthController::class, 'logout']);
-        Route::post('two-factor', [AuthController::class, 'toggleTwoFactor']);
+        Route::post('change-password', [AuthController::class, 'changePassword']);
+        Route::get('two-factor/status', [AuthController::class, 'twoFactorStatus']);
+        Route::post('two-factor/enable', [AuthController::class, 'enableTwoFactor']);
+        Route::post('two-factor/confirm', [AuthController::class, 'confirmTwoFactor'])->middleware('throttle:2fa');
+        Route::post('two-factor/disable', [AuthController::class, 'disableTwoFactor'])->middleware('throttle:2fa');
         Route::get('sessions', [AuthController::class, 'sessions']);
         Route::delete('sessions/{tokenId}', [AuthController::class, 'revokeSession']);
         Route::post('sessions/revoke-others', [AuthController::class, 'revokeOtherSessions']);
@@ -34,9 +41,13 @@ Route::prefix('public')->group(function () {
     Route::post('contents/{slug}/view', [PublicController::class, 'trackView']);
     Route::get('settings', [PublicController::class, 'settings']);
     Route::get('menus', [PublicController::class, 'menus']);
+    Route::get('categories', [PublicController::class, 'allCategories']);
     Route::get('categories/{slug}', [PublicController::class, 'categoryBySlug']);
+    Route::get('tags/{slug}', [PublicController::class, 'tagBySlug']);
     Route::get('pages', [PublicController::class, 'publishedPages']);
     Route::get('pages/{slug}', [PublicController::class, 'pageBySlug']);
+    Route::get('contents/{slug}/comments', [PublicCommentController::class, 'index']);
+    Route::post('contents/{slug}/comments', [PublicCommentController::class, 'store']);
 });
 
 // مسیرهای عمومی مدیریت (برای پنل ادمین)
@@ -54,6 +65,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('users', UserController::class);
         Route::get('settings', [SiteSettingController::class, 'show']);
         Route::put('settings', [SiteSettingController::class, 'update']);
+        Route::get('security-settings', [SecuritySettingController::class, 'show']);
+        Route::put('security-settings', [SecuritySettingController::class, 'update']);
+        Route::get('comments', [CommentController::class, 'index']);
+        Route::get('comments/stats', [CommentController::class, 'stats']);
+        Route::post('comments/{id}/approve', [CommentController::class, 'approve']);
+        Route::delete('comments/{id}', [CommentController::class, 'reject']);
+        Route::post('comments/approve-all', [CommentController::class, 'approveAll']);
+        Route::post('comments/reject-all', [CommentController::class, 'rejectAll']);
         Route::get('analytics', [PublicController::class, 'analytics']);
     });
 
@@ -82,6 +101,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:مدیر|ویراستار|نویسنده')->group(function () {
         Route::post('uploads/cover', [UploadController::class, 'storeCover'])->middleware('throttle:upload');
         Route::delete('uploads/cover', [UploadController::class, 'destroyCover']);
+        Route::post('uploads/attachment', [UploadController::class, 'storeAttachment'])->middleware('throttle:upload');
+        Route::delete('uploads/attachment', [UploadController::class, 'destroyAttachment']);
+        Route::post('uploads/media', [UploadController::class, 'storeMedia'])->middleware('throttle:upload');
     });
 
     // مدیریت محتوا - مدیر/ویراستار/نویسنده

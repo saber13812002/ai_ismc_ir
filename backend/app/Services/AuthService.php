@@ -6,17 +6,17 @@ use App\Exceptions\UnauthorizedException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 
 class AuthService
 {
     public function __construct(
-        private UserRepositoryInterface $userRepository
+        private UserRepositoryInterface $userRepository,
+        private TotpService $totpService
     ) {}
 
     /**
      * مرحله اول ورود: بررسی شناسه (ایمیل/نام کاربری/تلفن) و رمز عبور.
-     * اگر ورود دومرحله‌ای فعال باشد، کد تولید و «نیاز به کد» برمی‌گردد.
+     * اگر ورود دومرحله‌ای (Google Authenticator) فعال باشد، «نیاز به کد» برمی‌گردد.
      */
     public function login(string $identifier, string $password, ?string $ip = null): array
     {
@@ -30,10 +30,9 @@ class AuthService
             throw new UnauthorizedException('حساب کاربری شما غیرفعال است.');
         }
 
-        // ورود دومرحله‌ای
-        if ($user->two_factor_enabled) {
-            $this->generateTwoFactorCode($user);
-
+        // ورود دومرحله‌ای با کد Google Authenticator
+        // (اگر سکرت ست نشده باشد — مثلاً کاربر قدیمی — ورود بدون کد ادامه می‌یابد)
+        if ($user->two_factor_enabled && $user->two_factor_secret) {
             return [
                 'requires_two_factor' => true,
                 'two_factor_user_id' => $user->id,
@@ -44,50 +43,106 @@ class AuthService
     }
 
     /**
-     * مرحله دوم: تأیید کد دومرحله‌ای و صدور توکن
+     * مرحله دوم: تأیید کد TOTP و صدور توکن
      */
     public function verifyTwoFactor(int $userId, string $code, ?string $ip = null): array
     {
         $user = $this->userRepository->find($userId);
 
-        if (!$user || !$user->two_factor_enabled) {
+        if (!$user || !$user->two_factor_enabled || !$user->two_factor_secret) {
             throw new UnauthorizedException('درخواست نامعتبر است.');
         }
 
-        if (
-            !$user->two_factor_code ||
-            !$user->two_factor_expires_at ||
-            $user->two_factor_expires_at->isPast() ||
-            !hash_equals((string) $user->two_factor_code, (string) $code)
-        ) {
+        if (!$this->totpService->verify($user->two_factor_secret, $code)) {
             throw new UnauthorizedException('کد تأیید نامعتبر یا منقضی شده است.');
         }
-
-        // پاک‌سازی کد مصرف‌شده
-        $user->update([
-            'two_factor_code' => null,
-            'two_factor_expires_at' => null,
-        ]);
 
         return $this->completeLogin($user, $ip);
     }
 
     /**
-     * فعال/غیرفعال کردن ورود دومرحله‌ای برای کاربر فعلی
+     * مرحله ۱ فعال‌سازی: تولید سکرت و آدرس QR (بدون فعال شدن تا تأیید کد)
      */
-    public function toggleTwoFactor(User $user): array
+    public function enableTwoFactor(User $user): array
     {
-        $enabled = !$user->two_factor_enabled;
+        $secret = $this->totpService->generateSecret();
 
         $user->update([
-            'two_factor_enabled' => $enabled,
+            'two_factor_secret' => $secret,
+            'two_factor_enabled' => false,
+            'two_factor_confirmed_at' => null,
             'two_factor_code' => null,
             'two_factor_expires_at' => null,
         ]);
 
         return [
-            'two_factor_enabled' => $enabled,
+            'secret' => $secret,
+            'otp_url' => $this->totpService->otpUrl($secret, $user->email ?: $user->username ?: (string) $user->id),
         ];
+    }
+
+    /**
+     * مرحله ۲ فعال‌سازی: تأیید اولین کد TOTP و فعال کردن
+     */
+    public function confirmTwoFactor(User $user, string $code): bool
+    {
+        if (!$user->two_factor_secret) {
+            throw new UnauthorizedException('ابتدا فرایند فعال‌سازی را شروع کنید.');
+        }
+
+        if (!$this->totpService->verify($user->two_factor_secret, $code)) {
+            throw new UnauthorizedException('کد تأیید نامعتبر است.');
+        }
+
+        $user->update([
+            'two_factor_enabled' => true,
+            'two_factor_confirmed_at' => now(),
+        ]);
+
+        return true;
+    }
+
+    /**
+     * غیرفعال‌سازی: تأیید کد فعلی و پاک‌سازی سکرت
+     */
+    public function disableTwoFactor(User $user, string $code): bool
+    {
+        if (!$user->two_factor_secret) {
+            throw new UnauthorizedException('ورود دومرحله‌ای فعال نیست.');
+        }
+
+        if (!$this->totpService->verify($user->two_factor_secret, $code)) {
+            throw new UnauthorizedException('کد تأیید نامعتبر است.');
+        }
+
+        $user->update([
+            'two_factor_enabled' => false,
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * وضعیت فعلی ورود دومرحله‌ای + سکرت در انتظار تأیید (برای نمایش QR)
+     */
+    public function twoFactorStatus(User $user): array
+    {
+        $status = [
+            'enabled' => (bool) $user->two_factor_enabled,
+        ];
+
+        // اگر فعال‌سازی شروع شده ولی هنوز تأیید نشده → سکرت و QR را برگردان
+        if (!$user->two_factor_enabled && $user->two_factor_secret) {
+            $status['pending_secret'] = $user->two_factor_secret;
+            $status['otp_url'] = $this->totpService->otpUrl(
+                $user->two_factor_secret,
+                $user->email ?: $user->username ?: (string) $user->id
+            );
+        }
+
+        return $status;
     }
 
     /**
@@ -106,24 +161,6 @@ class AuthService
             'token' => $token,
             'user' => $user->fresh()->load('roles'),
         ];
-    }
-
-    /**
-     * تولید و «ارسال» کد دومرحله‌ای
-     * (در این پیاده‌سازی کد از طریق ایمیل ارسال می‌شود؛ برای محیط توسعه
-     * در لاگ ثبت می‌شود تا قابل آزمایش باشد.)
-     */
-    private function generateTwoFactorCode(User $user): void
-    {
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-
-        $user->update([
-            'two_factor_code' => $code,
-            'two_factor_expires_at' => now()->addMinutes(10),
-        ]);
-
-        // TODO: ارسال ایمیل واقعی در محیط production
-        Log::info("کد دومرحله‌ای کاربر {$user->email}: {$code}");
     }
 
     /**

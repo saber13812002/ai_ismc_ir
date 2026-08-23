@@ -30,6 +30,7 @@ class ContentResource extends JsonResource
             'author' => $this->whenLoaded('author', fn() => new UserResource($this->author)),
             'category' => $this->whenLoaded('category', fn() => new CategoryResource($this->category)),
             'tags' => $this->whenLoaded('tags', fn() => TagResource::collection($this->tags)),
+            'attachments' => $this->whenLoaded('attachments', fn() => ContentAttachmentResource::collection($this->attachments)),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

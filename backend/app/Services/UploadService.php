@@ -189,4 +189,70 @@ class UploadService
     {
         return url('storage/' . $path);
     }
+
+    /**
+     * آپلود فایل رسانه (صوت یا ویدیو) به storage
+     *
+     * @return array{url: string, original_name: string, mime_type: string, file_size: int, human_size: string}
+     */
+    public function storeMedia(UploadedFile $file, string $type = 'media'): array
+    {
+        $disk = Storage::disk('public');
+        $id = (string) Str::uuid();
+        $ext = strtolower($file->getClientOriginalExtension()) ?: $this->getExtensionFromMime($file->getMimeType());
+
+        $dir = "media/{$type}/{$id}";
+        $filename = "file.{$ext}";
+        $path = $file->storeAs($dir, $filename, 'public');
+
+        return [
+            'url' => $this->publicUrl($path),
+            'original_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getMimeType(),
+            'file_size' => $file->getSize(),
+            'human_size' => $this->humanFileSize($file->getSize()),
+        ];
+    }
+
+    /**
+     * پسوند فایل بر اساس mime type
+     */
+    private function getExtensionFromMime(string $mime): string
+    {
+        $map = [
+            'audio/mpeg' => 'mp3',
+            'audio/mp3' => 'mp3',
+            'audio/wav' => 'wav',
+            'audio/ogg' => 'ogg',
+            'audio/aac' => 'aac',
+            'audio/flac' => 'flac',
+            'audio/x-m4a' => 'm4a',
+            'audio/mp4' => 'm4a',
+            'video/mp4' => 'mp4',
+            'video/webm' => 'webm',
+            'video/ogg' => 'ogv',
+            'video/quicktime' => 'mov',
+            'video/x-msvideo' => 'avi',
+            'video/x-matroska' => 'mkv',
+        ];
+
+        return $map[$mime] ?? 'bin';
+    }
+
+    /**
+     * تبدیل حجم فایل به صورت خوانا
+     */
+    private function humanFileSize(int $bytes): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB'];
+        $i = 0;
+        $size = (float) $bytes;
+
+        while ($size >= 1024 && $i < count($units) - 1) {
+            $size /= 1024;
+            $i++;
+        }
+
+        return round($size, 1) . ' ' . $units[$i];
+    }
 }

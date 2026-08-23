@@ -66,6 +66,14 @@ export class ApiService {
     return res.data.data ?? res.data;
   }
 
+  // همه دسته‌بندی‌ها با تعداد محتوا (برای صفحه آرشیو)
+  async getAllCategories() {
+    const res = await firstValueFrom(
+      this.httpService.get(`${this.baseUrl}/public/categories`),
+    );
+    return res.data.data ?? res.data;
+  }
+
   // کلیدواژه‌ها (برای فیلتر و نمایش صفحه اصلی)
   async getTags() {
     const res = await firstValueFrom(
@@ -78,6 +86,14 @@ export class ApiService {
   async getCategoryBySlug(slug: string) {
     const res = await firstValueFrom(
       this.httpService.get(`${this.baseUrl}/public/categories/${slug}`),
+    );
+    return res.data.data ?? res.data;
+  }
+
+  // یک کلیدواژه با slug
+  async getTagBySlug(slug: string) {
+    const res = await firstValueFrom(
+      this.httpService.get(`${this.baseUrl}/public/tags/${slug}`),
     );
     return res.data.data ?? res.data;
   }

@@ -12,8 +12,10 @@ export declare class ApiService {
     getSettings(): Promise<any>;
     getMenus(location?: string): Promise<any>;
     getCategories(): Promise<any>;
+    getAllCategories(): Promise<any>;
     getTags(): Promise<any>;
     getCategoryBySlug(slug: string): Promise<any>;
+    getTagBySlug(slug: string): Promise<any>;
     getPublishedPage(slug: string): Promise<any>;
     getPublishedPages(params?: Record<string, any>): Promise<any>;
 }

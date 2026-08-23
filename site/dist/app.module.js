@@ -13,9 +13,7 @@ exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const axios_1 = require("@nestjs/axios");
-const serve_static_1 = require("@nestjs/serve-static");
 const throttler_1 = require("@nestjs/throttler");
-const path_1 = require("path");
 const configuration_1 = __importDefault(require("./config/configuration"));
 const api_service_1 = require("./services/api.service");
 const seo_service_1 = require("./services/seo.service");
@@ -29,9 +27,6 @@ exports.AppModule = AppModule = __decorate([
             config_1.ConfigModule.forRoot({ load: [configuration_1.default] }),
             axios_1.HttpModule,
             throttler_1.ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
-            serve_static_1.ServeStaticModule.forRoot({
-                rootPath: (0, path_1.join)(__dirname, '..', 'public'),
-            }),
         ],
         controllers: [site_controller_1.SiteController],
         providers: [api_service_1.ApiService, seo_service_1.SeoService],

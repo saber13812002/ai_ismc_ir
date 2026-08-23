@@ -15,7 +15,7 @@
     <% if (content.tags && content.tags.length) { %>
       <div class="article-tags">
         <% content.tags.forEach(function(tag) { %>
-          <a href="/?tag_id=<%= tag.id %>" class="tag tag-link">#<%= tag.name %></a>
+          <a href="/tag/<%= tag.slug %>" class="tag tag-link">#<%= tag.name %></a>
         <% }) %>
       </div>
     <% } %>
@@ -30,6 +30,41 @@
   <div class="article-body">
     <%- content.body %>
   </div>
+
+  <% if (content.attachments && content.attachments.length > 0) { %>
+    <div class="attachments-section">
+      <h3 class="attachments-title">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+        فایل‌های پیوست
+      </h3>
+      <div class="attachments-list">
+        <% content.attachments.forEach(function(att) { %>
+          <a href="<%= att.url %>" target="_blank" rel="noopener" class="attachment-item">
+            <% if (att.is_image) { %>
+              <div class="attachment-icon attachment-icon-image">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              </div>
+            <% } else if (att.is_pdf) { %>
+              <div class="attachment-icon attachment-icon-pdf">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+              </div>
+            <% } else { %>
+              <div class="attachment-icon attachment-icon-file">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+              </div>
+            <% } %>
+            <div class="attachment-info">
+              <span class="attachment-name"><%= att.original_name %></span>
+              <span class="attachment-size"><%= att.human_size %></span>
+            </div>
+            <span class="attachment-download">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            </span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
 
   <% if (galleryImages && galleryImages.length > 1) { %>
     <!-- گالری تصاویر مقاله -->
@@ -142,7 +177,7 @@
   (function () {
     if (typeof Plyr === 'undefined') return;
 
-    var options = {
+    var videoOptions = {
       controls: [
         'play-large', 'play', 'progress', 'current-time', 'duration',
         'mute', 'volume', 'captions', 'settings', 'pip', 'fullscreen'
@@ -179,6 +214,19 @@
       }
     };
 
+    var audioOptions = {
+      controls: ['play', 'progress', 'current-time', 'duration', 'mute', 'volume'],
+      i18n: {
+        play: 'پخش',
+        pause: 'توقف',
+        volume: 'صدا',
+        mute: 'بی‌صدا',
+        unmute: 'با صدا',
+        currentTime: 'زمان فعلی',
+        duration: 'مدت'
+      }
+    };
+
     // استخراج provider و شناسه از آدرس iframe (یوتیوب/ویمئو)
     function parseEmbed(src) {
       var yt =
@@ -194,18 +242,76 @@
       return null;
     }
 
-    // ۱) ویدیو/صوت بومی (فایل‌های mp4 و mp3 و...)
-    document.querySelectorAll('.article-body video, .article-body audio').forEach(function (el) {
-      new Plyr(el, options);
+    // ۱) ویدیو بومی → پخش‌کننده Plyr
+    document.querySelectorAll('.article-body video').forEach(function (el) {
+      new Plyr(el, videoOptions);
     });
 
-    // ۲) iframe های یوتیوب/ویمئو → تبدیل به پخش‌کننده Plyr
+    // ۲) صوت بومی → پخش‌کننده پادکست با کاور
+    document.querySelectorAll('.article-body audio').forEach(function (audio) {
+      var src = audio.getAttribute('src') || '';
+      var coverImg = '<%= content.cover_image || settings.default_cover_image || "" %>';
+      var articleTitle = '<%= content.title %>';
+
+      // ساخت پخش‌کننده پادکست
+      var player = document.createElement('div');
+      player.className = 'podcast-player';
+      player.setAttribute('dir', 'ltr');
+
+      // کاور
+      var cover = document.createElement('div');
+      cover.className = 'podcast-cover';
+      cover.innerHTML = '<img src="' + coverImg + '" alt="' + articleTitle + '" />';
+
+      // اطلاعات
+      var info = document.createElement('div');
+      info.className = 'podcast-info';
+      info.innerHTML = '<div class="podcast-badge"><span class="podcast-badge-dot"></span>PODCAST</div>' +
+        '<div class="podcast-title">' + articleTitle + '</div>' +
+        '<div class="podcast-meta">پخش صوتی مقاله</div>';
+
+      // کنترل‌ها
+      var controls = document.createElement('div');
+      controls.className = 'podcast-controls';
+      controls.innerHTML = '<div class="podcast-speed">' +
+        '<button type="button" class="podcast-speed-btn" data-speed="0.5">0.5x</button>' +
+        '<button type="button" class="podcast-speed-btn active" data-speed="1">1x</button>' +
+        '<button type="button" class="podcast-speed-btn" data-speed="1.25">1.25x</button>' +
+        '<button type="button" class="podcast-speed-btn" data-speed="1.5">1.5x</button>' +
+        '<button type="button" class="podcast-speed-btn" data-speed="2">2x</button>' +
+        '</div>';
+
+      info.appendChild(controls);
+      player.appendChild(cover);
+      player.appendChild(info);
+
+      // جایگزینی audio با پخش‌کننده پادکست
+      audio.parentNode.insertBefore(player, audio);
+      audio.style.display = 'none';
+      info.appendChild(audio);
+      audio.style.display = '';
+      audio.style.width = '100%';
+
+      var plyr = new Plyr(audio, audioOptions);
+
+      // دکمه‌های سرعت
+      player.querySelectorAll('.podcast-speed-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var speed = parseFloat(this.dataset.speed);
+          audio.playbackRate = speed;
+          player.querySelectorAll('.podcast-speed-btn').forEach(function(b) {
+            b.classList.toggle('active', b === btn);
+          });
+        });
+      });
+    });
+
+    // ۳) iframe های یوتیوب/ویمئو → تبدیل به پخش‌کننده Plyr
     document.querySelectorAll('.article-body iframe').forEach(function (iframe) {
       var src = iframe.getAttribute('src') || '';
       var parsed = parseEmbed(src);
 
       if (!parsed) {
-        // iframe غیرمدیا: فقط ریسپانسیو
         iframe.classList.add('article-iframe');
         return;
       }
@@ -215,8 +321,154 @@
       wrap.setAttribute('data-plyr-provider', parsed.provider);
       wrap.setAttribute('data-plyr-embed-id', parsed.id);
       iframe.parentNode.replaceChild(wrap, iframe);
-      new Plyr(wrap, options);
+      new Plyr(wrap, videoOptions);
     });
   })();
+</script>
+
+<!-- ── بخش کامنت‌ها ── -->
+<section class="comments-section" id="comments">
+  <div class="container">
+    <h2 class="comments-title">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      <span id="comments-count">۰</span> دیدگاه
+    </h2>
+
+    <!-- لیست کامنت‌ها -->
+    <div id="comments-list" class="comments-list">
+      <p class="comments-loading">در حال بارگذاری دیدگاه‌ها...</p>
+    </div>
+
+    <!-- فرم ارسال کامنت -->
+    <div class="comment-form-wrapper">
+      <h3 class="comment-form-title">ارسال دیدگاه</h3>
+      <p class="comment-form-note">دیدگاه شما پس از تایید مدیر نمایش داده خواهد شد.</p>
+      <form id="comment-form" class="comment-form">
+        <div class="comment-form-row">
+          <div class="comment-form-field">
+            <label for="comment-name">نام <span class="required">*</span></label>
+            <input type="text" id="comment-name" name="name" required maxlength="100" placeholder="نام شما" />
+          </div>
+          <div class="comment-form-field">
+            <label for="comment-email">ایمیل (اختیاری)</label>
+            <input type="email" id="comment-email" name="email" maxlength="150" placeholder="email@example.com" dir="ltr" />
+          </div>
+        </div>
+        <div class="comment-form-field">
+          <label for="comment-body">دیدگاه <span class="required">*</span></label>
+          <textarea id="comment-body" name="body" required maxlength="2000" rows="4" placeholder="دیدگاه خود را بنویسید..."></textarea>
+          <div class="comment-form-footer">
+            <span id="char-count" class="char-count">۰/۲۰۰۰</span>
+            <button type="submit" id="comment-submit" class="comment-submit-btn">
+              ارسال دیدگاه
+            </button>
+          </div>
+        </div>
+        <div id="comment-message" class="comment-message" hidden></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+(function() {
+  var slug = '<%= content.slug %>';
+  var apiBase = 'http://localhost:8000/api';
+  var listEl = document.getElementById('comments-list');
+  var countEl = document.getElementById('comments-count');
+  var form = document.getElementById('comment-form');
+  var submitBtn = document.getElementById('comment-submit');
+  var msgEl = document.getElementById('comment-message');
+  var bodyField = document.getElementById('comment-body');
+  var charCount = document.getElementById('char-count');
+
+  // شمارنده کاراکتر
+  bodyField.addEventListener('input', function() {
+    var len = bodyField.value.length;
+    charCount.textContent = len.toLocaleString('fa-IR') + '/۲۰۰۰';
+  });
+
+  // دریافت کامنت‌ها
+  function loadComments() {
+    fetch(apiBase + '/public/contents/' + encodeURIComponent(slug) + '/comments')
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        var comments = d.data || [];
+        countEl.textContent = comments.length.toLocaleString('fa-IR');
+        if (comments.length === 0) {
+          listEl.innerHTML = '<p class="comments-empty">هنوز دیدگاهی ثبت نشده است. اولین نفری باشید که نظر می‌دهید!</p>';
+          return;
+        }
+        listEl.innerHTML = comments.map(function(c) {
+          var date = new Date(c.created_at).toLocaleDateString('fa-IR', {year:'numeric',month:'long',day:'numeric'});
+          var initial = c.name.charAt(0);
+          return '<div class="comment-item">' +
+            '<div class="comment-avatar">' + initial + '</div>' +
+            '<div class="comment-content">' +
+              '<div class="comment-header">' +
+                '<span class="comment-author">' + escapeHtml(c.name) + '</span>' +
+                '<span class="comment-date">' + date + '</span>' +
+              '</div>' +
+              '<p class="comment-body">' + escapeHtml(c.body) + '</p>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      })
+      .catch(function() {
+        listEl.innerHTML = '<p class="comments-error">خطا در بارگذاری دیدگاه‌ها.</p>';
+      });
+  }
+
+  // ارسال کامنت
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    var name = document.getElementById('comment-name').value.trim();
+    var email = document.getElementById('comment-email').value.trim();
+    var body = bodyField.value.trim();
+    if (!name || !body) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'در حال ارسال...';
+    msgEl.hidden = true;
+
+    fetch(apiBase + '/public/contents/' + encodeURIComponent(slug) + '/comments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ name: name, email: email || undefined, body: body })
+    })
+    .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+    .then(function(res) {
+      if (res.ok) {
+        msgEl.textContent = res.data.message || 'دیدگاه شما ثبت شد.';
+        msgEl.className = 'comment-message success';
+        msgEl.hidden = false;
+        form.reset();
+        charCount.textContent = '۰/۲۰۰۰';
+      } else {
+        var errText = res.data.message || (res.data.errors ? Object.values(res.data.errors).flat().join(' ') : 'خطا در ارسال');
+        msgEl.textContent = errText;
+        msgEl.className = 'comment-message error';
+        msgEl.hidden = false;
+      }
+    })
+    .catch(function() {
+      msgEl.textContent = 'خطا در ارتباط با سرور.';
+      msgEl.className = 'comment-message error';
+      msgEl.hidden = false;
+    })
+    .finally(function() {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'ارسال دیدگاه';
+    });
+  });
+
+  function escapeHtml(t) {
+    var d = document.createElement('div');
+    d.appendChild(document.createTextNode(t));
+    return d.innerHTML;
+  }
+
+  loadComments();
+})();
 </script>
 <%- include('layout-footer') %>

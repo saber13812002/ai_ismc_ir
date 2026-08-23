@@ -5,35 +5,89 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
+use App\Exceptions\UnauthorizedException;
+use App\Models\User;
 use App\Services\AuthService;
+use App\Services\FailureLoggerService;
+use App\Services\IpBlockerService;
 use App\Services\RecaptchaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
     public function __construct(
         private AuthService $authService,
-        private RecaptchaService $recaptchaService
+        private RecaptchaService $recaptchaService,
+        private IpBlockerService $ipBlockerService,
+        private FailureLoggerService $failureLoggerService
     ) {}
 
     public function login(LoginRequest $request): JsonResponse
     {
+        $ip = $request->ip();
+
+        // بررسی مسدودیت IP
+        if ($this->ipBlockerService->isBlocked($ip)) {
+            $remaining = $this->ipBlockerService->getBlockRemaining($ip);
+            $minutes = ceil($remaining / 60);
+
+            return response()->json([
+                'message' => "دسترسی شما موقتاً مسدود شده است. لطفاً {$minutes} دقیقه دیگر تلاش کنید.",
+                'blocked' => true,
+                'retry_after' => $remaining,
+            ], 429);
+        }
+
         // بررسی گوگل reCAPTCHA (در صورت فعال بودن)
         $this->recaptchaService->verify(
             $request->input('captcha_token'),
-            $request->ip()
+            $ip
         );
 
+        // بررسی مستقیم credentials برای ثبت شکست قبل از exception
+        $user = User::where('username', $request->identifier)
+            ->orWhere('email', $request->identifier)
+            ->orWhere('phone', $request->identifier)
+            ->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            // ثبت لاگ شکست
+            $this->failureLoggerService->recordFailure($ip, $request->identifier, 'invalid_credentials');
+
+            // شکست لاگین — ثبت و بررسی مسدودیت
+            $blockResult = $this->ipBlockerService->recordFailure($ip);
+
+            if ($blockResult['blocked']) {
+                return response()->json([
+                    'message' => "دسترسی شما به دلیل {$blockResult['block_duration']} بار تلاش ناموفق، به مدت {$blockResult['block_duration']} دقیقه مسدود شد.",
+                    'blocked' => true,
+                    'retry_after' => $blockResult['block_duration'] * 60,
+                ], 429);
+            }
+
+            $remaining = $blockResult['attempts_remaining'];
+            $warning = $remaining <= 2
+                ? " ⚠️ فقط {$remaining} تلاش دیگر قبل از مسدودیت باقی مانده."
+                : '';
+
+            throw new UnauthorizedException('شناسه یا رمز عبور اشتباه است.' . $warning);
+        }
+
+        // credential صحیح — حالا کل flow (شامل بررسی 2FA) رو اجرا کن
         $result = $this->authService->login(
             $request->identifier,
             $request->password,
-            $request->ip()
+            $ip
         );
+
+        // ورود موفق — پاک کردن شمارنده شکست
+        $this->ipBlockerService->recordSuccess($ip);
 
         if (!empty($result['requires_two_factor'])) {
             return response()->json([
-                'message' => 'کد تأیید دومرحله‌ای ارسال شد.',
+                'message' => 'کد تأیید را از Google Authenticator وارد کنید.',
                 'requires_two_factor' => true,
                 'two_factor_user_id' => $result['two_factor_user_id'],
             ]);
@@ -90,17 +144,65 @@ class AuthController extends Controller
     }
 
     /**
-     * فعال/غیرفعال کردن ورود دومرحله‌ای برای کاربر فعلی
+     * وضعیت ورود دومرحله‌ای (شامل سکرت در انتظار تأیید برای نمایش QR)
      */
-    public function toggleTwoFactor(Request $request): JsonResponse
+    public function twoFactorStatus(Request $request): JsonResponse
     {
-        $result = $this->authService->toggleTwoFactor($request->user());
+        return response()->json([
+            'data' => $this->authService->twoFactorStatus($request->user()),
+        ]);
+    }
+
+    /**
+     * مرحله ۱ فعال‌سازی: تولید سکرت و آدرس QR
+     */
+    public function enableTwoFactor(Request $request): JsonResponse
+    {
+        $result = $this->authService->enableTwoFactor($request->user());
 
         return response()->json([
-            'message' => $result['two_factor_enabled']
-                ? 'ورود دومرحله‌ای فعال شد.'
-                : 'ورود دومرحله‌ای غیرفعال شد.',
+            'message' => 'کد QR را با Google Authenticator اسکن کنید و کد تأیید را وارد کنید.',
             ...$result,
+        ]);
+    }
+
+    /**
+     * مرحله ۲ فعال‌سازی: تأیید اولین کد TOTP
+     */
+    public function confirmTwoFactor(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => 'required|string|size:6',
+        ], [
+            'code.required' => 'وارد کردن کد تأیید الزامی است.',
+            'code.size' => 'کد تأیید باید ۶ رقم باشد.',
+        ]);
+
+        $this->authService->confirmTwoFactor($request->user(), $data['code']);
+
+        return response()->json([
+            'message' => 'ورود دومرحله‌ای فعال شد.',
+            'two_factor_enabled' => true,
+        ]);
+    }
+
+    /**
+     * غیرفعال‌سازی: تأیید کد فعلی و حذف سکرت
+     */
+    public function disableTwoFactor(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => 'required|string|size:6',
+        ], [
+            'code.required' => 'وارد کردن کد تأیید الزامی است.',
+            'code.size' => 'کد تأیید باید ۶ رقم باشد.',
+        ]);
+
+        $this->authService->disableTwoFactor($request->user(), $data['code']);
+
+        return response()->json([
+            'message' => 'ورود دومرحله‌ای غیرفعال شد.',
+            'two_factor_enabled' => false,
         ]);
     }
 
@@ -135,6 +237,40 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'همه نشست‌های دیگر لغو شدند.',
+        ]);
+    }
+
+    /**
+     * تغییر رمز عبور
+     */
+    public function changePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => 'required|string',
+            'password' => 'required|string|min:8|confirmed',
+        ], [
+            'current_password.required' => 'وارد کردن رمز عبور فعلی الزامی است.',
+            'password.required' => 'وارد کردن رمز عبور جدید الزامی است.',
+            'password.min' => 'رمز عبور جدید باید حداقل ۸ کاراکتر باشد.',
+            'password.confirmed' => 'تأیید رمز عبور مطابقت ندارد.',
+        ]);
+
+        $user = $request->user();
+
+        // بررسی رمز عبور فعلی
+        if (!Hash::check($data['current_password'], $user->password)) {
+            return response()->json([
+                'message' => 'رمز عبور فعلی اشتباه است.',
+            ], 422);
+        }
+
+        // بروزرسانی رمز عبور
+        $user->update([
+            'password' => Hash::make($data['password']),
+        ]);
+
+        return response()->json([
+            'message' => 'رمز عبور با موفقیت تغییر کرد.',
         ]);
     }
 }

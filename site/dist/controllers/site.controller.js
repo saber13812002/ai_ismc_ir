@@ -31,7 +31,7 @@ let SiteController = SiteController_1 = class SiteController {
     adminUrl;
     sitemapCache = null;
     sitemapCacheTtl = 60 * 60 * 1000;
-    logger = new Logger(SiteController_1.name);
+    logger = new common_1.Logger(SiteController_1.name);
     constructor(apiService, seoService, configService) {
         this.apiService = apiService;
         this.seoService = seoService;
@@ -124,6 +124,32 @@ let SiteController = SiteController_1 = class SiteController {
             this.renderError(res, e, req);
         }
     }
+    async categories(res, req) {
+        try {
+            const [categories, settings, menus] = await Promise.all([
+                this.apiService.getAllCategories(),
+                this.getCachedSettings(),
+                this.getCachedMenus(),
+            ]);
+            const seo = this.seoService.buildMetaTags({
+                title: 'دسته‌بندی‌ها',
+                description: 'لیست همه دسته‌بندی‌های محتوا',
+                keywords: 'دسته‌بندی, مقالات, اخبار',
+                siteName: settings.site_name,
+                ogType: 'website',
+            });
+            this.renderPage(res, 'categories', {
+                categories,
+                settings,
+                menus,
+                seo,
+                theme: this.getTheme(req),
+            });
+        }
+        catch (e) {
+            this.renderError(res, e, req);
+        }
+    }
     async article(slug, res, req) {
         try {
             const content = await this.apiService.getPublishedContent(slug);
@@ -165,7 +191,7 @@ let SiteController = SiteController_1 = class SiteController {
             });
         }
         catch (e) {
-            if (e instanceof common_1.NotFoundException) {
+            if (e instanceof common_1.NotFoundException || e?.response?.status === 404) {
                 this.renderNotFound(res, req);
             }
             else {
@@ -201,6 +227,48 @@ let SiteController = SiteController_1 = class SiteController {
                 contents: contents.data,
                 meta: contents.meta,
                 filters: { category_id: String(category.id) },
+                settings,
+                menus,
+                seo,
+                theme: this.getTheme(req),
+            });
+        }
+        catch (e) {
+            if (e?.response?.status === 404) {
+                this.renderNotFound(res, req);
+                return;
+            }
+            this.renderError(res, e, req);
+        }
+    }
+    async tag(slug, res, req, page = '1') {
+        try {
+            const tag = await this.apiService.getTagBySlug(slug);
+            if (!tag) {
+                this.renderNotFound(res, req);
+                return;
+            }
+            const [contents, settings, menus] = await Promise.all([
+                this.apiService.getPublishedContents({
+                    tag_id: tag.id,
+                    page,
+                    per_page: '12',
+                }),
+                this.getCachedSettings(),
+                this.getCachedMenus(),
+            ]);
+            const seo = this.seoService.buildMetaTags({
+                title: `کلیدواژه: ${tag.name}`,
+                description: `محتواهای برچسب‌خورده با ${tag.name}`,
+                keywords: tag.name,
+                siteName: settings.site_name,
+                ogType: 'website',
+            });
+            this.renderPage(res, 'tag', {
+                tag,
+                contents: contents.data,
+                meta: contents.meta,
+                filters: { tag_id: String(tag.id) },
                 settings,
                 menus,
                 seo,
@@ -281,54 +349,94 @@ let SiteController = SiteController_1 = class SiteController {
     }
     async sitemap(res) {
         try {
-            const allContents = [];
-            let page = 1;
-            let hasMore = true;
-            while (hasMore) {
-                const res = await this.apiService.getPublishedContents({ page, per_page: 50 });
-                allContents.push(...res.data);
-                hasMore = res.meta.current_page < res.meta.last_page;
-                page++;
+            if (this.sitemapCache && Date.now() - this.sitemapCache.lastUpdated < this.sitemapCacheTtl) {
+                res.type('application/xml').send(this.sitemapCache.xml);
+                return;
             }
-            const pagesResult = await this.apiService.getPublishedPages({ per_page: 100 }).catch(() => null);
-            const pages = pagesResult?.data || [];
-            const urls = allContents.map((c) => {
-                return `  <url>
-    <loc>${this.siteUrl}/article/${c.slug}</loc>
-    <lastmod>${c.updated_at}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
-            }).join('\n');
-            const pageUrls = pages.map((p) => {
-                return `  <url>
-    <loc>${this.siteUrl}/page/${p.slug}</loc>
-    <lastmod>${p.updated_at}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>`;
-            }).join('\n');
-            const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${this.siteUrl}</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-${urls}
-${pageUrls}
-</urlset>`;
-            res.type('text/xml').send(xml);
+            await this.refreshSitemap();
+            if (this.sitemapCache) {
+                res.type('application/xml').send(this.sitemapCache.xml);
+            }
+            else {
+                res.status(500).send('<error>خطا در تولید نقشه سایت</error>');
+            }
         }
         catch (e) {
             res.status(500).send('<error>خطا در تولید نقشه سایت</error>');
         }
     }
+    async webhookSitemap(body, res) {
+        const expectedSecret = this.configService.get('sitemapSecret');
+        if (expectedSecret && body.secret !== expectedSecret) {
+            res.status(401).json({ message: 'دسترسی غیرمجاز' });
+            return;
+        }
+        this.logger.log(`🔔 وب‌هوک sitemap دریافت شد: ${body.action || 'refresh'}`);
+        await this.refreshSitemap();
+        res.json({ message: 'sitemap با موفقیت بازسازی شد.', updatedAt: new Date().toISOString() });
+    }
     robots(res) {
         const txt = `User-agent: *
 Allow: /
 Disallow: /search
-Sitemap: ${this.siteUrl}/sitemap.xml`;
+Sitemap: ${this.siteUrl}/sitemap.xml
+RSS: ${this.siteUrl}/rss.xml`;
+        res.type('text/plain').send(txt);
+    }
+    async rss(res) {
+        try {
+            const [contents, settings] = await Promise.all([
+                this.apiService.getPublishedContents({ per_page: '20' }),
+                this.getCachedSettings(),
+            ]);
+            const siteName = settings?.site_name || 'سامانه مدیریت محتوا';
+            const siteDescription = settings?.description || '';
+            const now = new Date().toUTCString();
+            const items = (contents.data || []).map((c) => {
+                const pubDate = c.published_at ? new Date(c.published_at).toUTCString() : now;
+                const category = c.category ? c.category.name : '';
+                const tags = c.tags ? c.tags.map((t) => t.name).join(', ') : '';
+                const description = c.excerpt || c.meta_description || '';
+                const author = c.author?.name || '';
+                return `    <item>
+      <title><![CDATA[${c.title}]]></title>
+      <link>${this.siteUrl}/article/${c.slug}</link>
+      <guid isPermaLink="true">${this.siteUrl}/article/${c.slug}</guid>
+      <description><![CDATA[${description}]]></description>
+      <content:encoded><![CDATA[${c.body || ''}]]></content:encoded>
+      <pubDate>${pubDate}</pubDate>
+      ${author ? `<dc:creator><![CDATA[${author}]]></dc:creator>` : ''}
+      ${category ? `<category><![CDATA[${category}]]></category>` : ''}
+      ${tags ? `<category><![CDATA[${tags}]]></category>` : ''}
+      ${c.cover_image ? `<enclosure url="${c.cover_image}" type="image/jpeg" />` : ''}
+    </item>`;
+            }).join('\n');
+            const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title><![CDATA[${siteName}]]></title>
+    <link>${this.siteUrl}</link>
+    <description><![CDATA[${siteDescription}]]></description>
+    <language>fa</language>
+    <lastBuildDate>${now}</lastBuildDate>
+    <atom:link href="${this.siteUrl}/rss.xml" rel="self" type="application/rss+xml" />
+    ${settings?.default_cover_image ? `<image>
+      <url>${settings.default_cover_image}</url>
+      <title><![CDATA[${siteName}]]></title>
+      <link>${this.siteUrl}</link>
+    </image>` : ''}
+${items}
+  </channel>
+</rss>`;
+            res.type('application/rss+xml; charset=utf-8').send(rss);
+        }
+        catch (e) {
+            this.logger.error('Failed to generate RSS feed', e);
+            res.status(500).send('خطا در تولید RSS');
+        }
     }
     async refreshSitemap() {
         try {
@@ -390,7 +498,7 @@ Sitemap: ${this.siteUrl}/sitemap.xml`;
         }).join('\n');
         const tagUrls = tags.map((t) => {
             return `  <url>
-    <loc>${this.siteUrl}/?tag_id=${t.id}</loc>
+    <loc>${this.siteUrl}/tag/${t.slug}</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>`;
@@ -408,8 +516,58 @@ ${categoryUrls}
 ${tagUrls}
 </urlset>`;
     }
-    res;
-    type() { }
+    buildQuery(filters, overrides = {}) {
+        const q = {};
+        if (filters.search)
+            q.search = filters.search;
+        if (filters.category_id)
+            q.category_id = filters.category_id;
+        if (filters.tag_id)
+            q.tag_id = filters.tag_id;
+        if (filters.type)
+            q.type = filters.type;
+        Object.entries(overrides).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && v !== '')
+                q[k] = String(v);
+        });
+        return new URLSearchParams(q).toString();
+    }
+    getTheme(req) {
+        const theme = req.cookies?.theme;
+        return theme === 'dark' ? 'dark' : 'light';
+    }
+    renderPage(res, view, data) {
+        data.buildQuery = (overrides = {}) => this.buildQuery(data.filters || {}, overrides);
+        data.adminUrl = this.adminUrl;
+        res.render(view, data);
+    }
+    renderError(res, error, req) {
+        res.status(500).render('error', {
+            message: 'خطایی رخ داده است',
+            settings: this.settings,
+            menus: this.menus,
+            seo: '<title>خطا</title>',
+            theme: req ? this.getTheme(req) : 'light',
+        });
+    }
+    renderNotFound(res, req) {
+        res.status(404).render('404', {
+            settings: this.settings,
+            menus: this.menus,
+            seo: '<title>صفحه یافت نشد</title>',
+            theme: req ? this.getTheme(req) : 'light',
+        });
+    }
+    notFound(req, res) {
+        const accept = req.headers.accept || '';
+        const wantsJson = req.path.startsWith('/api') ||
+            (accept && !accept.includes('text/html') && !accept.includes('*/*'));
+        if (wantsJson) {
+            res.status(404).json({ message: 'صفحه مورد نظر یافت نشد', statusCode: 404 });
+            return;
+        }
+        this.renderNotFound(res, req);
+    }
 };
 exports.SiteController = SiteController;
 __decorate([
@@ -425,6 +583,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object, Object, Object, Object, Object, Object]),
     __metadata("design:returntype", Promise)
 ], SiteController.prototype, "home", null);
+__decorate([
+    (0, common_1.Get)('categories'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], SiteController.prototype, "categories", null);
 __decorate([
     (0, common_1.Get)('article/:slug'),
     __param(0, (0, common_1.Param)('slug')),
@@ -444,6 +610,16 @@ __decorate([
     __metadata("design:paramtypes", [String, Object, Object, Object]),
     __metadata("design:returntype", Promise)
 ], SiteController.prototype, "category", null);
+__decorate([
+    (0, common_1.Get)('tag/:slug'),
+    __param(0, (0, common_1.Param)('slug')),
+    __param(1, (0, common_1.Res)()),
+    __param(2, (0, common_1.Req)()),
+    __param(3, (0, common_1.Query)('page')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object, Object]),
+    __metadata("design:returntype", Promise)
+], SiteController.prototype, "tag", null);
 __decorate([
     (0, common_1.Get)('page/:slug'),
     __param(0, (0, common_1.Param)('slug')),
@@ -471,65 +647,40 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], SiteController.prototype, "sitemap", null);
 __decorate([
+    (0, common_1.Post)('webhook/sitemap'),
+    (0, common_1.Header)('Content-Type', 'application/json'),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], SiteController.prototype, "webhookSitemap", null);
+__decorate([
     (0, common_1.Get)('robots.txt'),
     __param(0, (0, common_1.Res)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], SiteController.prototype, "robots", null);
+__decorate([
+    (0, common_1.Get)('rss.xml'),
+    __param(0, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], SiteController.prototype, "rss", null);
+__decorate([
+    (0, common_1.All)('*'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], SiteController.prototype, "notFound", null);
 exports.SiteController = SiteController = SiteController_1 = __decorate([
     (0, common_1.Controller)(),
     __metadata("design:paramtypes", [api_service_1.ApiService,
         seo_service_1.SeoService,
         config_1.ConfigService])
 ], SiteController);
-buildQuery(filters, any, overrides, (Record) = {});
-string;
-{
-    const q = {};
-    if (filters.search)
-        q.search = filters.search;
-    if (filters.category_id)
-        q.category_id = filters.category_id;
-    if (filters.tag_id)
-        q.tag_id = filters.tag_id;
-    if (filters.type)
-        q.type = filters.type;
-    Object.entries(overrides).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== '')
-            q[k] = String(v);
-    });
-    return new URLSearchParams(q).toString();
-}
-getTheme(req, Request);
-string;
-{
-    const theme = req.cookies?.theme;
-    return theme === 'dark' ? 'dark' : 'light';
-}
-renderPage(res, Response, view, string, data, any);
-{
-    data.buildQuery = (overrides = {}) => this.buildQuery(data.filters || {}, overrides);
-    data.adminUrl = this.adminUrl;
-    res.render(view, data);
-}
-renderError(res, Response, error, any, req ?  : Request);
-{
-    res.status(500).render('error', {
-        message: 'خطایی رخ داده است',
-        settings: this.settings,
-        menus: this.menus,
-        seo: '<title>خطا</title>',
-        theme: req ? this.getTheme(req) : 'light',
-    });
-}
-renderNotFound(res, Response, req ?  : Request);
-{
-    res.status(404).render('404', {
-        settings: this.settings,
-        menus: this.menus,
-        seo: '<title>صفحه یافت نشد</title>',
-        theme: req ? this.getTheme(req) : 'light',
-    });
-}
 //# sourceMappingURL=site.controller.js.map
