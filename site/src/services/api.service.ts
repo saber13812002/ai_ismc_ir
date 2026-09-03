@@ -113,4 +113,17 @@ export class ApiService {
     );
     return res.data;
   }
+
+  /** پروکسی فایل‌های عمومی لاراول (/storage) برای مرورگر روی دامنهٔ سایت */
+  async streamStorage(path: string) {
+    const origin = this.baseUrl.replace(/\/api\/?$/, '');
+    const safePath = path.replace(/^\/+/, '');
+    return firstValueFrom(
+      this.httpService.get(`${origin}/storage/${safePath}`, {
+        responseType: 'stream',
+        timeout: 15000,
+        validateStatus: () => true,
+      }),
+    );
+  }
 }

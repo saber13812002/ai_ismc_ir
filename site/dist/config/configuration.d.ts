@@ -1,5 +1,6 @@
 declare const _default: () => {
     backendApiUrl: string;
+    publicApiUrl: string;
     adminUrl: string;
     siteUrl: string;
     port: number;

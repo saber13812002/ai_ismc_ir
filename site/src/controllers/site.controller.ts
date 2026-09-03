@@ -116,10 +116,10 @@ export class SiteController {
         : [];
 
       const seo = this.seoService.buildMetaTags({
-        title: settings.site_name || 'سامانه مدیریت محتوا',
-        description: settings.description || '',
-        keywords: settings.keywords,
-        siteName: settings.site_name,
+        title: settings?.site_name || 'سامانه مدیریت محتوا',
+        description: settings?.description || '',
+        keywords: settings?.keywords,
+        siteName: settings?.site_name,
         ogType: 'website',
       });
 
@@ -157,7 +157,7 @@ export class SiteController {
         title: 'دسته‌بندی‌ها',
         description: 'لیست همه دسته‌بندی‌های محتوا',
         keywords: 'دسته‌بندی, مقالات, اخبار',
-        siteName: settings.site_name,
+        siteName: settings?.site_name,
         ogType: 'website',
       });
 
@@ -198,7 +198,7 @@ export class SiteController {
         ogImage: content.og_image || content.cover_image,
         ogType: 'article',
         keywords: content.tags?.map((t: any) => t.name).join('، '),
-        siteName: settings.site_name,
+        siteName: settings?.site_name,
         schemaMarkup: content.schema_markup,
       });
 
@@ -260,7 +260,7 @@ export class SiteController {
         title: category.name,
         description: category.description || `محتواهای دسته‌بندی ${category.name}`,
         keywords: category.name,
-        siteName: settings.site_name,
+        siteName: settings?.site_name,
         ogType: 'website',
       });
 
@@ -313,7 +313,7 @@ export class SiteController {
         title: `کلیدواژه: ${tag.name}`,
         description: `محتواهای برچسب‌خورده با ${tag.name}`,
         keywords: tag.name,
-        siteName: settings.site_name,
+        siteName: settings?.site_name,
         ogType: 'website',
       });
 
@@ -361,7 +361,7 @@ export class SiteController {
         canonicalUrl: page.canonical_url,
         ogImage: page.og_image || page.cover_image,
         ogType: 'website',
-        siteName: settings.site_name,
+        siteName: settings?.site_name,
         schemaMarkup: page.schema_markup,
       });
 
@@ -399,7 +399,7 @@ export class SiteController {
       const seo = this.seoService.buildMetaTags({
         title: `نتایج جستجو: ${q}`,
         description: `نتایج جستجو برای ${q}`,
-        siteName: settings.site_name,
+        siteName: settings?.site_name,
         ogType: 'website',
       });
 
@@ -646,6 +646,7 @@ ${tagUrls}
       this.buildQuery(data.filters || {}, overrides);
     // آدرس پنل مدیریت برای فوتر
     data.adminUrl = this.adminUrl;
+    data.publicApiUrl = this.configService.get<string>('publicApiUrl') || 'http://localhost:8000/api';
     res.render(view, data);
   }
 
@@ -667,6 +668,25 @@ ${tagUrls}
       seo: '<title>صفحه یافت نشد</title>',
       theme: req ? this.getTheme(req) : 'light',
     });
+  }
+
+  /** فایل‌های آپلودشدهٔ لاراول روی همان دامنهٔ سایت */
+  @Get('storage/*path')
+  async proxyStorage(@Param('path') path: string | string[], @Res() res: Response) {
+    const rel = Array.isArray(path) ? path.join('/') : path;
+    try {
+      const upstream = await this.apiService.streamStorage(rel);
+      res.status(upstream.status);
+      const contentType = upstream.headers['content-type'];
+      if (typeof contentType === 'string') {
+        res.setHeader('Content-Type', contentType);
+      }
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      upstream.data.pipe(res);
+    } catch (e) {
+      this.logger.warn(`storage proxy failed: ${rel}`);
+      res.status(404).end();
+    }
   }
 
   /** هر مسیر پیدا نشده → صفحه ۴۰۴ فارسی (به‌جای JSON خام) — باید آخرین route باشد */

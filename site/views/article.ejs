@@ -1,5 +1,5 @@
 <%- include('layout-header') %>
-<article class="article-detail">
+<article class="article-detail container">
   <div class="article-header">
     <% if (content.category) { %>
       <a href="/category/<%= content.category.slug %>" class="article-category article-category-link"><%= content.category.name %></a>
@@ -373,7 +373,7 @@
 <script>
 (function() {
   var slug = '<%= content.slug %>';
-  var apiBase = 'http://localhost:8000/api';
+  var apiBase = '<%= typeof publicApiUrl !== "undefined" && publicApiUrl ? publicApiUrl : "/api" %>';
   var listEl = document.getElementById('comments-list');
   var countEl = document.getElementById('comments-count');
   var form = document.getElementById('comment-form');

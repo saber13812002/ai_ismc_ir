@@ -1,3 +1,10 @@
 node_modules
 dist
 .git
+.env
+.env.*
+coverage
+test
+*.md
+.eslintrc*
+eslint.config.mjs

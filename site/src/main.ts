@@ -2,7 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { join } from 'path';
-import * as ejs from 'ejs';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { ViewExceptionFilter } from './common/view-exception.filter';
@@ -30,7 +29,7 @@ async function bootstrap() {
   // فیلتر سراسری خطا — نمایش صفحات فارسی به‌جای JSON خام
   app.useGlobalFilters(new ViewExceptionFilter());
 
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
   console.log(`🚀 سایت عمومی روی پورت ${port} اجرا شد`);
 }
 bootstrap();

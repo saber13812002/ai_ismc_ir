@@ -1,5 +1,4 @@
 services:
-  # دیتابیس MySQL
   mysql:
     image: mysql:8.0
     container_name: cms_mysql
@@ -21,7 +20,6 @@ services:
       timeout: 5s
       retries: 10
 
-  # بک‌اند لاراول + Nginx
   backend:
     build:
       context: ./backend
@@ -38,24 +36,26 @@ services:
       DB_DATABASE: ${DB_DATABASE:-cms}
       DB_USERNAME: ${DB_USERNAME:-cms_user}
       DB_PASSWORD: ${DB_PASSWORD:-secret}
-      APP_ENV: local
-      APP_DEBUG: "true"
-      APP_KEY: base64:4gC5SZN8A0r/4FqT1QuStc8JDtzERwrQ1tft2M54Buc=
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: "${APP_DEBUG:-false}"
+      APP_KEY: ${APP_KEY:?Set APP_KEY in host .env for compose}
+      APP_URL: ${APP_URL:-http://localhost:8000}
       APP_LOCALE: fa
-      SERVER_PORT: "8000"
-      FRONTEND_PORT: "3000"
-      SITE_PORT: "3001"
-      FRONTEND_URL: http://localhost:3000
-      SITE_URL: http://localhost:3001
+      FILESYSTEM_DISK: public
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      SITE_URL: ${SITE_URL:-http://localhost:3001}
+      RUN_MIGRATIONS: "${RUN_MIGRATIONS:-true}"
+      RUN_SEED: "${RUN_SEED:-false}"
     volumes:
-      - ./backend:/var/www/html
-      - /var/www/html/vendor
+      - uploads_data:/var/www/html/storage/app/public
+      - laravel_logs:/var/www/html/storage/logs
     networks:
       - cms_network
 
   nginx:
     build:
-      context: ./backend/nginx
+      context: ./backend
+      dockerfile: nginx/Dockerfile
     container_name: cms_nginx
     restart: unless-stopped
     depends_on:
@@ -63,15 +63,16 @@ services:
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
-      - ./backend:/var/www/html
+      - uploads_data:/var/www/html/storage/app/public:ro
     networks:
       - cms_network
 
-  # پنل مدیریت فرانت‌اند
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000/api}
     container_name: cms_frontend
     restart: unless-stopped
     depends_on:
@@ -79,12 +80,12 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}/api
+      NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000/api}
       PORT: "3000"
+      NODE_ENV: production
     networks:
       - cms_network
 
-  # سایت عمومی NestJS
   site:
     build:
       context: ./site
@@ -96,13 +97,20 @@ services:
     ports:
       - "${SITE_PORT:-3001}:3001"
     environment:
+      NODE_ENV: production
       BACKEND_API_URL: http://nginx:8000/api
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000/api}
+      SITE_URL: ${SITE_URL:-http://localhost:3001}
+      ADMIN_URL: ${ADMIN_URL:-http://localhost:3000}
+      SITEMAP_SECRET: ${SITEMAP_SECRET:-}
       PORT: "3001"
     networks:
       - cms_network
 
 volumes:
   mysql_data:
+  uploads_data:
+  laravel_logs:
 
 networks:
   cms_network:

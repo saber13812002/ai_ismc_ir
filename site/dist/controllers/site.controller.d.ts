@@ -41,5 +41,6 @@ export declare class SiteController {
     private renderPage;
     private renderError;
     private renderNotFound;
+    proxyStorage(path: string | string[], res: Response): Promise<void>;
     notFound(req: Request, res: Response): void;
 }

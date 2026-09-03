@@ -101,10 +101,10 @@ let SiteController = SiteController_1 = class SiteController {
                 ? (sliderContents.data || []).filter((c) => c.cover_image || defaultCover)
                 : [];
             const seo = this.seoService.buildMetaTags({
-                title: settings.site_name || 'سامانه مدیریت محتوا',
-                description: settings.description || '',
-                keywords: settings.keywords,
-                siteName: settings.site_name,
+                title: settings?.site_name || 'سامانه مدیریت محتوا',
+                description: settings?.description || '',
+                keywords: settings?.keywords,
+                siteName: settings?.site_name,
                 ogType: 'website',
             });
             this.renderPage(res, 'home', {
@@ -135,7 +135,7 @@ let SiteController = SiteController_1 = class SiteController {
                 title: 'دسته‌بندی‌ها',
                 description: 'لیست همه دسته‌بندی‌های محتوا',
                 keywords: 'دسته‌بندی, مقالات, اخبار',
-                siteName: settings.site_name,
+                siteName: settings?.site_name,
                 ogType: 'website',
             });
             this.renderPage(res, 'categories', {
@@ -168,7 +168,7 @@ let SiteController = SiteController_1 = class SiteController {
                 ogImage: content.og_image || content.cover_image,
                 ogType: 'article',
                 keywords: content.tags?.map((t) => t.name).join('، '),
-                siteName: settings.site_name,
+                siteName: settings?.site_name,
                 schemaMarkup: content.schema_markup,
             });
             const galleryImages = [];
@@ -219,7 +219,7 @@ let SiteController = SiteController_1 = class SiteController {
                 title: category.name,
                 description: category.description || `محتواهای دسته‌بندی ${category.name}`,
                 keywords: category.name,
-                siteName: settings.site_name,
+                siteName: settings?.site_name,
                 ogType: 'website',
             });
             this.renderPage(res, 'category', {
@@ -261,7 +261,7 @@ let SiteController = SiteController_1 = class SiteController {
                 title: `کلیدواژه: ${tag.name}`,
                 description: `محتواهای برچسب‌خورده با ${tag.name}`,
                 keywords: tag.name,
-                siteName: settings.site_name,
+                siteName: settings?.site_name,
                 ogType: 'website',
             });
             this.renderPage(res, 'tag', {
@@ -301,7 +301,7 @@ let SiteController = SiteController_1 = class SiteController {
                 canonicalUrl: page.canonical_url,
                 ogImage: page.og_image || page.cover_image,
                 ogType: 'website',
-                siteName: settings.site_name,
+                siteName: settings?.site_name,
                 schemaMarkup: page.schema_markup,
             });
             this.renderPage(res, 'page', {
@@ -330,7 +330,7 @@ let SiteController = SiteController_1 = class SiteController {
             const seo = this.seoService.buildMetaTags({
                 title: `نتایج جستجو: ${q}`,
                 description: `نتایج جستجو برای ${q}`,
-                siteName: settings.site_name,
+                siteName: settings?.site_name,
                 ogType: 'website',
             });
             this.renderPage(res, 'search', {
@@ -539,6 +539,7 @@ ${tagUrls}
     renderPage(res, view, data) {
         data.buildQuery = (overrides = {}) => this.buildQuery(data.filters || {}, overrides);
         data.adminUrl = this.adminUrl;
+        data.publicApiUrl = this.configService.get('publicApiUrl') || 'http://localhost:8000/api';
         res.render(view, data);
     }
     renderError(res, error, req) {
@@ -557,6 +558,23 @@ ${tagUrls}
             seo: '<title>صفحه یافت نشد</title>',
             theme: req ? this.getTheme(req) : 'light',
         });
+    }
+    async proxyStorage(path, res) {
+        const rel = Array.isArray(path) ? path.join('/') : path;
+        try {
+            const upstream = await this.apiService.streamStorage(rel);
+            res.status(upstream.status);
+            const contentType = upstream.headers['content-type'];
+            if (typeof contentType === 'string') {
+                res.setHeader('Content-Type', contentType);
+            }
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+            upstream.data.pipe(res);
+        }
+        catch (e) {
+            this.logger.warn(`storage proxy failed: ${rel}`);
+            res.status(404).end();
+        }
     }
     notFound(req, res) {
         const accept = req.headers.accept || '';
@@ -669,6 +687,14 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], SiteController.prototype, "rss", null);
+__decorate([
+    (0, common_1.Get)('storage/*path'),
+    __param(0, (0, common_1.Param)('path')),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], SiteController.prototype, "proxyStorage", null);
 __decorate([
     (0, common_1.All)('*'),
     __param(0, (0, common_1.Req)()),

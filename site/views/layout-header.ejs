@@ -39,6 +39,15 @@
             <span class="logo-text"><%= settings?.site_name || 'سامانه محتوا' %></span>
           <% } %>
         </a>
+        <nav class="main-nav" id="main-nav">
+          <% if (typeof menus !== 'undefined' && menus) { %>
+            <% menus.forEach(function(item) { %>
+              <a href="<%= item.url %>"<%= item.type === 'external' ? ' target="_blank"' : '' %>>
+                <%= item.title %>
+              </a>
+            <% }) %>
+          <% } %>
+        </nav>
         <div class="header-actions">
           <form action="/search" method="get" class="search-box">
             <input type="text" name="q" placeholder="جستجو..." value="<%= typeof query !== 'undefined' ? query : '' %>" />
@@ -68,19 +77,16 @@
             </svg>
           </button>
 
-          <nav class="main-nav">
-            <% if (typeof menus !== 'undefined' && menus) { %>
-              <% menus.forEach(function(item) { %>
-                <a href="<%= item.url %>"<%= item.type === 'external' ? ' target="_blank"' : '' %>>
-                  <%= item.title %>
-                </a>
-              <% }) %>
-            <% } %>
-          </nav>
+          <button type="button" class="menu-toggle" id="menu-toggle" aria-label="منو" aria-expanded="false" aria-controls="main-nav">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
         </div>
       </div>
     </div>
   </header>
 
   <main class="site-main">
-    <div class="container">

@@ -19,8 +19,11 @@ class CheckRole
         }
 
         foreach ($roles as $role) {
-            if ($user->hasRole($role)) {
-                return $next($request);
+            foreach (preg_split('/[|,]/', (string) $role) as $name) {
+                $name = trim($name);
+                if ($name !== '' && $user->hasRole($name)) {
+                    return $next($request);
+                }
             }
         }
 

@@ -57,6 +57,15 @@
   --transition-slow: 400ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --transition-bounce: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
+  /* فاصله‌ها — بدون این‌ها تقریباً همهٔ margin/padding خراب می‌شود */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 72px;
+
   /* فوتر */
   --footer-bg: #050508;
   --footer-text: #6b6b7b;
@@ -133,6 +142,32 @@ img { max-width: 100%; height: auto; }
   padding: 0 48px;
 }
 
+.site-main {
+  min-height: 50vh;
+}
+
+.home-page:not(:has(.slider)),
+.search-page,
+.category-page {
+  padding-top: 120px;
+  padding-bottom: var(--space-2xl);
+}
+
+.search-page .page-title,
+.category-page .page-title {
+  margin-bottom: var(--space-xl);
+}
+
+.category-header {
+  margin-bottom: var(--space-2xl);
+}
+
+.category-description,
+.category-count {
+  color: var(--text-muted);
+  margin-top: var(--space-sm);
+}
+
 /* ═══════════════════════════════════════════
    هدر — استریمینگ
    ═══════════════════════════════════════════ */
@@ -142,7 +177,7 @@ img { max-width: 100%; height: auto; }
   top: 0;
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: 200;
   padding: var(--space-lg) 0;
   transition: all var(--transition-normal);
 }
@@ -162,9 +197,9 @@ img { max-width: 100%; height: auto; }
 }
 
 .header-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-xl);
 }
 
@@ -187,12 +222,15 @@ img { max-width: 100%; height: auto; }
 .header-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-lg);
+  gap: var(--space-md);
+  flex-wrap: nowrap;
 }
 
 .main-nav {
   display: flex;
-  gap: var(--space-xl);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm) var(--space-lg);
 }
 
 .main-nav a {
@@ -218,6 +256,26 @@ img { max-width: 100%; height: auto; }
   background: var(--bg-secondary);
 }
 
+.menu-toggle {
+  display: none;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .menu-toggle {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
 /* جستجو */
 .search-box {
   display: flex;
@@ -241,7 +299,8 @@ img { max-width: 100%; height: auto; }
 
 .search-box input {
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
+  width: 160px;
   padding: 10px 0;
   border: none;
   font-size: 0.9rem;
@@ -325,6 +384,7 @@ img { max-width: 100%; height: auto; }
   overflow: hidden;
   margin-bottom: -150px;
   z-index: 1;
+  width: 100%;
 }
 
 .slider-track {
@@ -538,6 +598,168 @@ img { max-width: 100%; height: auto; }
 }
 
 /* ═══════════════════════════════════════════
+   شبکه کارت‌های محتوا (قالب‌های EJS)
+   ═══════════════════════════════════════════ */
+.articles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-xl);
+}
+
+.article-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-fast);
+}
+
+.article-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--border-hover);
+}
+
+.card-link {
+  display: block;
+  color: inherit;
+}
+
+.card-image-link,
+.card-image {
+  display: block;
+}
+
+.card-image {
+  height: 180px;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+}
+
+.card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-slow);
+}
+
+.article-card:hover .card-image img {
+  transform: scale(1.06);
+}
+
+.card-no-image {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-md);
+}
+
+.card-type-badge {
+  display: inline-flex;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.card-type-badge--news { background: var(--primary); }
+.card-type-badge--page { background: var(--blue); }
+
+.card-image {
+  position: relative;
+}
+
+.card-image .card-type-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+
+.card-body {
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+.card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.card-category,
+.card-category-link {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.card-type {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-sm);
+}
+
+.card-tag {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.card-tag:hover {
+  color: var(--primary);
+}
+
+.card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.45;
+  margin-bottom: var(--space-sm);
+}
+
+.card-title-link:hover {
+  color: var(--primary);
+}
+
+.card-excerpt {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: var(--space-md);
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.gallery-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: var(--space-2xl) 0 var(--space-lg);
+}
+
+.comments-empty,
+.comments-loading,
+.comments-error {
+  color: var(--text-muted);
+  margin-bottom: var(--space-xl);
+}
+
+/* ═══════════════════════════════════════════
    کارت‌های VOD
    ═══════════════════════════════════════════ */
 .vod-card {
@@ -689,22 +911,22 @@ img { max-width: 100%; height: auto; }
    فیلترها
    ═══════════════════════════════════════════ */
 .filters-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(140px, 1fr)) auto;
   gap: var(--space-md);
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   padding: var(--space-lg);
-  margin: var(--space-2xl) 48px;
+  margin: var(--space-2xl) 0;
   position: relative;
   z-index: 2;
 }
 
 .filter-input {
-  flex: 1;
-  min-width: 200px;
+  width: 100%;
+  min-width: 0;
   padding: 12px 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
@@ -721,6 +943,8 @@ img { max-width: 100%; height: auto; }
 }
 
 .filter-select {
+  width: 100%;
+  min-width: 0;
   padding: 12px 40px 12px 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
@@ -1596,14 +1820,35 @@ img { max-width: 100%; height: auto; }
   .container { padding: 0 24px; }
   .section-header { padding: 0 24px; }
   .content-row { padding: 0 24px var(--space-lg); }
-  .filters-bar { margin: var(--space-2xl) 24px; }
+  .filters-bar {
+    margin: var(--space-2xl) 0;
+    grid-template-columns: 1fr 1fr;
+  }
+  .filters-bar .filter-input { grid-column: 1 / -1; }
 }
 
 @media (max-width: 768px) {
-  .header-inner { gap: var(--space-md); }
-  .header-actions { gap: var(--space-sm); }
-  .main-nav { display: none; }
-  .search-box { min-width: 150px; }
+  .header-inner {
+    grid-template-columns: 1fr auto;
+    gap: var(--space-md);
+  }
+  .header-actions { gap: var(--space-sm); flex-wrap: nowrap; }
+  .menu-toggle { display: flex; }
+  .main-nav {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    grid-column: 1 / -1;
+    gap: var(--space-sm);
+    padding-top: var(--space-sm);
+  }
+  .main-nav.is-open { display: flex; }
+  .main-nav a {
+    background: rgba(255, 255, 255, 0.08);
+    padding: 10px 14px;
+  }
+  .search-box { min-width: 0; }
+  .filters-bar { grid-template-columns: 1fr; }
 
   .slider { height: 70vh; min-height: 400px; margin-bottom: -100px; }
   .slider-caption { bottom: 120px; right: 24px; left: 24px; }

@@ -18,6 +18,13 @@ let SecurityHeadersMiddleware = class SecurityHeadersMiddleware {
         res.setHeader('X-XSS-Protection', '1; mode=block');
         res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        let apiOrigin = '';
+        try {
+            apiOrigin = new URL(process.env.PUBLIC_API_URL || 'http://localhost:8000/api').origin;
+        }
+        catch {
+            apiOrigin = 'http://localhost:8000';
+        }
         const csp = [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://www.google.com https://www.gstatic.com",
@@ -25,7 +32,7 @@ let SecurityHeadersMiddleware = class SecurityHeadersMiddleware {
             "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com",
             "img-src 'self' data: blob: https: http:",
             "media-src 'self' https: http:",
-            "connect-src 'self' https://www.google.com",
+            `connect-src 'self' ${apiOrigin} https://www.google.com`,
             "frame-src https://www.youtube.com https://player.vimeo.com https://www.google.com",
             "object-src 'none'",
             "base-uri 'self'",

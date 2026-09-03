@@ -20,7 +20,7 @@ async function bootstrap() {
     app.useStaticAssets((0, path_1.join)(__dirname, '..', 'public'));
     const port = config.get('port') || 3001;
     app.useGlobalFilters(new view_exception_filter_1.ViewExceptionFilter());
-    await app.listen(port);
+    await app.listen(port, '0.0.0.0');
     console.log(`🚀 سایت عمومی روی پورت ${port} اجرا شد`);
 }
 bootstrap();

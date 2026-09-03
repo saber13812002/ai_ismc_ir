@@ -1,5 +1,7 @@
 export default () => ({
   backendApiUrl: process.env.BACKEND_API_URL || 'http://localhost:8000/api',
+  /** آدرس API که مرورگر کاربر می‌بیند (نه آدرس داخلی داکر) */
+  publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:8000/api',
   adminUrl: process.env.ADMIN_URL || 'http://localhost:3000',
   siteUrl: process.env.SITE_URL || 'http://localhost:3001',
   port: parseInt(process.env.PORT || '3001', 10),

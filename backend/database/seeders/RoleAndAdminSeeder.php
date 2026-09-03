@@ -3,49 +3,37 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Support\AccessControl;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\Artisan;
 
 class RoleAndAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        // ایجاد نقش‌ها به فارسی
-        $adminRole = Role::create(['name' => 'مدیر']);
-        $editorRole = Role::create(['name' => 'ویراستار']);
-        $authorRole = Role::create(['name' => 'نویسنده']);
+        Artisan::call('permissions:sync');
 
-        // ایجاد کاربر مدیر
-        $admin = User::create([
-            'name' => 'مدیر سیستم',
-            'email' => 'admin@cms.local',
-            'password' => 'password',
-            'phone' => '۰۹۰۰۰۰۰۰۰۰۰',
-            'status' => 'فعال',
-        ]);
+        if (app()->environment('production')) {
+            return;
+        }
 
-        $admin->assignRole($adminRole);
+        $this->ensureUser('admin@cms.local', 'مدیر سیستم', '۰۹۰۰۰۰۰۰۰۰۰', AccessControl::ROLE_ADMIN);
+        $this->ensureUser('editor@cms.local', 'ویراستار', '۰۹۱۱۱۱۱۱۱۱۱', AccessControl::ROLE_EDITOR);
+        $this->ensureUser('author@cms.local', 'نویسنده', '۰۹۲۲۲۲۲۲۲۲۲', AccessControl::ROLE_AUTHOR);
+    }
 
-        // ایجاد کاربر ویراستار
-        $editor = User::create([
-            'name' => 'ویراستار',
-            'email' => 'editor@cms.local',
-            'password' => 'password',
-            'phone' => '۰۹۱۱۱۱۱۱۱۱۱',
-            'status' => 'فعال',
-        ]);
+    private function ensureUser(string $email, string $name, string $phone, string $role): void
+    {
+        $user = User::query()->firstOrCreate(
+            ['email' => $email],
+            [
+                'name' => $name,
+                'password' => 'password',
+                'phone' => $phone,
+                'status' => 'فعال',
+            ],
+        );
 
-        $editor->assignRole($editorRole);
-
-        // ایجاد کاربر نویسنده
-        $author = User::create([
-            'name' => 'نویسنده',
-            'email' => 'author@cms.local',
-            'password' => 'password',
-            'phone' => '۰۹۲۲۲۲۲۲۲۲۲',
-            'status' => 'فعال',
-        ]);
-
-        $author->assignRole($authorRole);
+        $user->syncRoles([$role]);
     }
 }

@@ -77,6 +77,15 @@ let ApiService = ApiService_1 = class ApiService {
         const res = await (0, rxjs_1.firstValueFrom)(this.httpService.get(`${this.baseUrl}/public/pages`, { params }));
         return res.data;
     }
+    async streamStorage(path) {
+        const origin = this.baseUrl.replace(/\/api\/?$/, '');
+        const safePath = path.replace(/^\/+/, '');
+        return (0, rxjs_1.firstValueFrom)(this.httpService.get(`${origin}/storage/${safePath}`, {
+            responseType: 'stream',
+            timeout: 15000,
+            validateStatus: () => true,
+        }));
+    }
 };
 exports.ApiService = ApiService;
 exports.ApiService = ApiService = ApiService_1 = __decorate([
