@@ -1,46 +1,91 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { ApiService } from '../services/api.service';
-import { SeoService } from '../services/seo.service';
 export declare class SiteController {
-    private apiService;
-    private seoService;
-    private configService;
-    private settings;
+    private readonly apiService;
+    private readonly configService;
+    private readonly cacheTtlMs;
+    private readonly sitemapCacheTtl;
+    private readonly logger;
+    private readonly siteUrl;
+    private cachedSettings;
     private menus;
     private settingsLoadedAt;
     private menusLoadedAt;
-    private readonly cacheTtlMs;
-    private siteUrl;
-    private adminUrl;
     private sitemapCache;
-    private readonly sitemapCacheTtl;
-    private readonly logger;
-    constructor(apiService: ApiService, seoService: SeoService, configService: ConfigService);
-    private loadSettings;
-    private getCachedSettings;
-    private getCachedMenus;
-    home(res: Response, req: Request, page?: string, search?: string, categoryId?: string, tagId?: string, type?: string): Promise<void>;
-    categories(res: Response, req: Request): Promise<void>;
-    article(slug: string, res: Response, req: Request): Promise<void>;
-    category(slug: string, res: Response, req: Request, page?: string): Promise<void>;
-    tag(slug: string, res: Response, req: Request, page?: string): Promise<void>;
-    page(slug: string, res: Response, req: Request): Promise<void>;
-    search(q: string, res: Response, req: Request, page?: string): Promise<void>;
+    constructor(apiService: ApiService, configService: ConfigService);
+    home(page?: string, search?: string, categoryId?: string, tagId?: string, type?: string): Promise<{
+        data: {
+            contents: any;
+            categories: any;
+            tags: any;
+            featured: any;
+            settings: any;
+            menus: any;
+            filters: {
+                search: string;
+                category_id: string;
+                tag_id: string;
+                type: string;
+            };
+        };
+        meta: any;
+    }>;
+    article(slug: string): Promise<{
+        data: any;
+    }>;
+    trackArticleView(slug: string): Promise<{
+        data: {
+            slug: string;
+            tracked: boolean;
+        };
+    }>;
+    page(slug: string): Promise<{
+        data: any;
+    }>;
+    categories(): Promise<{
+        data: any;
+    }>;
+    category(slug: string, page?: string): Promise<{
+        data: {
+            category: any;
+            contents: any;
+        };
+        meta: any;
+    }>;
+    tag(slug: string, page?: string): Promise<{
+        data: {
+            tag: any;
+            contents: any;
+        };
+        meta: any;
+    }>;
+    search(q?: string, page?: string): Promise<{
+        data: {
+            query: string;
+            contents: any;
+        };
+        meta: any;
+    }>;
+    settings(): Promise<{
+        data: any;
+    }>;
+    getMenus(location?: string): Promise<{
+        data: any;
+    }>;
     sitemap(res: Response): Promise<void>;
     webhookSitemap(body: {
         secret?: string;
         action?: string;
-    }, res: Response): Promise<void>;
+    }): Promise<{
+        data: {
+            action: string;
+            updatedAt: string;
+        };
+    }>;
     robots(res: Response): void;
-    rss(res: Response): Promise<void>;
+    private getCachedSettings;
+    private getCachedMenus;
     private refreshSitemap;
-    private generateSitemapXml;
-    private buildQuery;
-    private getTheme;
-    private renderPage;
-    private renderError;
-    private renderNotFound;
-    proxyStorage(path: string | string[], res: Response): Promise<void>;
-    notFound(req: Request, res: Response): void;
+    notFound(): void;
 }

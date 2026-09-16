@@ -1,0 +1,73 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import type { Category, MenuItem, SiteSettings } from "@/lib/site-types";
+
+type SiteShellProps = {
+  children: React.ReactNode;
+  categories: Category[];
+  menus: MenuItem[];
+  settings: SiteSettings | null;
+};
+
+export function SiteShell({ children, categories, menus, settings }: SiteShellProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const siteName = "شهربانو";
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setIsOpen(false);
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setIsOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, []);
+
+  return (
+    <div className="site-frame">
+      <header className="site-header" ref={menuRef}>
+        <div className="shell-container site-header__inner">
+          <Link className="site-brand" href="/" onClick={() => setIsOpen(false)}>
+            <span className="site-brand__mark" aria-hidden="true"><span>ش</span></span>
+            <span>{siteName}</span>
+          </Link>
+          <nav className="site-nav site-nav--desktop" aria-label="ناوبری اصلی">
+            {menus.map((item) => <Link href={item.url} key={item.id}>{item.title}</Link>)}
+          </nav>
+          <div className="site-header__actions">
+            <form action="/search" className="site-search" role="search">
+              <label className="sr-only" htmlFor="site-search">جست‌وجو در مطالب</label>
+              <input className="input" id="site-search" name="q" placeholder="جست‌وجو…" type="search" />
+              <button className="button secondary" type="submit">جست‌وجو</button>
+            </form>
+            <ThemeToggle />
+            <button aria-controls="mobile-navigation" aria-expanded={isOpen} aria-label={isOpen ? "بستن منو" : "باز کردن منو"} className="button tertiary mobile-menu-toggle" onClick={() => setIsOpen((open) => !open)} type="button">
+              {isOpen ? "بستن" : "منو"}
+            </button>
+          </div>
+        </div>
+        <nav className={`site-nav site-nav--mobile ${isOpen ? "is-open" : ""}`} id="mobile-navigation" aria-label="ناوبری موبایل">
+          {menus.map((item) => <Link href={item.url} key={item.id} onClick={() => setIsOpen(false)}>{item.title}</Link>)}
+        </nav>
+      </header>
+
+      <main>{children}</main>
+
+      <footer className="site-footer">
+        <div className="shell-container site-footer__grid">
+          <section><h2>{siteName}</h2><p>{settings?.description || "رسانه‌ای برای روایت‌های دقیق، الهام‌بخش و معاصر."}</p></section>
+          <section><h2>موضوعات</h2><nav aria-label="دسته‌بندی‌ها">{categories.slice(0, 4).map((category) => <Link href={`/category/${category.slug}`} key={category.id}>{category.name}</Link>)}</nav></section>
+          <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی"><Link href="/about">دربارهٔ ما</Link><Link href="/contact">تماس با ما</Link><Link href="/privacy">حریم خصوصی</Link></nav></section>
+        </div>
+        <div className="shell-container site-footer__bottom">{`© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`}</div>
+      </footer>
+    </div>
+  );
+}

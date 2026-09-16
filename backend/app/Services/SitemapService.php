@@ -33,7 +33,7 @@ class SitemapService
         try {
             $response = Http::timeout(5)
                 ->withHeaders(['Content-Type' => 'application/json'])
-                ->post("{$this->siteUrl}/webhook/sitemap", [
+                ->post("{$this->siteUrl}/api/v1/webhooks/sitemap", [
                     'secret' => $this->secret,
                     'action' => $action,
                 ]);
