@@ -20,6 +20,7 @@ class UpdateCategoryRequest extends FormRequest
             'slug' => 'nullable|string|max:255|unique:categories,slug,' . $categoryId,
             'parent_id' => 'nullable|integer|exists:categories,id',
             'description' => 'nullable|string|max:1000',
+            'image' => 'nullable|string|max:500',
             'is_active' => 'nullable|boolean',
         ];
     }

@@ -54,6 +54,12 @@ class PublicController extends Controller
         return ContentResource::collection($contents);
     }
 
+    /** Public, versioned article index with Laravel's standard paginator meta. */
+    public function publishedArticles(Request $request)
+    {
+        return $this->publishedContents($request);
+    }
+
     /**
      * نمایش یک محتوای منتشر شده
      */

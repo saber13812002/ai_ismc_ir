@@ -35,7 +35,7 @@ class CategoryController extends Controller
     {
         return new CategoryResource(
             $this->categoryService->create(
-                $request->only(['name', 'slug', 'parent_id', 'description', 'is_active'])
+                $request->only(['name', 'slug', 'parent_id', 'description', 'image', 'is_active'])
             )
         );
     }
@@ -52,7 +52,7 @@ class CategoryController extends Controller
         return new CategoryResource(
             $this->categoryService->update(
                 $category,
-                $request->only(['name', 'slug', 'parent_id', 'description', 'is_active'])
+                $request->only(['name', 'slug', 'parent_id', 'description', 'image', 'is_active'])
             )
         );
     }

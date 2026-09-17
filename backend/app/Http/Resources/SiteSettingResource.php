@@ -25,6 +25,8 @@ class SiteSettingResource extends JsonResource
             'telegram_url' => $this->telegram_url,
             'footer_text' => $this->footer_text,
             'primary_color' => $this->primary_color,
+            'hero_content' => $this->hero_content,
+            'featured_category_ids' => $this->featured_category_ids ?? [],
             'updated_at' => $this->updated_at,
         ];
     }

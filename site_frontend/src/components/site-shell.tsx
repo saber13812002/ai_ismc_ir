@@ -63,7 +63,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
       <footer className="site-footer">
         <div className="shell-container site-footer__grid">
           <section><h2>{siteName}</h2><p>{settings?.description || "رسانه‌ای برای روایت‌های دقیق، الهام‌بخش و معاصر."}</p></section>
-          <section><h2>موضوعات</h2><nav aria-label="دسته‌بندی‌ها">{categories.slice(0, 4).map((category) => <Link href={`/category/${category.slug}`} key={category.id}>{category.name}</Link>)}</nav></section>
+          <section><h2>موضوعات</h2><nav aria-label="دسته‌بندی‌ها">{categories.slice(0, 4).map((category) => <Link href={`/categories/${category.slug}`} key={category.id}>{category.name}</Link>)}</nav></section>
           <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی"><Link href="/about">دربارهٔ ما</Link><Link href="/contact">تماس با ما</Link><Link href="/privacy">حریم خصوصی</Link></nav></section>
         </div>
         <div className="shell-container site-footer__bottom">{`© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`}</div>

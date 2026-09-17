@@ -50,6 +50,11 @@ Route::prefix('public')->group(function () {
     Route::post('contents/{slug}/comments', [PublicCommentController::class, 'store']);
 });
 
+// Public v1 contract for external consumers; preserves existing /public routes.
+Route::prefix('v1')->group(function () {
+    Route::get('articles', [PublicController::class, 'publishedArticles']);
+});
+
 // مسیرهای عمومی مدیریت (برای پنل ادمین)
 Route::get('contents', [ContentController::class, 'index']);
 Route::get('contents/{content}', [ContentController::class, 'show']);

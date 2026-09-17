@@ -55,6 +55,12 @@ let SiteController = SiteController_1 = class SiteController {
         ]);
         const defaultCover = settings?.default_cover_image || '';
         const featured = (featuredContents.data || []).filter((content) => content.cover_image || defaultCover);
+        const featuredCategoryIds = Array.isArray(settings?.featured_category_ids)
+            ? settings.featured_category_ids.map(Number)
+            : [];
+        const featuredCategories = featuredCategoryIds
+            .map((id) => categories.find((category) => category.id === id))
+            .filter(Boolean);
         return {
             data: {
                 contents: contents.data || [],
@@ -62,11 +68,22 @@ let SiteController = SiteController_1 = class SiteController {
                 tags,
                 featured,
                 settings,
+                home: {
+                    hero_content: settings?.hero_content || null,
+                    featured_categories: featuredCategories,
+                },
                 menus,
                 filters: { search, category_id: categoryId, tag_id: tagId, type },
             },
             meta: contents.meta,
         };
+    }
+    async articles(page = '1') {
+        const contents = await this.apiService.getPublishedContents({
+            page,
+            per_page: '12',
+        });
+        return { data: contents.data || [], meta: contents.meta };
     }
     async article(slug) {
         const content = await this.apiService.getPublishedContent(slug);
@@ -266,6 +283,13 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object, Object, Object, Object]),
     __metadata("design:returntype", Promise)
 ], SiteController.prototype, "home", null);
+__decorate([
+    (0, common_1.Get)('articles'),
+    __param(0, (0, common_1.Query)('page')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], SiteController.prototype, "articles", null);
 __decorate([
     (0, common_1.Get)('articles/:slug'),
     __param(0, (0, common_1.Param)('slug')),

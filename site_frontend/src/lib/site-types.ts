@@ -5,6 +5,7 @@ export type Category = {
   name: string;
   slug: string;
   description?: string | null;
+  image?: string | null;
   contents_count?: number;
 };
 
@@ -29,6 +30,9 @@ export type Article = {
   slug: string;
   excerpt?: string | null;
   body?: string | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  canonical_url?: string | null;
   cover_image?: string | null;
   published_at?: string | null;
   reading_time?: string | null;
@@ -40,6 +44,15 @@ export type SiteSettings = {
   site_name: string;
   description?: string | null;
   footer_text?: string | null;
+  hero_content?: HeroContent | null;
+  featured_category_ids?: number[];
+};
+
+export type HeroContent = {
+  title?: string;
+  subtitle?: string;
+  button_label?: string;
+  button_url?: string;
 };
 
 export type HomePayload = {
@@ -48,6 +61,7 @@ export type HomePayload = {
   categories: Category[];
   menus: MenuItem[];
   settings: SiteSettings | null;
+  home?: { hero_content?: HeroContent | null; featured_categories?: Category[] };
 };
 
 export type CategoryArchivePayload = {
@@ -57,5 +71,10 @@ export type CategoryArchivePayload = {
 
 export type TagArchivePayload = {
   tag: Tag;
+  contents: Article[];
+};
+
+export type SearchPayload = {
+  query: string;
   contents: Article[];
 };

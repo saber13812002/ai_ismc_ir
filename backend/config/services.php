@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'next_revalidation' => [
+        'url' => env('NEXT_REVALIDATE_URL'),
+        'secret' => env('NEXT_REVALIDATE_SECRET'),
+    ],
+
 ];

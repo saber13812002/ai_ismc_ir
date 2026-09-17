@@ -21,6 +21,10 @@ export declare class SiteController {
             tags: any;
             featured: any;
             settings: any;
+            home: {
+                hero_content: any;
+                featured_categories: any;
+            };
             menus: any;
             filters: {
                 search: string;
@@ -29,6 +33,10 @@ export declare class SiteController {
                 type: string;
             };
         };
+        meta: any;
+    }>;
+    articles(page?: string): Promise<{
+        data: any;
         meta: any;
     }>;
     article(slug: string): Promise<{

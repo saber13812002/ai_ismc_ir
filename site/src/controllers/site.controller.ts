@@ -72,6 +72,12 @@ export class SiteController {
     const featured = (featuredContents.data || []).filter(
       (content: any) => content.cover_image || defaultCover,
     );
+    const featuredCategoryIds = Array.isArray(settings?.featured_category_ids)
+      ? settings.featured_category_ids.map(Number)
+      : [];
+    const featuredCategories = featuredCategoryIds
+      .map((id: number) => categories.find((category: any) => category.id === id))
+      .filter(Boolean);
 
     return {
       data: {
@@ -80,11 +86,24 @@ export class SiteController {
         tags,
         featured,
         settings,
+        home: {
+          hero_content: settings?.hero_content || null,
+          featured_categories: featuredCategories,
+        },
         menus,
         filters: { search, category_id: categoryId, tag_id: tagId, type },
       },
       meta: contents.meta,
     };
+  }
+
+  @Get('articles')
+  async articles(@Query('page') page = '1') {
+    const contents = await this.apiService.getPublishedContents({
+      page,
+      per_page: '12',
+    });
+    return { data: contents.data || [], meta: contents.meta };
   }
 
   @Get('articles/:slug')

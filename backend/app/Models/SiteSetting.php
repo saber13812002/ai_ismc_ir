@@ -11,7 +11,16 @@ class SiteSetting extends Model
         'google_analytics_id', 'google_search_console', 'twitter_handle',
         'facebook_url', 'instagram_url', 'telegram_url',
         'footer_text', 'primary_color',
+        'hero_content', 'featured_category_ids',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'hero_content' => 'array',
+            'featured_category_ids' => 'array',
+        ];
+    }
 
     /**
      * دریافت تنظیمات سایت به صورت singleton

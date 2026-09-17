@@ -17,6 +17,7 @@ class Category extends Model
         'slug',
         'parent_id',
         'description',
+        'image',
         'is_active',
     ];
 

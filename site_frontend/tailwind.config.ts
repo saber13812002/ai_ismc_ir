@@ -4,6 +4,10 @@ import typography from "@tailwindcss/typography";
 const config: Config = {
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-iran-yekan)", "sans-serif"],
+        heading: ["var(--font-pinar)", "sans-serif"],
+      },
       typography: {
         DEFAULT: {
           css: {
@@ -17,8 +21,9 @@ const config: Config = {
               transition: "color 0.2s ease",
               "&:hover": { opacity: "0.8" },
             },
-            "h1, h2, h3, h4": {
+            "h1, h2, h3, h4, h5, h6": {
               color: "var(--text-primary)",
+              fontFamily: "var(--font-pinar), sans-serif",
               fontWeight: "700",
               marginTop: "2em",
               marginBottom: "1em",

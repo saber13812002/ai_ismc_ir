@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\SecuritySetting;
+use App\Models\Content;
+use App\Observers\ContentObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Content::observe(ContentObserver::class);
         $this->registerRateLimiters();
     }
 
