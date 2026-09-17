@@ -316,3 +316,258 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
   position: absolute;
   z-index: 0;
 }
+
+/* ==========================================================================
+   Editorial Reactions Component Styles
+   ========================================================================== */
+.editorial-reactions {
+  border-top: 1px dashed var(--border-subtle);
+  margin-block-start: clamp(3.5rem, 6vw, 5rem);
+  padding-block-start: clamp(2rem, 4vw, 3rem);
+}
+
+.editorial-reactions__inner {
+  margin-inline: auto;
+  max-width: 48rem;
+  text-align: center;
+}
+
+.editorial-reactions__eyebrow {
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.editorial-reactions__title {
+  color: var(--text-primary);
+  font-family: var(--font-pinar), sans-serif;
+  font-size: clamp(1.2rem, 2.5vw, 1.45rem);
+  font-weight: 700;
+  margin: 0.35rem 0 1.5rem;
+}
+
+.editorial-reactions__grid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(3, 1fr);
+  margin-inline: auto;
+  max-width: 42rem;
+}
+
+.editorial-reaction-btn {
+  align-items: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  justify-content: center;
+  padding: 1.15rem 0.85rem;
+  position: relative;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.editorial-reaction-btn:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 50%, var(--border-subtle));
+  box-shadow: var(--shadow-soft);
+}
+
+.editorial-reaction-btn--active {
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--bg-surface));
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-accent) 15%, transparent);
+}
+
+.editorial-reaction-btn__icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.editorial-reaction-btn__label {
+  font-family: var(--font-iran-yekan), sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.editorial-reaction-btn__badge {
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  border-radius: 999px;
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-block-start: 0.2rem;
+  padding: 0.1rem 0.6rem;
+}
+
+.editorial-reaction-btn--active .editorial-reaction-btn__badge {
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Newsletter Box Component Styles
+   ========================================================================== */
+.newsletter-box {
+  margin-block-start: clamp(2.5rem, 5vw, 4rem);
+}
+
+.newsletter-box__card {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  padding: clamp(1.75rem, 4vw, 3rem) clamp(1.25rem, 4vw, 2.5rem);
+  position: relative;
+}
+
+.newsletter-box__content {
+  margin-inline: auto;
+  max-width: 38rem;
+  text-align: center;
+}
+
+.newsletter-box__eyebrow {
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.newsletter-box__title {
+  color: var(--text-primary);
+  font-family: var(--font-pinar), sans-serif;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  font-weight: 800;
+  margin: 0.35rem 0 0.6rem;
+}
+
+.newsletter-box__description {
+  color: var(--text-muted);
+  font-size: clamp(0.9rem, 1.8vw, 1rem);
+  line-height: 1.85;
+  margin: 0 0 1.6rem;
+}
+
+.newsletter-box__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+
+}
+
+.newsletter-box__input-wrapper {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.newsletter-box__input {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.65rem;
+  color: var(--text-primary);
+  flex: 1;
+  font-family: var(--font-iran-yekan), sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  padding: 0.75rem 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.newsletter-box__input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+.newsletter-box__input--error {
+  border-color: #dc2626;
+}
+
+.newsletter-box__submit-btn {
+  align-items: center;
+  background: var(--color-accent);
+  border: none;
+  border-radius: 0.65rem;
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--font-iran-yekan), sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  justify-content: center;
+  padding: 0.75rem 1.4rem;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+  white-space: nowrap;
+}
+
+.newsletter-box__submit-btn:hover {
+  opacity: 0.92;
+}
+
+.newsletter-box__submit-btn:active {
+  transform: scale(0.98);
+}
+
+.newsletter-box__success-msg {
+  align-items: center;
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  border-radius: 0.75rem;
+  color: var(--text-primary);
+  display: inline-flex;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+  padding: 0.85rem 1.25rem;
+  text-align: right;
+}
+
+.newsletter-box__success-icon {
+  align-items: center;
+  background: var(--color-accent);
+  border-radius: 50%;
+  color: #ffffff;
+  display: inline-flex;
+  font-size: 0.8rem;
+  font-weight: bold;
+  height: 1.4rem;
+  justify-content: center;
+  width: 1.4rem;
+}
+
+.newsletter-box__error-msg {
+  color: #dc2626;
+  font-size: 0.82rem;
+  margin: 0;
+  text-align: right;
+}
+
+.newsletter-box__spinner {
+  animation: spin 0.8s linear infinite;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #ffffff;
+  height: 1.1rem;
+  width: 1.1rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 580px) {
+  .editorial-reactions__grid {
+    grid-template-columns: 1fr;
+  }
+  .newsletter-box__input-wrapper {
+    flex-direction: column;
+  }
+  .newsletter-box__submit-btn {
+    width: 100%;
+  }
+}

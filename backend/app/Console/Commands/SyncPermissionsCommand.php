@@ -17,6 +17,7 @@ class SyncPermissionsCommand extends Command
 
     public function handle(PermissionRegistrar $registrar): int
     {
+        $registrar->forgetCachedPermissions();
         $guard = (string) config('auth.defaults.guard', 'web');
 
         foreach (AccessControl::roles() as $roleName) {
@@ -26,6 +27,7 @@ class SyncPermissionsCommand extends Command
         $catalog = AccessControl::permissions();
         $byRole = [];
 
+        // 1. ابتدا تمام Permissionها را ایجاد می‌کنیم
         foreach ($catalog as $permissionName => $roleNames) {
             Permission::findOrCreate($permissionName, $guard);
             foreach ($roleNames as $roleName) {
@@ -33,9 +35,13 @@ class SyncPermissionsCommand extends Command
             }
         }
 
+        // 2. سپس دسترسی‌ها را به نقش‌ها متصل می‌کنیم
         foreach (AccessControl::roles() as $roleName) {
             $role = Role::findByName($roleName, $guard);
-            $role->syncPermissions($byRole[$roleName] ?? []);
+            $permissions = Permission::whereIn('name', $byRole[$roleName] ?? [])
+                ->where('guard_name', $guard)
+                ->get();
+            $role->syncPermissions($permissions);
         }
 
         if ($this->option('prune')) {

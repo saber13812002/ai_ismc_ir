@@ -76,6 +76,11 @@ class Content extends Model
         return $this->hasMany(ContentAttachment::class);
     }
 
+    public function reactions(): HasMany
+    {
+        return $this->hasMany(ArticleReaction::class);
+    }
+
     /**
      * فقط محتواهای منتشر شده
      */

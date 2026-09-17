@@ -306,6 +306,44 @@ class PublicController extends Controller
     }
 
     /**
+     * ثبت واکنش تحریریه‌ای به یک مقاله
+     */
+    public function react(Request $request, string $slug): JsonResponse
+    {
+        $content = Content::published()->where('slug', $slug)->first();
+
+        if (!$content) {
+            return response()->json([
+                'message' => 'محتوا یافت نشد.',
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'type' => 'required|string|in:thoughtful,inspiring,informative',
+        ]);
+
+        $ip = $request->ip();
+
+        // ثبت واکنش
+        \App\Models\ArticleReaction::create([
+            'content_id' => $content->id,
+            'type' => $validated['type'],
+            'ip_address' => $ip,
+        ]);
+
+        $reactions = [
+            'thoughtful' => $content->reactions()->where('type', 'thoughtful')->count(),
+            'inspiring' => $content->reactions()->where('type', 'inspiring')->count(),
+            'informative' => $content->reactions()->where('type', 'informative')->count(),
+        ];
+
+        return response()->json([
+            'message' => 'واکنش شما با موفقیت ثبت شد.',
+            'reactions' => $reactions,
+        ]);
+    }
+
+    /**
      * آمار بازدید کلی
      */
     public function analytics(Request $request)
@@ -378,12 +416,12 @@ class PublicController extends Controller
         $categories = \App\Models\Category::where('is_active', true)
             ->whereNull('parent_id')
             ->withCount(['contents' => function ($q) {
-                $q->where('status', 'published')->whereNotNull('published_at');
+                $q->where('status', 'منتشر شده')->whereNotNull('published_at');
             }])
             ->with(['children' => function ($q) {
                 $q->where('is_active', true)
                   ->withCount(['contents' => function ($q2) {
-                      $q2->where('status', 'published')->whereNotNull('published_at');
+                      $q2->where('status', 'منتشر شده')->whereNotNull('published_at');
                   }]);
             }])
             ->orderBy('name')

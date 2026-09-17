@@ -56,6 +56,7 @@ Route::prefix('v1')->group(function () {
     Route::get('articles', [PublicController::class, 'publishedArticles']);
     Route::get('articles/{slug}', [PublicController::class, 'showPublished']);
     Route::post('articles/{slug}/view', [PublicController::class, 'trackView']);
+    Route::post('articles/{slug}/react', [PublicController::class, 'react']);
     Route::get('categories/{slug}', [PublicController::class, 'categoryArchiveV1']);
     Route::get('tags/{slug}', [PublicController::class, 'tagArchiveV1']);
     Route::get('search', [PublicController::class, 'searchV1']);

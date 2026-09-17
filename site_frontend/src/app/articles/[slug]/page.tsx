@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleViewTracker } from "@/components/article-view-tracker";
 import { BookmarkButton } from "@/components/bookmark-button";
+import { EditorialReactions } from "@/components/editorial-reactions";
+import { NewsletterBox } from "@/components/newsletter-box";
 import { ReadingProgress } from "@/components/reading-progress";
 import { QuoteShareTooltip } from "@/components/QuoteShareTooltip";
 import { TextSizeControl } from "@/components/TextSizeControl";
@@ -64,6 +66,8 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           data-article-body
           dangerouslySetInnerHTML={{ __html: article.body || "<p>متن این مقاله به‌زودی تکمیل می‌شود.</p>" }}
         />
+        <EditorialReactions initialReactions={article.reactions} slug={article.slug} />
+        <NewsletterBox />
         <QuoteShareTooltip />
         <ArticleViewTracker slug={article.slug} />
       </article>

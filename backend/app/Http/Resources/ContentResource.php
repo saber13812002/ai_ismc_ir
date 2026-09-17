@@ -27,6 +27,11 @@ class ContentResource extends JsonResource
             'schema_markup' => $this->schema_markup,
             'views_count' => $this->views_count,
             'reading_time' => $this->reading_time,
+            'reactions' => [
+                'thoughtful' => $this->reactions()->where('type', 'thoughtful')->count(),
+                'inspiring' => $this->reactions()->where('type', 'inspiring')->count(),
+                'informative' => $this->reactions()->where('type', 'informative')->count(),
+            ],
             'author' => $this->whenLoaded('author', fn() => new UserResource($this->author)),
             'category' => $this->whenLoaded('category', fn() => new CategoryResource($this->category)),
             'tags' => $this->whenLoaded('tags', fn() => TagResource::collection($this->tags)),

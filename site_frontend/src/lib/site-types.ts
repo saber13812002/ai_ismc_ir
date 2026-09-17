@@ -24,6 +24,12 @@ export type MenuItem = {
   type: "link" | "external";
 };
 
+export type ArticleReactions = {
+  thoughtful: number;
+  inspiring: number;
+  informative: number;
+};
+
 export type Article = {
   id: number;
   title: string;
@@ -38,6 +44,7 @@ export type Article = {
   reading_time?: string | null;
   author?: Author | null;
   category?: Category | null;
+  reactions?: ArticleReactions;
 };
 
 export type SiteSettings = {

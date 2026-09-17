@@ -38,7 +38,11 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
       <header className="site-header" ref={menuRef}>
         <div className="shell-container site-header__inner">
           <Link className="site-brand" href="/" onClick={() => setIsOpen(false)}>
-            <span className="site-brand__mark" aria-hidden="true"><span>ش</span></span>
+            {logo ? (
+              <img src={logo} alt={siteName} className="h-8 w-auto object-contain rounded-md" />
+            ) : (
+              <span className="site-brand__mark" aria-hidden="true"><span>{siteName.charAt(0)}</span></span>
+            )}
             <span>{siteName}</span>
           </Link>
           <nav className="site-nav site-nav--desktop" aria-label="ناوبری اصلی">
@@ -69,7 +73,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
           <section><h2>موضوعات</h2><nav aria-label="دسته‌بندی‌ها">{categories.slice(0, 4).map((category) => <Link href={`/categories/${category.slug}`} key={category.id}>{category.name}</Link>)}</nav></section>
           <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی">{quickLinks.length ? quickLinks.map((item) => <Link href={item.url} key={item.id}>{item.title}</Link>) : <span>پیوندی ثبت نشده است.</span>}</nav></section>
         </div>
-        <div className="shell-container site-footer__bottom">{`© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`}</div>
+        <div className="shell-container site-footer__bottom">{footerText}</div>
       </footer>
     </div>
   );
