@@ -829,65 +829,91 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
 }
 
 /* ═══════════════════════════════════════════
-   بخش دیدگاه‌ها — Article Comments (Epic 5)
+   بخش دیدگاه‌ها — Article Comments (Epic 5 Warm Editorial)
    ═══════════════════════════════════════════ */
 
 .article-comments {
   max-width: 48rem;
-  margin: 4rem auto 0;
+  margin: 4.5rem auto 0;
   padding: 0 1rem 4rem;
   direction: rtl;
 }
 
 .article-comments__header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
   margin-bottom: 2rem;
-  padding-bottom: 1rem;
+  padding-bottom: 1.25rem;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .article-comments__eyebrow {
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-accent);
   font-family: var(--font-sans);
+  display: block;
+  margin-bottom: 0.25rem;
 }
 
 .article-comments__title {
   font-family: var(--font-heading);
-  font-size: 1.5rem;
+  font-size: 1.65rem;
   font-weight: 700;
   color: var(--text-primary);
   margin: 0;
 }
 
+.article-comments__count-badge {
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--bg-surface));
+  color: var(--color-accent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+  font-family: var(--font-sans);
+}
+
 /* ── فرم ارسال دیدگاه ── */
 
 .article-comments__form {
-  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
-  padding: 1.5rem;
-  margin-bottom: 2.5rem;
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  margin-bottom: 3rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.article-comments__form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.article-comments__form-title {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
 }
 
 .article-comments__form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .article-comments__field {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 0.4rem;
 }
 
 .article-comments__label {
@@ -902,12 +928,12 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
   background: var(--bg-surface);
   color: var(--text-primary);
   border: 1.5px solid var(--border-subtle);
-  border-radius: 0.625rem;
-  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
   font-size: 0.9375rem;
   font-family: var(--font-sans);
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.2s ease;
   width: 100%;
   box-sizing: border-box;
 }
@@ -915,157 +941,253 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
 .article-comments__input:focus,
 .article-comments__textarea:focus {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent);
+  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--color-accent) 15%, transparent);
 }
 
 .article-comments__textarea {
   resize: vertical;
-  min-height: 7rem;
-  line-height: 1.7;
+  min-height: 7.5rem;
+  line-height: 1.75;
+}
+
+.article-comments__form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
 }
 
 .article-comments__disclaimer {
-  font-size: 0.75rem;
+  font-size: 0.775rem;
   color: var(--text-muted);
   line-height: 1.5;
   font-family: var(--font-sans);
+  margin: 0;
 }
 
 .article-comments__submit {
-  align-self: flex-end;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   background: var(--color-accent);
   color: #fff;
   border: none;
-  border-radius: 0.625rem;
-  padding: 0.65rem 1.5rem;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1.75rem;
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 700;
   font-family: var(--font-sans);
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  transition: all 0.2s ease;
 }
 
 .article-comments__submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.article-comments__submit:hover:not(:disabled) {
-  opacity: 0.9;
+  box-shadow: none;
 }
 
 /* ── Toast پیام موفقیت ── */
 
 .article-comments__toast {
   display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  background: color-mix(in srgb, var(--color-accent) 10%, var(--bg-surface));
-  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
-  border-radius: 0.625rem;
-  padding: 0.875rem 1rem;
-  font-size: 0.9rem;
+  align-items: flex-start;
+  gap: 0.85rem;
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--bg-surface));
+  border: 1.5px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 2rem;
   color: var(--text-primary);
   font-family: var(--font-sans);
+  box-shadow: var(--shadow-soft);
 }
 
 .article-comments__toast-icon {
-  font-size: 1.1rem;
+  font-size: 1.35rem;
   flex-shrink: 0;
+  margin-top: 0.1rem;
 }
 
-/* ── لیست نظرات ── */
+/* ── لیست دیدگاه‌ها (کارت‌های شکیل) ── */
 
 .article-comments__list {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 1.25rem;
 }
 
 .article-comments__empty {
   text-align: center;
-  padding: 3rem 1rem;
+  padding: 3.5rem 1.5rem;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 1.25rem;
   color: var(--text-muted);
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  line-height: 1.7;
 }
 
 .article-comments__empty-icon {
-  font-size: 2rem;
-  display: block;
+  font-size: 2.25rem;
   margin-bottom: 0.75rem;
-  opacity: 0.5;
 }
 
-/* ── هر نظر ── */
-
-.article-comment {
-  padding: 1.25rem 0;
-  border-bottom: 1px solid var(--border-subtle);
+.article-comments__error-box {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
 
-.article-comment:last-child {
-  border-bottom: none;
+/* ── کارت هر دیدگاه (Comment Card) ── */
+
+.article-comment-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.15rem;
+  padding: 1.35rem 1.5rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.article-comment__meta {
+.article-comment-card:hover {
+  border-color: color-mix(in srgb, var(--border-subtle) 60%, var(--color-accent));
+}
+
+/* تمایز نظر تحریریه */
+.article-comment-card--editorial {
+  background: color-mix(in srgb, var(--color-accent) 4%, var(--bg-surface));
+  border: 1.5px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+
+.article-comment-card__header {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  justify-content: space-between;
+  margin-bottom: 0.85rem;
   flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.article-comment__name {
+.article-comment-card__avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 700;
-  font-size: 0.9375rem;
+  font-size: 1rem;
+  font-family: var(--font-heading);
+  flex-shrink: 0;
+}
+
+.article-comment-card__author {
+  font-weight: 700;
+  font-size: 0.95rem;
   color: var(--text-primary);
   font-family: var(--font-sans);
 }
 
-.article-comment__date {
+.article-comment-card__editorial-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--color-accent);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.725rem;
+  font-weight: 700;
+  font-family: var(--font-sans);
+}
+
+.article-comment-card__date {
   font-size: 0.775rem;
   color: var(--text-muted);
   font-family: var(--font-sans);
 }
 
-/* بج «تحریریه» برای پاسخ‌های ادمین */
-.article-comment__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  color: var(--color-accent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
-  border-radius: 999px;
-  padding: 0.15rem 0.55rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  font-family: var(--font-sans);
-}
-
-.article-comment__body {
-  font-size: 0.9375rem;
-  line-height: 1.8;
+.article-comment-card__body {
+  font-size: 0.95rem;
+  line-height: 1.85;
   color: var(--text-primary);
   font-family: var(--font-sans);
   white-space: pre-wrap;
+  margin-bottom: 0.5rem;
 }
 
-/* ── نظرات تو‌رفته (replies) ── */
+/* اکشن‌ها (پسندیدن و پاسخ) */
+.article-comment-card__action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
 
-.article-comment--reply {
-  margin-right: 1.5rem;
-  padding-right: 1rem;
-  border-right: 2px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
-  background: color-mix(in srgb, var(--bg-subtle) 60%, transparent);
-  border-radius: 0 0.5rem 0.5rem 0;
-  margin-top: 0.75rem;
+.article-comment-card__action-btn:hover {
+  background: var(--bg-surface);
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.article-comment-card__action-btn--liked {
+  color: #e11d48;
+  border-color: #f43f5e;
+  background: color-mix(in srgb, #f43f5e 10%, var(--bg-surface));
+}
+
+/* ── پاسخ‌های تو‌رفته (Nested Replies Visualizer) ── */
+
+.article-comment-card__replies {
+  margin-top: 1.1rem;
+  padding-right: 1.25rem;
+  border-right: 2.5px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.article-comment-card--reply {
+  background: color-mix(in srgb, var(--bg-subtle) 70%, var(--bg-surface));
+  border-radius: 0.95rem;
+  padding: 1.1rem 1.25rem;
+}
+
+/* ── اسکلتون بارگذاری کارت‌ها ── */
+
+.article-comments__skeleton-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.15rem;
+  padding: 1.35rem;
+}
+
+@media (max-width: 580px) {
+  .article-comments__form-row {
+    grid-template-columns: 1fr;
+  }
+  .article-comments__form-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .article-comments__submit {
+    width: 100%;
+    justify-content: center;
+  }
+  .article-comment-card__replies {
+    padding-right: 0.75rem;
+  }
 }
 
 /* ── اسکلتون بارگذاری ── */

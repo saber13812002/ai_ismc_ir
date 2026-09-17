@@ -20,6 +20,32 @@ function formatDate(value?: string | null): string {
   }
 }
 
+/** تولید حرف اول نام برای آواتار متنی */
+function getInitial(name: string): string {
+  if (!name) return "؟";
+  const clean = name.trim().replace(/^آ/, "ا");
+  return clean.charAt(0) || "؟";
+}
+
+/** تولید رنگ آواتار رندوم اما ثابت بر اساس نام */
+const AVATAR_COLORS = [
+  "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 border-amber-200 dark:border-amber-800/40",
+  "bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-200 border-rose-200 dark:border-rose-800/40",
+  "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/40",
+  "bg-sky-100 text-sky-900 dark:bg-sky-950/60 dark:text-sky-200 border-sky-200 dark:border-sky-800/40",
+  "bg-purple-100 text-purple-900 dark:bg-purple-950/60 dark:text-purple-200 border-purple-200 dark:border-purple-800/40",
+  "bg-stone-100 text-stone-900 dark:bg-stone-800 dark:text-stone-200 border-stone-200 dark:border-stone-700",
+];
+
+function getAvatarColorClass(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % AVATAR_COLORS.length;
+  return AVATAR_COLORS[index];
+}
+
 export function ArticleComments({ slug }: ArticleCommentsProps) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [count, setCount] = useState<number>(0);
@@ -30,6 +56,8 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [body, setBody] = useState<string>("");
+  const [replyToId, setReplyToId] = useState<number | null>(null);
+  const [replyToName, setReplyToName] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string>("");
   const [showToast, setShowToast] = useState<boolean>(false);
@@ -42,7 +70,6 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
       const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`);
       if (res.ok) {
         const json = await res.json();
-        // Handle Laravel/NestJS wrapper formats: { data: Comment[], count: number } or { data: { data: Comment[] } } or Comment[]
         const rawList = json.data?.data ?? json.data ?? json;
         const dataList: Comment[] = Array.isArray(rawList) ? rawList : [];
         const rawCount = typeof json.count === "number" ? json.count : json.data?.count;
@@ -62,6 +89,20 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
     fetchComments();
   }, [fetchComments]);
 
+  const handleStartReply = (commentId: number, targetName: string) => {
+    setReplyToId(commentId);
+    setReplyToName(targetName);
+    const formEl = document.getElementById("comment-form-section");
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  const handleCancelReply = () => {
+    setReplyToId(null);
+    setReplyToName("");
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
@@ -79,13 +120,17 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
 
     try {
       const apiBase = (process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1").replace(/\/$/, "");
+      const finalBody = replyToName
+        ? `[در پاسخ به ${replyToName}]\n${body.trim()}`
+        : body.trim();
+
       const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim() || undefined,
-          body: body.trim(),
+          body: finalBody,
         }),
       });
 
@@ -93,8 +138,10 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
         setName("");
         setEmail("");
         setBody("");
+        setReplyToId(null);
+        setReplyToName("");
         setShowToast(true);
-        setTimeout(() => setShowToast(false), 6000);
+        setTimeout(() => setShowToast(false), 6500);
       } else {
         const errJson = await res.json().catch(() => null);
         setFormError(
@@ -109,107 +156,149 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
   };
 
   return (
-    <section className="article-comments" aria-label="دیدگاه‌ها و تأملات">
-      {/* سربرگ بخش */}
+    <section className="article-comments" aria-label="دیدگاه‌ها و تأملات خوانندگان">
+      {/* سربرگ بخش دیدگاه‌ها */}
       <div className="article-comments__header">
-        <span className="article-comments__eyebrow">گپ‌وگفت و بازتاب آرا</span>
-        <h3 className="article-comments__title">
-          تأملات شما {count > 0 && `(${new Intl.NumberFormat("fa-IR").format(count)})`}
-        </h3>
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="article-comments__eyebrow">گپ‌وگفت و بازتاب آرا</span>
+            <h3 className="article-comments__title">
+              تأملات خوانندگان
+            </h3>
+          </div>
+          {count > 0 && (
+            <span className="article-comments__count-badge">
+              {new Intl.NumberFormat("fa-IR").format(count)} دیدگاه
+            </span>
+          )}
+        </div>
       </div>
 
       {/* فرم ارسال دیدگاه */}
-      <form onSubmit={handleSubmit} className="article-comments__form" noValidate>
-        <div className="article-comments__form-row">
+      <div id="comment-form-section">
+        <form onSubmit={handleSubmit} className="article-comments__form bg-girih-subtle" noValidate>
+          <div className="article-comments__form-header">
+            <h4 className="article-comments__form-title">
+              {replyToName ? (
+                <span className="flex items-center gap-2">
+                  <span>پاسخ به دیدگاه</span>
+                  <span className="font-bold text-accent">«{replyToName}»</span>
+                </span>
+              ) : (
+                "روایت یا دیدگاه خود را بنویسید"
+              )}
+            </h4>
+            {replyToName && (
+              <button
+                type="button"
+                onClick={handleCancelReply}
+                className="text-xs text-muted hover:text-red-500 transition-colors"
+              >
+                ✕ انصراف از پاسخ
+              </button>
+            )}
+          </div>
+
+          <div className="article-comments__form-row">
+            <div className="article-comments__field">
+              <label htmlFor="comment-name" className="article-comments__label">
+                نام و نام خانوادگی <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="comment-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="مثلاً مریم احمدی"
+                className="article-comments__input"
+                disabled={isSubmitting}
+                required
+              />
+            </div>
+
+            <div className="article-comments__field">
+              <label htmlFor="comment-email" className="article-comments__label">
+                نشانی ایمیل <span className="text-xs text-muted font-normal">(اختیاری — منتشر نمی‌شود)</span>
+              </label>
+              <input
+                id="comment-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@domain.com"
+                className="article-comments__input"
+                disabled={isSubmitting}
+              />
+            </div>
+          </div>
+
           <div className="article-comments__field">
-            <label htmlFor="comment-name" className="article-comments__label">
-              نام شما <span className="text-red-500">*</span>
+            <label htmlFor="comment-body" className="article-comments__label">
+              دیدگاه و اندیشه شما <span className="text-red-500">*</span>
             </label>
-            <input
-              id="comment-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="مثلاً مریم احمدی"
-              className="article-comments__input"
+            <textarea
+              id="comment-body"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="دیدگاه، نقد یا تأمل خود را درباره این روایت بنویسید..."
+              className="article-comments__textarea"
               disabled={isSubmitting}
               required
             />
           </div>
 
-          <div className="article-comments__field">
-            <label htmlFor="comment-email" className="article-comments__label">
-              نشانی ایمیل <span className="text-xs text-muted font-normal">(اختیاری — منتشر نمی‌شود)</span>
-            </label>
-            <input
-              id="comment-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@domain.com"
-              className="article-comments__input"
+          <div className="article-comments__form-footer">
+            <p className="article-comments__disclaimer">
+              🔒 دیدگاه شما پس از بررسی توسط سردبیری منتشر خواهد شد.
+            </p>
+
+            <motion.button
+              type="submit"
               disabled={isSubmitting}
-            />
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.97 }}
+              className="article-comments__submit"
+            >
+              {isSubmitting ? (
+                <>
+                  <span className="newsletter-box__spinner" aria-hidden="true" />
+                  <span>در حال ثبت...</span>
+                </>
+              ) : (
+                <span>ارسال دیدگاه</span>
+              )}
+            </motion.button>
           </div>
-        </div>
 
-        <div className="article-comments__field">
-          <label htmlFor="comment-body" className="article-comments__label">
-            بازتاب و دیدگاه شما <span className="text-red-500">*</span>
-          </label>
-          <textarea
-            id="comment-body"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="دیدگاه، نقد یا تأمل خود درباره این روایت را بنویسید..."
-            className="article-comments__textarea"
-            disabled={isSubmitting}
-            required
-          />
-        </div>
-
-        <p className="article-comments__disclaimer">
-          🔒 دیدگاه شما پس از بررسی توسط تیم تحریریه منتشر خواهد شد. لطفاً رعایت ادب و احترام متقابل را مد نظر داشته باشید.
-        </p>
-
-        {formError && (
-          <div className="text-xs text-red-600 bg-red-50 dark:bg-red-950/30 p-2.5 rounded-md border border-red-200 dark:border-red-900/40">
-            {formError}
-          </div>
-        )}
-
-        <motion.button
-          type="submit"
-          disabled={isSubmitting}
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
-          className="article-comments__submit"
-        >
-          {isSubmitting ? (
-            <>
-              <span className="newsletter-box__spinner" aria-hidden="true" />
-              <span>در حال ارسال...</span>
-            </>
-          ) : (
-            <span>ارسال دیدگاه</span>
+          {formError && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-xs text-red-600 bg-red-50 dark:bg-red-950/40 p-3 rounded-lg border border-red-200 dark:border-red-900/50"
+            >
+              {formError}
+            </motion.div>
           )}
-        </motion.button>
-      </form>
+        </form>
+      </div>
 
       {/* Toast پیام موفقیت */}
       <AnimatePresence>
         {showToast && (
           <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.98 }}
-            className="article-comments__toast mb-6"
+            exit={{ opacity: 0, y: -10, scale: 0.96 }}
+            className="article-comments__toast"
             role="status"
           >
             <span className="article-comments__toast-icon" aria-hidden="true">
-              ✓
+              ✨
             </span>
-            <span>دیدگاه شما با موفقیت ثبت شد و پس از بررسی توسط تحریریه منتشر می‌شود.</span>
+            <div>
+              <strong className="block font-bold text-sm">سپاس از همراهی شما!</strong>
+              <span className="text-xs opacity-90">دیدگاه شما با موفقیت ثبت شد و پس از بررسی توسط هیئت تحریریه منتشر می‌شود.</span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -219,61 +308,163 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
         {isLoading ? (
           <div className="article-comments__skeleton" aria-label="در حال بارگذاری دیدگاه‌ها">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="article-comments__skeleton-item">
-                <div className="skeleton-line skeleton-line--name" />
-                <div className="skeleton-line skeleton-line--text" />
-                <div className="skeleton-line skeleton-line--text-short" />
+              <div key={i} className="article-comments__skeleton-card">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full skeleton-line" />
+                  <div className="space-y-1.5 flex-1">
+                    <div className="skeleton-line skeleton-line--name" />
+                    <div className="skeleton-line w-24 h-3" />
+                  </div>
+                </div>
+                <div className="space-y-2 mt-3">
+                  <div className="skeleton-line skeleton-line--text" />
+                  <div className="skeleton-line skeleton-line--text-short" />
+                </div>
               </div>
             ))}
           </div>
         ) : isError ? (
-          <p className="article-comments__empty">
-            خطایی در دریافت دیدگاه‌ها رخ داد.
-          </p>
+          <div className="article-comments__error-box">
+            <p>خطایی در بارگذاری دیدگاه‌ها رخ داد. لطفاً صفحه را تازه‌سازی کنید.</p>
+          </div>
         ) : comments.length === 0 ? (
-          <div className="article-comments__empty">
-            <span className="article-comments__empty-icon" aria-hidden="true">
-              💬
-            </span>
-            <p>اولین نفری باشید که دیدگاه خود را می‌نویسد.</p>
+          <div className="article-comments__empty bg-girih-subtle">
+            <div className="article-comments__empty-icon" aria-hidden="true">
+              ✍️
+            </div>
+            <h4 className="font-bold text-base text-primary mb-1">هنوز دیدگاهی ثبت نشده است</h4>
+            <p className="text-sm text-muted">اولین نفری باشید که بازتاب و اندیشه خود را درباره این روایت ثبت می‌کند.</p>
           </div>
         ) : (
-          comments.map((comment) => (
-            <CommentItem key={comment.id} comment={comment} />
-          ))
+          <div className="space-y-4">
+            {comments.map((comment) => (
+              <CommentCard
+                key={comment.id}
+                comment={comment}
+                onReply={handleStartReply}
+              />
+            ))}
+          </div>
         )}
       </div>
     </section>
   );
 }
 
-function CommentItem({ comment }: { comment: Comment }) {
-  return (
-    <article
-      className={`article-comment ${comment.is_editorial ? "article-comment--reply" : ""}`}
-    >
-      <header className="article-comment__meta">
-        <span className="article-comment__name">{comment.name}</span>
-        {comment.is_editorial && (
-          <span className="article-comment__badge" title="پاسخ رسمی تحریریه">
-            ✦ تحریریه
-          </span>
-        )}
-        <span aria-hidden="true" className="text-muted text-xs">•</span>
-        <time dateTime={comment.created_at} className="article-comment__date">
-          {formatDate(comment.created_at)}
-        </time>
-      </header>
-      <p className="article-comment__body">{comment.body}</p>
+interface CommentCardProps {
+  comment: Comment;
+  onReply: (id: number, name: string) => void;
+  isReply?: boolean;
+}
 
-      {/* پاسخ‌های تو‌رفته (nested replies) */}
+function CommentCard({ comment, onReply, isReply = false }: CommentCardProps) {
+  const [likes, setLikes] = useState<number>(0);
+  const [hasLiked, setHasLiked] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`comment_like_${comment.id}`);
+      if (saved) setHasLiked(true);
+    } catch {
+      // ignore
+    }
+  }, [comment.id]);
+
+  const handleLike = () => {
+    if (hasLiked) {
+      setLikes((prev) => Math.max(0, prev - 1));
+      setHasLiked(false);
+      try { localStorage.removeItem(`comment_like_${comment.id}`); } catch {}
+    } else {
+      setLikes((prev) => prev + 1);
+      setHasLiked(true);
+      try { localStorage.setItem(`comment_like_${comment.id}`, "true"); } catch {}
+    }
+  };
+
+  const isEditorial = Boolean(comment.is_editorial);
+  const avatarBg = isEditorial
+    ? "bg-accent text-white border-accent shadow-sm"
+    : getAvatarColorClass(comment.name);
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className={`article-comment-card ${
+        isEditorial ? "article-comment-card--editorial" : ""
+      } ${isReply ? "article-comment-card--reply" : ""}`}
+    >
+      <header className="article-comment-card__header">
+        <div className="flex items-center gap-3">
+          {/* آواتار کاربر یا لوگوی تحریریه */}
+          <div
+            className={`article-comment-card__avatar border ${avatarBg}`}
+            aria-hidden="true"
+          >
+            {isEditorial ? "✦" : getInitial(comment.name)}
+          </div>
+
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2">
+              <span className="article-comment-card__author">{comment.name}</span>
+              {isEditorial && (
+                <span className="article-comment-card__editorial-badge">
+                  تحریریهٔ شهربانو
+                </span>
+              )}
+            </div>
+            <time dateTime={comment.created_at} className="article-comment-card__date">
+              {formatDate(comment.created_at)}
+            </time>
+          </div>
+        </div>
+
+        {/* اکشن‌های نظر (لایک و پاسخ) */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleLike}
+            className={`article-comment-card__action-btn ${
+              hasLiked ? "article-comment-card__action-btn--liked" : ""
+            }`}
+            title="میزان بازتاب این دیدگاه"
+          >
+            <span aria-hidden="true">{hasLiked ? "❤️" : "🤍"}</span>
+            {likes > 0 && <span>{new Intl.NumberFormat("fa-IR").format(likes)}</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onReply(comment.id, comment.name)}
+            className="article-comment-card__action-btn"
+            title="پاسخ به این دیدگاه"
+          >
+            <span aria-hidden="true">↩</span>
+            <span className="hidden sm:inline">پاسخ</span>
+          </button>
+        </div>
+      </header>
+
+      {/* متن اصلی دیدگاه */}
+      <div className="article-comment-card__body">
+        <p>{comment.body}</p>
+      </div>
+
+      {/* لیست پاسخ‌های تو‌رفته (nested replies) */}
       {comment.replies && comment.replies.length > 0 && (
-        <div className="mt-3 space-y-3">
+        <div className="article-comment-card__replies">
           {comment.replies.map((reply) => (
-            <CommentItem key={reply.id} comment={reply} />
+            <CommentCard
+              key={reply.id}
+              comment={reply}
+              onReply={onReply}
+              isReply={true}
+            />
           ))}
         </div>
       )}
-    </article>
+    </motion.article>
   );
 }
