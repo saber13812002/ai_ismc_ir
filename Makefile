@@ -1,4 +1,4 @@
-.PHONY: up down logs permissions-sync admin-create artisan
+.PHONY: up down logs permissions-sync admin-create db-seed artisan
 
 up:
 	docker compose up -d --build
@@ -11,6 +11,10 @@ logs:
 
 permissions-sync:
 	docker compose exec backend php artisan permissions:sync
+
+# اجرای دستی سیدرها
+db-seed:
+	docker compose exec backend php artisan db:seed --force
 
 # مثال: make admin-create EMAIL=admin@example.com PASSWORD=secretpass
 admin-create:

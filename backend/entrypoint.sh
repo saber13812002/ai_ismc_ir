@@ -9,7 +9,7 @@ fi
 cd /var/www/html
 
 echo "⏳ صبر برای اتصال به دیتابیس..."
-while ! mysqladmin ping -h "$DB_HOST" --silent 2>/dev/null; do
+while ! mysqladmin ping -h "$DB_HOST" --skip-ssl --silent 2>/dev/null; do
     sleep 2
 done
 echo "✅ دیتابیس آماده است."
@@ -19,11 +19,6 @@ php artisan package:discover --ansi --no-interaction >/dev/null 2>&1 || true
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     echo "🔄 اجرای مایگریشن‌ها..."
     php artisan migrate --force
-fi
-
-if [ "${RUN_SEED:-false}" = "true" ]; then
-    echo "🌱 اجرای سیدرها..."
-    php artisan db:seed --force
 fi
 
 echo "🔐 همگام‌سازی نقش‌ها و دسترسی‌ها..."

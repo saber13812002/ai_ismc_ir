@@ -1,153 +1,178 @@
-# سامانه مدیریت محتوا (CMS)
+# 🚀 سامانه جامع مدیریت محتوا و خبری (Shahrbano CMS)
 
-سیستم مدیریت محتوا سه‌لایه‌ای با **Laravel 12** (backend) و **Next.js 16** (پنل مدیریت) و **NestJS** (سایت عمومی SSR) با پشتیبانی کامل از RTL و تاریخ شمسی.
+سامانه مدیریت محتوا و رسانه‌ای مدرن و مقیاس‌پذیر با معماری **سه‌لایه‌ای (Decoupled Micro-services Architecture)**. این پروژه شامل بخش بک‌اند **Laravel 12 (PHP 8.4)** به همراه وب‌سرور **Nginx** و دیتابیس **MySQL 8.0**، پنل مدیریت پیشرفته **Next.js 16** و سایت عمومی **Next.js 16 (site_frontend)** می‌باشد.
 
-## معماری پروژه
+---
 
+## 📐 معماری و لایه‌های پروژه
+
+```text
+Shahrbano /
+├── backend/          # Laravel 12 (API Core, Auth, Storage, CMS Logic)
+├── frontend/         # Next.js 16 (Admin Control Panel - RTL + Tailwind CSS)
+├── site_frontend/    # Next.js 16 (Public Website - News & Articles Frontend)
+├── docker-compose.yml# پیکربندی سرویس‌های داکر
+├── Makefile          # دستورات سریع مدیریتی و اجرایی
+└── .env              # متغیرهای محیطی ریشه پروژه
 ```
-Shahrbano/
-├── backend/          # Laravel 12 - API و پنل مدیریت
-├── frontend/         # Next.js 16 - پنل ادمین
-├── site/             # NestJS - سایت عمومی (SSR + SEO)
-├── docker-compose.yml
-└── .env              # تنظیمات داکر
+
+### 🖥️ سرویس‌ها و پورت‌ها
+
+| نام سرویس | فناوری | پورت اصلی | توضیح |
+| :--- | :--- | :--- | :--- |
+| **Backend API (via Nginx)** | Laravel 12 + PHP-FPM + Nginx | `8000` | هسته اصلی سیستم، احراز هویت Sanctum، مدیریت REST API |
+| **Admin Panel** | Next.js 16 (App Router) | `3000` | پنل مدیریتی ادمین با پشتیبانی کامل RTL و تاریخ شمسی |
+| **Public Site** | Next.js 16 (`site_frontend`) | `3001` | سایت عمومی ارائه مقالات، اخبار، سئو، Sitemap، نظرات و واکنش‌ها |
+| **Database** | MySQL 8.0 | `3306` | پایگاه داده اصلی ذخیره‌سازی داده‌ها |
+
+---
+
+## ⚡ راهنمای سریع راه‌اندازی با داکر (Docker Compose)
+
+### پیش‌نیازها
+- **Docker** (نسخه 20.10 به بالا)
+- **Docker Compose** (نسخه v2.0 به بالا)
+- **Make** (اختیاری جهت اجرای آسان دستورات)
+
+### ۱. کپی متغیرهای محیطی
+در صورتی که فایل `.env` در روت پروژه وجود ندارد، آن را از روی نمونه بسازید:
+```bash
+cp .env.example .env  # یا بررسی فایل .env موجود
 ```
 
-### سرویس‌ها
-| سرویس | پورت | توضیح |
-|-------|------|--------|
-| Backend API | 8000 | لاراول + MySQL |
-| Frontend (پنل) | 3000 | نکست‌جی‌اس |
-| Site (عمومی) | 3001 | NestJS + EJS SSR |
-| MySQL | 3306 | دیتابیس |
-
-## داکرایزش
+### ۲. ساخت و بالا آوردن کانتینرها
+با اجرای دستور زیر، تمام سرویس‌ها (MySQL, Backend, Nginx, Frontend, Site) ساخته شده و به صورت background اجرا می‌شوند:
 
 ```bash
-# راه‌اندازی همه سرویس‌ها
+make up
+# یا مستقیماً:
 docker compose up -d --build
-
-# راه‌اندازی مجدد
-docker compose restart
-
-# مشاهده لاگ‌ها
-docker compose logs -f
-
-# توقف
-docker compose down
 ```
 
-تنظیمات پورت‌ها و دیتابیس در فایل `.env` ریشه پروژه.
+> **نکته بسیار مهم درباره رفتار داکر:**
+> هر بار با بالا آمدن کانتینر بک‌اند (`cms_backend`)، **صرفاً مایگریشن‌ها (`php artisan migrate --force`) به صورت خودکار اجرا می‌شوند.**
+> تمام عملیات‌های دیگر مانند **دریافت داده‌های اولیه (Seed)** و **ساخت کاربر ادمین (Admin Creation)** کاملاً **دستی** کنترل می‌شوند تا دیتابیس عملیاتی دستکاری ناخواسته نشود.
 
-## راه‌اندازی محلی
+---
 
-### ۱. دیتابیس MySQL
+## 🛠️ دستورات مدیریت دستی (Seed & Admin Creation)
+
+پس از بالا آمدن داکر، جهت راه‌اندازی اولیه داده‌ها یا ساخت کاربر مدیر از دستورات زیر استفاده کنید:
+
+### ۱. ساخت کاربر مدیر (Admin Creation)
+برای ایجاد اولین مدیر سیستم با دسترسی کامل:
+
 ```bash
-brew install mysql
-brew services start mysql
-mysql -u root -e "CREATE DATABASE cms; CREATE USER 'cms_user'@'localhost' IDENTIFIED BY 'secret'; GRANT ALL ON cms.* TO 'cms_user'@'localhost';"
+make admin-create EMAIL=admin@example.com PASSWORD=your_secure_password
 ```
 
-### ۲. بک‌اند (Laravel)
+یا مستقیماً از طریق Docker CLI:
+```bash
+docker compose exec backend php artisan admin:create --email="admin@example.com" --password="your_secure_password"
+```
+
+### ۲. بارگذاری داده‌های پایه و نمونه (Database Seeding)
+در صورت نیاز به ایجاد داده‌های اولیه (دسته، تگ، مقالات نمونه، نظرات، تنظیمات اولیه سایت):
+
+```bash
+make db-seed
+```
+
+یا از طریق Docker CLI:
+```bash
+docker compose exec backend php artisan db:seed --force
+```
+
+### ۳. همگام‌سازی دسترسی‌ها و نقش‌ها (Permissions Sync)
+```bash
+make permissions-sync
+```
+
+---
+
+## ⚙️ دستورات کاربردی Makefile
+
+| دستور | کاربرد |
+| :--- | :--- |
+| `make up` | ساخت و اجرای کانتینرها به صورت Background |
+| `make down` | خاموش کردن و متوقف‌سازی کانتینرها |
+| `make logs` | مشاهده لاگ‌های زنده تمام سرویس‌ها |
+| `make admin-create EMAIL=... PASSWORD=...` | ساخت کاربر مدیر جدید یا ارتقای نقش |
+| `make db-seed` | اجرای دستی سیدر دیتابیس |
+| `make permissions-sync` | همگام‌سازی کاتالوگ نقش‌ها و دسترسی‌های Spatie |
+| `make artisan CMD="<command>"` | اجرای دستورات دلخواه Artisan داخل کانتینر بک‌اند |
+
+---
+
+## 💻 راه‌اندازی محلی (بدون داکر)
+
+در صورتی که قصد توسعه محلی بدون داکر را دارید:
+
+### ۱. سرویس دیتابیس MySQL
+یک دیتابیس با مشخصات زیر بسازید:
+- Database: `cms`
+- User: `cms_user`
+- Password: `secret`
+
+### ۲. راه‌اندازی بک‌اند (Laravel)
 ```bash
 cd backend
 composer install
 cp .env.example .env
 php artisan key:generate
-php artisan migrate:fresh --seed
+php artisan migrate
+php artisan permissions:sync
+php artisan admin:create --email=admin@example.com --password=password123
 ./serve.sh
 ```
 
-### ۳. پنل مدیریت (Next.js)
+### ۳. راه‌اندازی پنل ادمین (Next.js)
 ```bash
 cd frontend
 npm install
-./serve.sh
+npm run dev
 ```
 
-### ۴. سایت عمومی (NestJS)
+### ۴. راه‌اندازی سایت عمومی (Next.js - site_frontend)
 ```bash
-cd site
+cd site_frontend
 npm install
-npm run start:dev
+npm run dev
 ```
 
-## ویژگی‌ها
+---
 
-### پنل مدیریت
-- ✅ مدیریت محتوا با گردشکار رد و ارزیابی
-- ✅ مدیریت دسته‌بندی سلسله‌مراتبی
-- ✅ مدیریت کلیدواژه‌ها
-- ✅ مدیریت کاربران و نقش‌ها (مدیر/ویراستار/نویسنده)
-- ✅ مدیریت لوگو و تنظیمات سایت
-- ✅ مدیریت منوها (اصلی/فوتر/هدر)
-- ✅ ویرایشگر متن غنی RTL
-- ✅ آمار بازدید کاربران
-- ✅ صفحه‌بندی و فیلتر در همه لیست‌ها
-- ✅ تاریخ شمسی
-- ✅ تمام صفحات RTL با فونت Vazirmatn
+## ✨ ویژگی‌ها و قابلیت‌های کلیدی
 
-### سایت عمومی
-- ✅ فقط محتواهای منتشر شده نمایش داده می‌شوند
-- ✅ رندر سمت سرور (SSR) برای SEO
-- ✅ Meta tags، Open Graph، Twitter Card
-- ✅ JSON-LD Schema برای ربات‌های گوگل
-- ✅ sitemap.xml و robots.txt
-- ✅ جستجوی محتوا
-- ✅ صفحه‌بندی
-- ✅ ثبت بازدید هر محتوا
-- ✅ آمار بازدید روزانه/هفتگی/ماهانه
+### 🔑 مدیریت دسترسی و امنیت (Auth & Security)
+- احراز هویت امن با **Laravel Sanctum**
+- سیستم نقش‌ها و دسترسی‌ها با **Spatie Permission** (مدیر، ویراستار، نویسنده)
+- احراز هویت دو مرحله‌ای (TOTP / 2FA)
+- ثبت لاگ‌های امنیتی، مدیریت IPهای مسدود شده و امنیت درخواست‌ها
 
-### بک‌اند
-- ✅ معماری Service/Repository
-- ✅ FormRequest‌های کامل با پیغام‌های فارسی
-- ✅ API Resource برای تمام خروجی‌ها
-- ✅ Exception Handler سفارشی (خطاها مخفی)
-- ✅ CORS از env مدیریت می‌شود
+### 📝 مدیریت محتوا و رسانه (CMS Core)
+- چرخه کامل ایجاد، بررسی، تایید/رد و انتشار اخبار و مقالات
+- مدیریت نسخه‌بندی محتوا (Content Versions)
+- دسته‌بندی سلسله‌مراتبی (Categories) همراه با تصویر
+- برچسب‌گذاری (Tags) و کلیدواژه‌ها
+- فایل‌های پیوست و گالری تصاویر
+- مدیریت نظرات کاربران (پاسخ‌دهی، تایید/رد)
+- مدیریت واکنش‌ها به مقالات (Article Reactions)
 
-## کاربران نمونه
+### 📊 آمار و تنظیمات (Analytics & Site Settings)
+- ماژول اختصاصی ثبت بازدیدها (Page Views) به تفکیک IP و آمار روزانه/ماهانه
+- تنظیمات پویا برای لوگو، کاور، رنگ سازمانی، متا تگ‌ها و شبکه‌های اجتماعی
+- مدیریت منوهای پویای سایت (هدر، فوتر، منوی اصلی)
 
-| نقش | ایمیل | رمز عبور |
-|------|-------|----------|
-| مدیر | admin@cms.local | password |
-| ویراستار | editor@cms.local | password |
-| نویسنده | author@cms.local | password |
+### 🌐 سایت عمومی و سئو (Public Frontend & SEO)
+- پیاده‌سازی با Next.js 16 (`site_frontend`) و Tailwind CSS
+- ساختار کاملاً بهینه‌شده برای موتورهای جستجو (SEO Friendly)
+- متاتگ‌های Open Graph و Twitter Cards
+- خروجی استاندارد JSON-LD (Schema.org Article)
+- تولید نقشه سایت (`sitemap.xml`) و پیکربندی `robots.txt`
 
-## API Endpoints
+---
 
-### عمومی (بدون احراز هویت)
-- `GET /api/public/contents` - محتواهای منتشر شده
-- `GET /api/public/contents/{slug}` - نمایش محتوا
-- `POST /api/public/contents/{slug}/view` - ثبت بازدید
-- `GET /api/public/settings` - تنظیمات سایت
-- `GET /api/public/menus` - منوهای سایت
+## 📄 مجوز استفاده (License)
 
-### مدیریت (با احراز هویت)
-- `POST /api/auth/login` - ورود
-- `GET/POST/PUT/DELETE /api/contents` - مدیریت محتوا
-- `GET/POST/PUT/DELETE /api/categories` - مدیریت دسته‌ها
-- `GET/POST/PUT/DELETE /api/tags` - مدیریت کلیدواژه‌ها
-- `GET/POST/PUT/DELETE /api/users` - مدیریت کاربران
-- `GET/PUT /api/settings` - تنظیمات سایت
-- `GET/POST/PUT/DELETE /api/menus` - مدیریت منوها
-- `GET /api/analytics` - آمار بازدید
-
-### گردشکار محتوا
-- `POST /api/contents/{id}/submit` - ارسال برای بررسی
-- `POST /api/contents/{id}/publish` - انتشار
-- `POST /api/contents/{id}/reject` - رد با دلیل
-
-## SEO
-- متا تگ‌ها: title, description, keywords
-- Open Graph: og:title, og:description, og:image, og:type
-- Twitter Card
-- JSON-LD Schema (Article)
-- Canonical URL
-- sitemap.xml
-- robots.txt
-
-## تکنولوژی‌ها
-- **بک‌اند**: Laravel 12, Sanctum, Spatie Permission, MySQL 8
-- **پنل**: Next.js 16, TypeScript, Tailwind CSS v4, React Quill, jalaali-js
-- **سایت**: NestJS 11, EJS, Axios
-- **داکر**: Docker Compose, Nginx, PHP-FPM
+این پروژه تحت مجوز [MIT](LICENSE) منتشر شده است.
