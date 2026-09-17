@@ -27,27 +27,38 @@ Shahrbano /
 
 ---
 
-## ⚡ راهنمای سریع راه‌اندازی با داکر (Docker Compose)
+## ⚡ راهنمای سریع راه‌اندازی با داکر (یک استک Compose)
+
+همه سرویس‌ها (`mysql`, `backend`, `nginx`, `frontend`, `site`) در **یک** فایل `docker-compose.yml` با نام استک `shahrbano` هستند. پنل ادمین داخل همین ریپو است؛ بعد از `git clone` پوشه `frontend/` باید Dockerfile داشته باشد.
 
 ### پیش‌نیازها
 - **Docker** (نسخه 20.10 به بالا)
 - **Docker Compose** (نسخه v2.0 به بالا)
 - **Make** (اختیاری جهت اجرای آسان دستورات)
 
-### ۱. کپی متغیرهای محیطی
-در صورتی که فایل `.env` در روت پروژه وجود ندارد، آن را از روی نمونه بسازید:
+### ۱. کلون و متغیرهای محیطی
 ```bash
-cp .env.example .env  # یا بررسی فایل .env موجود
+git clone <url-ریپو> Shahrbano
+cd Shahrbano
+cp .env.example .env
 ```
 
-### ۲. ساخت و بالا آوردن کانتینرها
-با اجرای دستور زیر، تمام سرویس‌ها (MySQL, Backend, Nginx, Frontend, Site) ساخته شده و به صورت background اجرا می‌شوند:
+`APP_KEY` را روی **host** بگذارید (داخل کانتینر فایل `.env` نسازید و `php artisan key:generate` در Docker نزنید):
 
+```bash
+php -r 'echo "APP_KEY=base64:".base64_encode(random_bytes(32)).PHP_EOL;'
+```
+
+خروجی را در `.env` ریشه پروژه قرار دهید.
+
+### ۲. ساخت و بالا آوردن کل استک
 ```bash
 make up
-# یا مستقیماً:
+# یا:
 docker compose up -d --build
 ```
+
+یک استک، پنج سرویس. پورت‌ها: API `8000`، ادمین `3000`، سایت `3001`، MySQL `3306`.
 
 > **نکته بسیار مهم درباره رفتار داکر:**
 > هر بار با بالا آمدن کانتینر بک‌اند (`cms_backend`)، **صرفاً مایگریشن‌ها (`php artisan migrate --force`) به صورت خودکار اجرا می‌شوند.**

@@ -1,8 +1,7 @@
 .PHONY: up down logs permissions-sync admin-create db-seed artisan
 
-# COMPOSE_BAKE=false: frontend is a git submodule; Bake cannot see its Dockerfile.
 up:
-	COMPOSE_BAKE=false docker compose up -d --build
+	docker compose up -d --build
 
 down:
 	docker compose down
