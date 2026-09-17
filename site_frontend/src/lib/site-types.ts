@@ -85,6 +85,21 @@ export type TagArchivePayload = {
   contents: Article[];
 };
 
+export type Dossier = {
+  id: number;
+  title: string;
+  subtitle?: string | null;
+  slug: string;
+  description?: string | null;
+  editor_note?: string | null;
+  cover_image?: string | null;
+};
+
+export type DossierPayload = {
+  dossier: Dossier;
+  contents: Article[];
+};
+
 export type SearchPayload = {
   query: string;
   contents: Article[];

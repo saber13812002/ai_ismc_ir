@@ -1,53 +1,40 @@
-# برنامه پیاده‌سازی سئو (Task 4.1 & Task 4.2)
+# برنامه پیاده‌سازی پرونده‌های موضوعی (Task 4.4: Dossiers)
 
-## ۱. ساخت `app/sitemap.ts` (Sitemap داینامیک):
-- ایجاد فایل `site_frontend/src/app/sitemap.ts` بر اساس استاندارد Next.js Metadata Route.
-- تعریف `baseUrl` (مثلاً استفاده از `process.env.NEXT_PUBLIC_SITE_URL` با مقدار پیش‌فرض `http://localhost:3000` یا آدرس دکترین دامنه).
-- فراخوانی API به مقادیر:
-  - `/articles` (لیست مقالات منتشر شده)
-  - `/home` (جهت دریافت دسته‌بندی‌ها یا فراخوانی مستقیم API دسته‌بندی‌ها)
-- استخراج مسیرهای:
-  - صفحه اصلی (`/`)
-  - صفحه مقالات (`/articles`)
-  - مقالات داینامیک (`/articles/${slug}`) با `lastModified` و `changeFrequency: 'weekly'`
-  - دسته‌بندی‌ها (`/categories/${slug}`) با `changeFrequency: 'monthly'`
-- بازگرداندن آرایه استاندارد `MetadataRoute.Sitemap`.
+## ۱. پیاده‌سازی سمت بک‌اند (Laravel API Endpoint):
+- **افزودن مسیر API:** افزودن `GET /v1/dossiers/{slug}` در `backend/routes/api.php`.
+- **افزودن متد در `PublicController.php`:**
+  - متد `dossierBySlug(string $slug)` که بر اساس دسته‌بندی، تگ یا اسلاگ پرونده درخواست‌شده، اطلاعات یک پروندهٔ لوکس شامل `title`, `subtitle`, `description`, `editor_note`, `cover_image` و لیست `contents` مرتبط با آن را خروجی می‌دهد.
 
-## ۲. ساخت `app/robots.ts` (فایل Robots.txt):
-- ایجاد فایل `site_frontend/src/app/robots.ts` بر اساس استاندارد Next.js Metadata Route.
-- تنظیم قانون `rules`:
-  - `userAgent: "*"`
-  - `allow: "/"`
-  - `disallow: ["/api/"]`
-- تنظیم `sitemap: `${baseUrl}/sitemap.xml``.
+## ۲. پیاده‌سازی تایپ‌ها در فرانت‌اند (`site_frontend/src/lib/site-types.ts`):
+- تعریف تایپ‌های `Dossier` و `DossierPayload`:
+  ```typescript
+  export type Dossier = {
+    id: number;
+    title: string;
+    subtitle?: string | null;
+    slug: string;
+    description?: string | null;
+    editor_note?: string | null;
+    cover_image?: string | null;
+  };
 
-## ۳. تزریق Schema Markup (JSON-LD) در صفحه مقاله (`site_frontend/src/app/articles/[slug]/page.tsx`):
-- ساخت ساختار JSON-LD از نوع `NewsArticle` (یا `BlogPosting`):
-  ```json
-  {
-    "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    "headline": article.title,
-    "description": article.excerpt || article.title,
-    "image": article.cover_image ? [article.cover_image] : [],
-    "datePublished": article.published_at,
-    "dateModified": article.updated_at || article.published_at,
-    "author": {
-      "@type": "Person",
-      "name": article.author?.name || "تحریریه شهربانو"
-    },
-    "publisher": {
-      "@type": "Organization",
-      "name": "شهربانو",
-      "logo": {
-        "@type": "ImageObject",
-        "url": `${baseUrl}/logo.png`
-      }
-    },
-    "mainEntityOfPage": {
-      "@type": "WebPage",
-      "@id": `${baseUrl}/articles/${article.slug}`
-    }
-  }
+  export type DossierPayload = {
+    dossier: Dossier;
+    contents: Article[];
+  };
   ```
-- تزریق مستقیم دیتای ساختاریافته در بخش `<head>` یا انتهای DOM صفحه با استفاده از `<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />`.
+
+## ۳. ایجاد صفحه پرونده‌های موضوعی (`site_frontend/src/app/dossiers/[slug]/page.tsx`):
+- **`generateMetadata`:** دریافت متادیتای پرونده بر اساس slug و افزودن عنوان پرونده، توضیحات و og:image.
+- **Header لوکس پرونده:**
+  - هدر عریض با تصویر پوشش (Cover Image) و لایه تیره/گرادینت و افکت پسیو لوکس.
+  - Eyebrow: «پروندهٔ ویژهٔ تحریریه».
+  - تیتر فاخر و بزرگ پرونده با فونت **Pinar**.
+  - باکس یادداشت سردبیر (Editor Note) با حاشیه عقیقی و استایل تحریریه‌ای برجسته.
+- **لیست مقالات:** رندر مقالات در شبکه‌ای جذاب با کامپوننت `ArticleCard`.
+
+## ۴. ایجاد `site_frontend/src/app/dossiers/[slug]/loading.tsx`:
+- کامپوننت Loading با Skeleton برای هدر پرونده و شبکه مقالات جهت تجربه کاربری بسیار نرم.
+
+## ۵. افزودن استایل‌های لوکس در `site_frontend/src/app/globals.css`:
+- کلاس‌های `.dossier-hero` ،`.dossier-editor-note` و شبکه مقالات پرونده.

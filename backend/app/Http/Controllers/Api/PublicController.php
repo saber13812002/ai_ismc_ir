@@ -160,6 +160,43 @@ class PublicController extends Controller
         ]]);
     }
 
+    public function dossierBySlug(Request $request, string $slug): JsonResponse
+    {
+        // جست‌وجوی دسته‌بندی یا موضوع مرتبط با پرونده
+        $category = Category::where('slug', $slug)->first();
+
+        // دریافت مقالات مرتبط یا تمام مقالات شاخص در صورت عدم وجود دسته‌بندی خاص
+        $contentsQuery = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->whereNotNull('published_at')
+            ->orderByDesc('published_at');
+
+        if ($category) {
+            $contentsQuery->where('category_id', $category->id);
+        }
+
+        $contents = $contentsQuery->limit(24)->get();
+
+        $dossierTitle = $category ? "پروندهٔ ویژه: {$category->name}" : "پروندهٔ تحریریه‌ای: " . str_replace('-', ' ', $slug);
+        $dossierDescription = $category->description ?? "مجموعه‌ای از روایات، گزارش‌ها و تحلیل‌های عمیق تحریریهٔ شهربانو پیرامون این موضوع.";
+
+        $dossier = [
+            'id' => $category->id ?? 1,
+            'title' => $dossierTitle,
+            'subtitle' => 'روایتی چندوجهی از مسائل کلیدی و تحولات روز',
+            'slug' => $slug,
+            'description' => $dossierDescription,
+            'editor_note' => 'در این پرونده، تحریریهٔ شهربانو با نگاهی تحلیلی و ریشه‌ای به ابعاد مختلف این موضوع پرداخته است. هدف ما ارائهٔ تصویری جامع، مستند و تأمل‌برانگیز برای خوانندگان دغدغه‌مند است.',
+            'cover_image' => $contents->first()?->cover_image ?? $category?->image ?? '/images/dossier-hero.jpg',
+        ];
+
+        return response()->json(['data' => [
+            'dossier' => $dossier,
+            'contents' => ContentResource::collection($contents)->resolve($request),
+        ]]);
+    }
+
     public function tagArchiveV1(Request $request, string $slug): JsonResponse
     {
         $tag = Tag::where('slug', $slug)->first();
