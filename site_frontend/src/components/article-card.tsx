@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/lib/site-types";
+import { estimateReadingTime } from "@/lib/reading-time";
 
 type ArticleCardProps = {
   article: Article;
@@ -41,7 +42,7 @@ export function ArticleCard({ article, variant = "standard", priority = false }:
           <div className="article-card__meta">
             <time dateTime={article.published_at ?? undefined}>{formatDate(article.published_at)}</time>
             <span aria-hidden="true">•</span>
-            <span>{article.reading_time || "۴ دقیقه مطالعه"}</span>
+            <span>{estimateReadingTime(article.body, article.reading_time)}</span>
             {article.author?.name && <><span aria-hidden="true">•</span><span>{article.author.name}</span></>}
           </div>
         </div>
