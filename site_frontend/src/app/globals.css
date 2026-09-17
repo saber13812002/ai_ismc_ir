@@ -226,9 +226,11 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
 .article-prose :where(hr) { border-color: var(--border-subtle); }
 .article-prose :where(strong) { color: var(--text-primary); }
 .article-prose :where(img) { border-radius: .75rem; }
-.quote-share-tooltip-anchor { left: 0; pointer-events: none; position: fixed; top: 0; transform: translate(-50%, -100%); z-index: 50; }
+.quote-share-tooltip-anchor { left: 0; pointer-events: none; position: fixed; top: 0; transform: translateX(-50%); z-index: 50; }
+.quote-share-tooltip-anchor--top { transform: translate(-50%, -100%); }
 .quote-share-tooltip { align-items: center; backdrop-filter: blur(16px); background: color-mix(in srgb, var(--bg-surface) 88%, transparent); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-soft); display: flex; gap: .2rem; padding: .3rem; pointer-events: auto; }
 .quote-share-tooltip::after { background: inherit; border-bottom: 1px solid var(--border-subtle); border-right: 1px solid var(--border-subtle); bottom: -.36rem; content: ""; height: .65rem; left: calc(50% - .325rem); position: absolute; transform: rotate(45deg); width: .65rem; z-index: -1; }
+.quote-share-tooltip-anchor--bottom .quote-share-tooltip::after { bottom: auto; top: -.36rem; transform: rotate(225deg); }
 .quote-share-tooltip button { align-items: center; background: transparent; border: 0; color: var(--text-primary); cursor: pointer; display: inline-flex; font-size: .76rem; gap: .35rem; min-height: 2.25rem; padding: .35rem .55rem; transition: background-color .18s ease, color .18s ease; white-space: nowrap; }
 .quote-share-tooltip button:hover { background: color-mix(in srgb, var(--color-accent) 11%, transparent); color: var(--color-accent); }
 .quote-share-tooltip button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
