@@ -38,18 +38,16 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
     setIsLoading(true);
     setIsError(false);
     try {
-      const apiBase = process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1";
+      const apiBase = (process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1").replace(/\/$/, "");
       const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`);
       if (res.ok) {
         const json = await res.json();
-        // Array or envelope structure handling
-        const dataList: Comment[] = Array.isArray(json)
-          ? json
-          : Array.isArray(json.data)
-          ? json.data
-          : [];
+        // Handle Laravel/NestJS wrapper formats: { data: Comment[], count: number } or { data: { data: Comment[] } } or Comment[]
+        const rawList = json.data?.data ?? json.data ?? json;
+        const dataList: Comment[] = Array.isArray(rawList) ? rawList : [];
+        const rawCount = typeof json.count === "number" ? json.count : json.data?.count;
         setComments(dataList);
-        setCount(typeof json.count === "number" ? json.count : dataList.length);
+        setCount(typeof rawCount === "number" ? rawCount : dataList.length);
       } else {
         setIsError(true);
       }
@@ -80,7 +78,7 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
     setIsSubmitting(true);
 
     try {
-      const apiBase = process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1";
+      const apiBase = (process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1").replace(/\/$/, "");
       const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

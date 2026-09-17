@@ -121,7 +121,51 @@ class PublicController extends Controller
             })
             ->values();
 
-        $featured = $contents->filter(fn (Content $content) => filled($content->cover_image) || filled($settings->default_cover_image))->take(5)->values();
+        $settings = SiteSetting::getSettings();
+        $heroConfig = $settings->hero_content ?? [];
+        $leadCatId = !empty($heroConfig['lead_category_id']) ? (int) $heroConfig['lead_category_id'] : null;
+        $secondaryCatId = !empty($heroConfig['secondary_category_id']) ? (int) $heroConfig['secondary_category_id'] : null;
+
+        // مقاله اصلی (لید بزرگ)
+        $leadQuery = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->whereNotNull('published_at')
+            ->orderByDesc('published_at');
+
+        if ($leadCatId) {
+            $leadQuery->where('category_id', $leadCatId);
+        }
+
+        $leadStory = $leadQuery->first();
+
+        // مقالات مکمل (ستون سمت چپ - ۴ مقاله)
+        $secondaryQuery = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->whereNotNull('published_at')
+            ->orderByDesc('published_at');
+
+        if ($leadStory) {
+            $secondaryQuery->where('id', '!=', $leadStory->id);
+        }
+
+        if ($secondaryCatId) {
+            $secondaryQuery->where('category_id', $secondaryCatId);
+        }
+
+        $secondaryStories = $secondaryQuery->limit(4)->get();
+
+        // ترکیب داستان‌های ویژه (لید + ۴ مکمل)
+        $featuredList = collect();
+        if ($leadStory) {
+            $featuredList->push($leadStory);
+        }
+        foreach ($secondaryStories as $s) {
+            $featuredList->push($s);
+        }
+
+        $featured = $featuredList->values();
 
         return response()->json([
             'data' => [
