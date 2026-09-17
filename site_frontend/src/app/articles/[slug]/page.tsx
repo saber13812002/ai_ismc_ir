@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArticleImageLightbox } from "@/components/ArticleImageLightbox";
 import { ArticleViewTracker } from "@/components/article-view-tracker";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { EditorialReactions } from "@/components/editorial-reactions";
@@ -34,9 +35,39 @@ async function getArticlePageData(slug: string) {
 export default async function ArticleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const [{ data: article }, { data: shell }] = await getArticlePageData(slug);
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://shahrbano.ir";
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: article.title,
+    description: article.excerpt || article.title,
+    image: article.cover_image ? [article.cover_image] : [],
+    datePublished: article.published_at || new Date().toISOString(),
+    author: {
+      "@type": "Person",
+      name: article.author?.name || "تحریریه شهربانو",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: shell.settings?.site_name || "شهربانو",
+      logo: {
+        "@type": "ImageObject",
+        url: `${baseUrl}/logo.png`,
+      },
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": `${baseUrl}/articles/${article.slug}`,
+    },
+  };
 
   return (
     <SiteShell categories={shell.categories} menus={shell.menus} settings={shell.settings}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <article className="shell-container article-page">
         <ReadingProgress />
         <header className="article-page__header">
@@ -61,11 +92,13 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
 
         {article.cover_image && <div className="article-page__hero"><Image alt={article.title} fill priority sizes="(max-width: 900px) 100vw, 72rem" src={article.cover_image} unoptimized /></div>}
 
-        <div
-          className="article-prose prose prose-lg md:prose-xl max-w-3xl mx-auto"
-          data-article-body
-          dangerouslySetInnerHTML={{ __html: article.body || "<p>متن این مقاله به‌زودی تکمیل می‌شود.</p>" }}
-        />
+        <ArticleImageLightbox>
+          <div
+            className="article-prose prose prose-lg md:prose-xl max-w-3xl mx-auto"
+            data-article-body
+            dangerouslySetInnerHTML={{ __html: article.body || "<p>متن این مقاله به‌زودی تکمیل می‌شود.</p>" }}
+          />
+        </ArticleImageLightbox>
         <EditorialReactions initialReactions={article.reactions} slug={article.slug} />
         <NewsletterBox />
         <QuoteShareTooltip />

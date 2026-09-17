@@ -1,42 +1,53 @@
-# برنامه پیاده‌سازی واکنش‌های تحریریه‌ای (Task 2.2) و باکس خبرنامه (Newsletter Box)
+# برنامه پیاده‌سازی سئو (Task 4.1 & Task 4.2)
 
-## ۱. پیاده‌سازی سمت بک‌اند (Laravel / NestJS API & Database)
+## ۱. ساخت `app/sitemap.ts` (Sitemap داینامیک):
+- ایجاد فایل `site_frontend/src/app/sitemap.ts` بر اساس استاندارد Next.js Metadata Route.
+- تعریف `baseUrl` (مثلاً استفاده از `process.env.NEXT_PUBLIC_SITE_URL` با مقدار پیش‌فرض `http://localhost:3000` یا آدرس دکترین دامنه).
+- فراخوانی API به مقادیر:
+  - `/articles` (لیست مقالات منتشر شده)
+  - `/home` (جهت دریافت دسته‌بندی‌ها یا فراخوانی مستقیم API دسته‌بندی‌ها)
+- استخراج مسیرهای:
+  - صفحه اصلی (`/`)
+  - صفحه مقالات (`/articles`)
+  - مقالات داینامیک (`/articles/${slug}`) با `lastModified` و `changeFrequency: 'weekly'`
+  - دسته‌بندی‌ها (`/categories/${slug}`) با `changeFrequency: 'monthly'`
+- بازگرداندن آرایه استاندارد `MetadataRoute.Sitemap`.
 
-### الف) ساخت Migration و مدل ذخیره‌سازی واکنش‌ها:
-- ساخت Table جدید `article_reactions` با فیلدهای:
-  - `id`
-  - `content_id` (foreign key به `contents`)
-  - `type` (یکی از مقادیر: `thoughtful`, `inspiring`, `informative`)
-  - `ip_address` (برای جلوگیری از اسپم یا آمارگیری)
-  - `created_at` / `updated_at`
+## ۲. ساخت `app/robots.ts` (فایل Robots.txt):
+- ایجاد فایل `site_frontend/src/app/robots.ts` بر اساس استاندارد Next.js Metadata Route.
+- تنظیم قانون `rules`:
+  - `userAgent: "*"`
+  - `allow: "/"`
+  - `disallow: ["/api/"]`
+- تنظیم `sitemap: `${baseUrl}/sitemap.xml``.
 
-### ب) ایجاد Endpoint واکنش در API:
-- افزودن مسیر `POST /v1/articles/{slug}/react` در `backend/routes/api.php`.
-- افزودن متد `react` در `PublicController.php` که:
-  - مقاله را بر اساس `slug` پیدا می‌کند.
-  - ورودی `type` را اعتبارسنجی می‌کند.
-  - واکنش را در دیتابیس ذخیره و تعداد کل واکنش‌ها به همراه پیام موفقیت‌آمیز را برمی‌گرداند.
-
----
-
-## ۲. پیاده‌سازی سمت فرانت‌اند (Next.js & React Client Components)
-
-### الف) ساخت کامپوننت `EditorialReactions` (`site_frontend/src/components/editorial-reactions.tsx`):
-- بلوک شکیل با حاشیه و فاصله‌گذاری استاندارد تحریریه‌ای.
-- سه دکمه Outline ظریف با آیکون‌های متناسب برای:
-  1. **تأمل‌برانگیز** (`thoughtful`)
-  2. **الهام‌بخش** (`inspiring`)
-  3. **آگاهی‌بخش** (`informative`)
-- افکت‌های انیمیشن نرم با `motion/react` در هنگام کلیک و hover.
-- ذخیره حالت انتخاب در `localStorage` کلاینت برای جلوگیری از دوبار ثبت واکنش توسط یک کاربر.
-- ارسال درخواست Client-side با `fetch` به `/api/v1/articles/:slug/react` و به‌روزرسانی شمارنده‌ها.
-
-### ب) ساخت کامپوننت `NewsletterBox` (`site_frontend/src/components/newsletter-box.tsx`):
-- باکس متمایز با پس‌زمینه `var(--bg-subtle)` و الگوی ظریف گره شهربانو.
-- تیتر فاخر با فونت **Pinar**: «همراهی با تحریریهٔ شهربانو».
-- متن دعوت باوقار برای دریافت نشریه هفتگی.
-- فیلد ایمیل با فوکوس عقیقی/Terracotta (`var(--color-accent)`).
-- مدیریت ارسال کلاینت‌ساید با اعتبارسنجی ایمیل، حالت Loading و بازخورد ارسال موفق.
-
-### ج) جاگذاری در صفحه مقاله (`site_frontend/src/app/articles/[slug]/page.tsx`):
-- افزودن `EditorialReactions` و `NewsletterBox` بلافاصله پس از بدنه مقاله و قبل از فوتر.
+## ۳. تزریق Schema Markup (JSON-LD) در صفحه مقاله (`site_frontend/src/app/articles/[slug]/page.tsx`):
+- ساخت ساختار JSON-LD از نوع `NewsArticle` (یا `BlogPosting`):
+  ```json
+  {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": article.title,
+    "description": article.excerpt || article.title,
+    "image": article.cover_image ? [article.cover_image] : [],
+    "datePublished": article.published_at,
+    "dateModified": article.updated_at || article.published_at,
+    "author": {
+      "@type": "Person",
+      "name": article.author?.name || "تحریریه شهربانو"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "شهربانو",
+      "logo": {
+        "@type": "ImageObject",
+        "url": `${baseUrl}/logo.png`
+      }
+    },
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": `${baseUrl}/articles/${article.slug}`
+    }
+  }
+  ```
+- تزریق مستقیم دیتای ساختاریافته در بخش `<head>` یا انتهای DOM صفحه با استفاده از `<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />`.
