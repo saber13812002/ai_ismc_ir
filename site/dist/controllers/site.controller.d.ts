@@ -95,5 +95,11 @@ export declare class SiteController {
     private getCachedSettings;
     private getCachedMenus;
     private refreshSitemap;
+    getArticleComments(slug: string): Promise<any>;
+    postArticleComment(slug: string, body: {
+        name?: string;
+        email?: string;
+        body?: string;
+    }): Promise<any>;
     notFound(): void;
 }

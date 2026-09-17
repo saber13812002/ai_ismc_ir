@@ -54,6 +54,11 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
               <input className="input" id="site-search" name="q" placeholder="جست‌وجو…" type="search" />
               <button className="button secondary" type="submit">جست‌وجو</button>
             </form>
+            <Link href="/bookmarks" aria-label="مطالب نشان‌شده" className="button tertiary theme-toggle" title="مطالب نشان‌شده">
+              <svg fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+              </svg>
+            </Link>
             <ThemeToggle />
             <button aria-controls="mobile-navigation" aria-expanded={isOpen} aria-label={isOpen ? "بستن منو" : "باز کردن منو"} className="button tertiary mobile-menu-toggle" onClick={() => setIsOpen((open) => !open)} type="button">
               {isOpen ? "بستن" : "منو"}
@@ -62,6 +67,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
         </div>
         <nav className={`site-nav site-nav--mobile ${isOpen ? "is-open" : ""}`} id="mobile-navigation" aria-label="ناوبری موبایل">
           {menus.map((item) => <Link href={item.url} key={item.id} onClick={() => setIsOpen(false)}>{item.title}</Link>)}
+          <Link href="/bookmarks" onClick={() => setIsOpen(false)}>🔖 نشان‌شده‌ها</Link>
         </nav>
       </header>
 

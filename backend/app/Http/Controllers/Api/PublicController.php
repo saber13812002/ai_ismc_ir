@@ -361,12 +361,16 @@ class PublicController extends Controller
 
         $ip = $request->ip();
 
-        // ثبت واکنش
-        \App\Models\ArticleReaction::create([
-            'content_id' => $content->id,
-            'type' => $validated['type'],
-            'ip_address' => $ip,
-        ]);
+        // جلوگیری از ثبت بی‌نهایت آرا: بروزرسانی رای قبلی همین IP یا ایجاد رای جدید
+        \App\Models\ArticleReaction::updateOrCreate(
+            [
+                'content_id' => $content->id,
+                'ip_address' => $ip,
+            ],
+            [
+                'type' => $validated['type'],
+            ]
+        );
 
         $reactions = [
             'thoughtful' => $content->reactions()->where('type', 'thoughtful')->count(),

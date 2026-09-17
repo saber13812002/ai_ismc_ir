@@ -114,6 +114,28 @@ export class ApiService {
     return res.data;
   }
 
+  // دیدگاه‌های تأییدشده یک مقاله
+  async getComments(slug: string) {
+    const res = await firstValueFrom(
+      this.httpService.get(`${this.baseUrl}/public/contents/${slug}/comments`),
+    );
+    return res.data;
+  }
+
+  // ثبت دیدگاه جدید (بدون تأیید اولیه — نیاز به تأیید ادمین دارد)
+  async postComment(
+    slug: string,
+    payload: { name: string; email?: string; body: string },
+  ) {
+    const res = await firstValueFrom(
+      this.httpService.post(
+        `${this.baseUrl}/public/contents/${slug}/comments`,
+        payload,
+      ),
+    );
+    return res.data;
+  }
+
   /** پروکسی فایل‌های عمومی لاراول (/storage) برای مرورگر روی دامنهٔ سایت */
   async streamStorage(path: string) {
     const origin = this.baseUrl.replace(/\/api\/?$/, '');

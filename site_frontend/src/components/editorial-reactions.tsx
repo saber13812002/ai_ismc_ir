@@ -62,10 +62,10 @@ export function EditorialReactions({ slug, initialReactions }: EditorialReaction
     const prevSelected = selectedReaction;
     setSelectedReaction(type);
 
-    // Optimistic UI update
+    // Optimistic UI update: کم کردن از رای قبلی و اضافه کردن به رای جدید
     setReactions((prev) => {
       const next = { ...prev };
-      if (prevSelected) {
+      if (prevSelected && next[prevSelected]) {
         next[prevSelected] = Math.max(0, next[prevSelected] - 1);
       }
       next[type] = (next[type] || 0) + 1;

@@ -267,6 +267,19 @@ ${xmlUrls}
             this.logger.error('Failed to refresh sitemap', error);
         }
     }
+    async getArticleComments(slug) {
+        return await this.apiService.getComments(slug);
+    }
+    async postArticleComment(slug, body) {
+        if (!body.name || !body.body) {
+            throw new common_1.BadRequestException('نام و متن دیدگاه الزامی است.');
+        }
+        return await this.apiService.postComment(slug, {
+            name: body.name,
+            email: body.email,
+            body: body.body,
+        });
+    }
     notFound() {
         throw new common_1.NotFoundException('مسیر API یافت نشد.');
     }
@@ -376,6 +389,22 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], SiteController.prototype, "robots", null);
+__decorate([
+    (0, common_1.Get)('articles/:slug/comments'),
+    __param(0, (0, common_1.Param)('slug')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], SiteController.prototype, "getArticleComments", null);
+__decorate([
+    (0, common_1.Post)('articles/:slug/comments'),
+    (0, common_1.HttpCode)(201),
+    __param(0, (0, common_1.Param)('slug')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], SiteController.prototype, "postArticleComment", null);
 __decorate([
     (0, common_1.All)('*'),
     __metadata("design:type", Function),

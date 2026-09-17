@@ -1,10 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 import {
   All,
+  BadRequestException,
   Body,
   Controller,
   Get,
   Header,
+  HttpCode,
   Logger,
   NotFoundException,
   Param,
@@ -319,6 +321,29 @@ ${xmlUrls}
     } catch (error) {
       this.logger.error('Failed to refresh sitemap', error);
     }
+  }
+
+  /** دیدگاه‌های تأییدشده یک مقاله */
+  @Get('articles/:slug/comments')
+  async getArticleComments(@Param('slug') slug: string) {
+    return await this.apiService.getComments(slug);
+  }
+
+  /** ثبت دیدگاه جدید برای یک مقاله */
+  @Post('articles/:slug/comments')
+  @HttpCode(201)
+  async postArticleComment(
+    @Param('slug') slug: string,
+    @Body() body: { name?: string; email?: string; body?: string },
+  ) {
+    if (!body.name || !body.body) {
+      throw new BadRequestException('نام و متن دیدگاه الزامی است.');
+    }
+    return await this.apiService.postComment(slug, {
+      name: body.name,
+      email: body.email,
+      body: body.body,
+    });
   }
 
   @All('*')

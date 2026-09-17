@@ -18,5 +18,11 @@ export declare class ApiService {
     getTagBySlug(slug: string): Promise<any>;
     getPublishedPage(slug: string): Promise<any>;
     getPublishedPages(params?: Record<string, any>): Promise<any>;
+    getComments(slug: string): Promise<any>;
+    postComment(slug: string, payload: {
+        name: string;
+        email?: string;
+        body: string;
+    }): Promise<any>;
     streamStorage(path: string): Promise<import("axios").AxiosResponse<any, any, {}, any>>;
 }

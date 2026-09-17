@@ -77,6 +77,14 @@ let ApiService = ApiService_1 = class ApiService {
         const res = await (0, rxjs_1.firstValueFrom)(this.httpService.get(`${this.baseUrl}/public/pages`, { params }));
         return res.data;
     }
+    async getComments(slug) {
+        const res = await (0, rxjs_1.firstValueFrom)(this.httpService.get(`${this.baseUrl}/public/contents/${slug}/comments`));
+        return res.data;
+    }
+    async postComment(slug, payload) {
+        const res = await (0, rxjs_1.firstValueFrom)(this.httpService.post(`${this.baseUrl}/public/contents/${slug}/comments`, payload));
+        return res.data;
+    }
     async streamStorage(path) {
         const origin = this.baseUrl.replace(/\/api\/?$/, '');
         const safePath = path.replace(/^\/+/, '');

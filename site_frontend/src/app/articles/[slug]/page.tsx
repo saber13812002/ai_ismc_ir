@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleImageLightbox } from "@/components/ArticleImageLightbox";
+import { ArticleComments } from "@/components/article-comments";
 import { ArticleViewTracker } from "@/components/article-view-tracker";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { EditorialReactions } from "@/components/editorial-reactions";
@@ -101,6 +102,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
         </ArticleImageLightbox>
         <EditorialReactions initialReactions={article.reactions} slug={article.slug} />
         <NewsletterBox />
+        <ArticleComments slug={article.slug} />
         <QuoteShareTooltip />
         <ArticleViewTracker slug={article.slug} />
       </article>

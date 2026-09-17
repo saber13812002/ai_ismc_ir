@@ -1,5 +1,20 @@
 export type Author = { id: number; name: string; avatar?: string | null };
 
+export type Comment = {
+  id: number;
+  content_id?: number;
+  name: string;
+  email?: string | null;
+  body: string;
+  is_approved: boolean;
+  /** پاسخ‌های تحریریه یا nested replies */
+  replies?: Comment[];
+  /** true اگر این نظر از طرف تیم تحریریه باشد */
+  is_editorial?: boolean;
+  created_at: string;
+  updated_at?: string;
+};
+
 export type Category = {
   id: number;
   name: string;
