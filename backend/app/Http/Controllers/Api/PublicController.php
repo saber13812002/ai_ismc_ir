@@ -343,7 +343,7 @@ class PublicController extends Controller
     }
 
     /**
-     * ثبت واکنش تحریریه‌ای به یک مقاله
+     * ثبت واکنش تحریریه‌ای به یک مقاله (بهینه‌سازی شده با کش بدون افزایش حجم دیتابیس)
      */
     public function react(Request $request, string $slug): JsonResponse
     {
@@ -360,17 +360,46 @@ class PublicController extends Controller
         ]);
 
         $ip = $request->ip();
+        $newType = $validated['type'];
+        $cacheKey = "react_ip_{$content->id}_{$ip}";
 
-        // جلوگیری از ثبت بی‌نهایت آرا: بروزرسانی رای قبلی همین IP یا ایجاد رای جدید
+        // دریافت رای قبلی این IP از کش (انقضای ۳۰ دقیقه‌ای)
+        $previousType = \Illuminate\Support\Facades\Cache::get($cacheKey);
+
+        if ($previousType === $newType) {
+            // کاربر دقیقاً همان رای ثبت شده قبلی را مجدداً زده — نیازی به تغییر نیست
+            $reactions = [
+                'thoughtful' => $content->reactions()->where('type', 'thoughtful')->count(),
+                'inspiring' => $content->reactions()->where('type', 'inspiring')->count(),
+                'informative' => $content->reactions()->where('type', 'informative')->count(),
+            ];
+
+            return response()->json([
+                'message' => 'رای شما قبلاً ثبت شده است.',
+                'reactions' => $reactions,
+            ]);
+        }
+
+        // اگر این IP قبلاً رای دیگری در ۳۰ دقیقه اخیر داده، رای قبلی را پاک کن
+        if ($previousType) {
+            \App\Models\ArticleReaction::where('content_id', $content->id)
+                ->where('ip_address', $ip)
+                ->delete();
+        }
+
+        // رای جدید را در دیتابیس update/create کن و IP را برای ۳۰ دقیقه در کش ذخیره کن
         \App\Models\ArticleReaction::updateOrCreate(
             [
                 'content_id' => $content->id,
                 'ip_address' => $ip,
             ],
             [
-                'type' => $validated['type'],
+                'type' => $newType,
             ]
         );
+
+        // ثبت IP در کش لاراول برای ۳۰ دقیقه (۱۸۰۰ ثانیه)
+        \Illuminate\Support\Facades\Cache::put($cacheKey, $newType, 1800);
 
         $reactions = [
             'thoughtful' => $content->reactions()->where('type', 'thoughtful')->count(),
