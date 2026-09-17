@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArchivePage } from "@/components/archive-page";
 import { SiteShell } from "@/components/site-shell";
-import { getApi } from "@/lib/api";
+import { encodePathSegment, getApi } from "@/lib/api";
 import type { CategoryArchivePayload, HomePayload } from "@/lib/site-types";
 
 export const revalidate = 60;
@@ -10,7 +10,7 @@ export const revalidate = 60;
 async function getCategoryData(slug: string) {
   try {
     return await Promise.all([
-      getApi<CategoryArchivePayload>(`/categories/${encodeURIComponent(slug)}`, { revalidate }),
+      getApi<CategoryArchivePayload>(`/categories/${encodePathSegment(slug)}`, { revalidate }),
       getApi<HomePayload>("/home", { revalidate }),
     ]);
   } catch {
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
 
   try {
-    const { data } = await getApi<CategoryArchivePayload>(`/categories/${encodeURIComponent(slug)}`, { revalidate });
+    const { data } = await getApi<CategoryArchivePayload>(`/categories/${encodePathSegment(slug)}`, { revalidate });
     return {
       title: `${data.category.name} | شهربانو`,
       description: data.category.description || `خواندنی‌های دسته‌بندی ${data.category.name} در شهربانو`,

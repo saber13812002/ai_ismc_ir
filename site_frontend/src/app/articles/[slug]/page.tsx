@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleViewTracker } from "@/components/article-view-tracker";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { ReadingProgress } from "@/components/reading-progress";
 import { QuoteShareTooltip } from "@/components/QuoteShareTooltip";
 import { TextSizeControl } from "@/components/TextSizeControl";
 import { SiteShell } from "@/components/site-shell";
-import { getApi } from "@/lib/api";
+import { encodePathSegment, getApi } from "@/lib/api";
 import type { Article, HomePayload } from "@/lib/site-types";
 import { estimateReadingTime } from "@/lib/reading-time";
 
@@ -20,7 +21,7 @@ function formatDate(value?: string | null) {
 async function getArticlePageData(slug: string) {
   try {
     return await Promise.all([
-      getApi<Article>(`/articles/${encodeURIComponent(slug)}`, { revalidate: 60 }),
+      getApi<Article>(`/articles/${encodePathSegment(slug)}`, { revalidate: 60 }),
       getApi<HomePayload>("/home", { revalidate: 60 }),
     ]);
   } catch {
@@ -50,7 +51,10 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
             <span>{estimateReadingTime(article.body, article.reading_time)}</span>
             {article.author?.name && <><span aria-hidden="true">•</span><span>نوشتهٔ {article.author.name}</span></>}
           </div>
-          <TextSizeControl />
+          <div className="article-page__actions">
+            <TextSizeControl />
+            <BookmarkButton article={article} className="article-page__bookmark" />
+          </div>
         </header>
 
         {article.cover_image && <div className="article-page__hero"><Image alt={article.title} fill priority sizes="(max-width: 900px) 100vw, 72rem" src={article.cover_image} unoptimized /></div>}

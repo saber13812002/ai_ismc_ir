@@ -14,10 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleAndAdminSeeder::class,
             SiteSettingSeeder::class,
+            MassSeeder::class,
         ]);
-
-        if (! app()->environment('production')) {
-            $this->call(ContentSeeder::class);
-        }
     }
 }

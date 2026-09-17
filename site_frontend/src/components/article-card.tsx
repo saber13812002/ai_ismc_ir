@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/lib/site-types";
 import { estimateReadingTime } from "@/lib/reading-time";
+import { BookmarkButton } from "@/components/bookmark-button";
 
 type ArticleCardProps = {
   article: Article;
@@ -47,6 +48,7 @@ export function ArticleCard({ article, variant = "standard", priority = false }:
           </div>
         </div>
       </Link>
+      <BookmarkButton article={article} className="article-card__bookmark" />
     </article>
   );
 }

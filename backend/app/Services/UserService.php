@@ -52,6 +52,15 @@ class UserService
             throw new NotFoundException('کاربر یافت نشد.');
         }
 
+        // جلوگیری از حذف کاربری که نویسنده محتوا یا ویراستار نسخه‌ها است
+        if ($user->contents()->exists()) {
+            throw new \InvalidArgumentException('امکان حذف این کاربر وجود ندارد زیرا محتوایی به نام او ثبت شده است.');
+        }
+
+        if ($user->contentVersions()->exists()) {
+            throw new \InvalidArgumentException('امکان حذف این کاربر وجود ندارد زیرا نسخه‌هایی از محتوا توسط او ویرایش شده است.');
+        }
+
         $this->userRepository->delete($id);
     }
 }

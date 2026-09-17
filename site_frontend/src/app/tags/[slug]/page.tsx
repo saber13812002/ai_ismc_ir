@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArchivePage } from "@/components/archive-page";
 import { SiteShell } from "@/components/site-shell";
-import { getApi } from "@/lib/api";
+import { encodePathSegment, getApi } from "@/lib/api";
 import type { HomePayload, TagArchivePayload } from "@/lib/site-types";
 
 export const revalidate = 60;
@@ -10,7 +10,7 @@ export const revalidate = 60;
 async function getTagData(slug: string) {
   try {
     return await Promise.all([
-      getApi<TagArchivePayload>(`/tags/${encodeURIComponent(slug)}`, { revalidate }),
+      getApi<TagArchivePayload>(`/tags/${encodePathSegment(slug)}`, { revalidate }),
       getApi<HomePayload>("/home", { revalidate }),
     ]);
   } catch {
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
 
   try {
-    const { data } = await getApi<TagArchivePayload>(`/tags/${encodeURIComponent(slug)}`, { revalidate });
+    const { data } = await getApi<TagArchivePayload>(`/tags/${encodePathSegment(slug)}`, { revalidate });
     return {
       title: `${data.tag.name} | شهربانو`,
       description: data.tag.description || `خواندنی‌های مرتبط با ${data.tag.name} در شهربانو`,

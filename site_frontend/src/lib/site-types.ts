@@ -42,7 +42,11 @@ export type Article = {
 
 export type SiteSettings = {
   site_name: string;
+  logo?: string | null;
+  default_cover_image?: string | null;
+  favicon?: string | null;
   description?: string | null;
+  keywords?: string | null;
   footer_text?: string | null;
   hero_content?: HeroContent | null;
   featured_category_ids?: number[];

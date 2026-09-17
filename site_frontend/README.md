@@ -10,7 +10,7 @@ npm run dev -- --port 3002
 ```
 
 - Next.js: `http://localhost:3002`
-- Headless API: `http://localhost:3001/api/v1`
+- Headless API: configure `SITE_API_URL` and `NEXT_PUBLIC_SITE_API_URL` in `.env.local`; no localhost port is hard-coded.
 
 ## کیفیت تولید
 

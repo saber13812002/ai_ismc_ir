@@ -52,7 +52,14 @@ Route::prefix('public')->group(function () {
 
 // Public v1 contract for external consumers; preserves existing /public routes.
 Route::prefix('v1')->group(function () {
+    Route::get('home', [PublicController::class, 'homeV1']);
     Route::get('articles', [PublicController::class, 'publishedArticles']);
+    Route::get('articles/{slug}', [PublicController::class, 'showPublished']);
+    Route::post('articles/{slug}/view', [PublicController::class, 'trackView']);
+    Route::get('categories/{slug}', [PublicController::class, 'categoryArchiveV1']);
+    Route::get('tags/{slug}', [PublicController::class, 'tagArchiveV1']);
+    Route::get('search', [PublicController::class, 'searchV1']);
+    Route::get('pages/{slug}', [PublicController::class, 'pageBySlug']);
 });
 
 // مسیرهای عمومی مدیریت (برای پنل ادمین)

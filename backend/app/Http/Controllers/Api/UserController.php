@@ -57,12 +57,24 @@ class UserController extends Controller
         return new UserResource($userModel);
     }
 
-    public function destroy(int $user): JsonResponse
+    public function destroy(Request $request, int $user): JsonResponse
     {
-        $this->userService->delete($user);
+        if ($request->user()->id === $user) {
+            return response()->json([
+                'message' => 'شما نمی‌توانید حساب کاربری جاری خود را حذف کنید.',
+            ], 422);
+        }
 
-        return response()->json([
-            'message' => 'کاربر با موفقیت حذف شد.',
-        ]);
+        try {
+            $this->userService->delete($user);
+
+            return response()->json([
+                'message' => 'کاربر با موفقیت حذف شد.',
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
     }
 }

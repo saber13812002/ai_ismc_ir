@@ -10,13 +10,26 @@ export type ApiEnvelope<T> = {
   meta?: PaginationMeta;
 };
 
-const apiBaseUrl = process.env.SITE_API_URL ?? "http://localhost:3001/api/v1";
+const apiBaseUrl = process.env.SITE_API_URL;
+
+/** Next may expose a dynamic route parameter already percent-encoded. */
+export function encodePathSegment(value: string) {
+  try {
+    return encodeURIComponent(decodeURIComponent(value));
+  } catch {
+    return encodeURIComponent(value);
+  }
+}
 
 /** Server-side fetch helper with ISR. Route-level code may override revalidate. */
 export async function getApi<T>(
   path: string,
   options: { revalidate?: number; searchParams?: Record<string, string | number | undefined> } = {},
 ): Promise<ApiEnvelope<T>> {
+  if (!apiBaseUrl) {
+    throw new Error("SITE_API_URL is not configured. Set it to the public API base URL, including /api/v1.");
+  }
+
   const url = new URL(path.replace(/^\//, ""), `${apiBaseUrl}/`);
 
   for (const [key, value] of Object.entries(options.searchParams ?? {})) {
@@ -24,7 +37,11 @@ export async function getApi<T>(
   }
 
   const response = await fetch(url, {
-    next: { revalidate: options.revalidate ?? 60 },
+    // Avoid retaining a previous 404 response while Laravel routes are edited
+    // locally. Production keeps ISR and is refreshed by the revalidation hook.
+    ...(process.env.NODE_ENV === "development"
+      ? { cache: "no-store" as const }
+      : { next: { revalidate: options.revalidate ?? 60 } }),
     headers: { Accept: "application/json" },
   });
 

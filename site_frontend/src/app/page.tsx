@@ -8,8 +8,20 @@ import type { HomePayload } from "@/lib/site-types";
 export const revalidate = 60;
 export const dynamic = "force-dynamic";
 
+const emptyHomePayload: HomePayload = {
+  contents: [],
+  featured: [],
+  categories: [],
+  menus: [],
+  settings: null,
+};
+
 export default async function HomePage() {
-  const { data } = await getApi<HomePayload>("/home", { revalidate });
+  // Keep the public landing page available while the content API is being
+  // configured. Other content routes still report an explicit API error.
+  const data = await getApi<HomePayload>("/home", { revalidate })
+    .then((response) => response.data)
+    .catch(() => emptyHomePayload);
   const stories = data.featured.length ? data.featured : data.contents;
   const [leadStory, ...secondaryStories] = stories;
   const hero = data.home?.hero_content;

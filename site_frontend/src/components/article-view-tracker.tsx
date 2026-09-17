@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const publicApiUrl = (process.env.NEXT_PUBLIC_SITE_API_URL ?? "http://localhost:3001/api/v1").replace(/\/$/, "");
+const publicApiUrl = process.env.NEXT_PUBLIC_SITE_API_URL?.replace(/\/$/, "");
 
 export function ArticleViewTracker({ slug }: { slug: string }) {
   useEffect(() => {
@@ -10,7 +10,7 @@ export function ArticleViewTracker({ slug }: { slug: string }) {
     let timer: number | undefined;
 
     const track = () => {
-      if (tracked) return;
+      if (tracked || !publicApiUrl) return;
       tracked = true;
       void fetch(`${publicApiUrl}/articles/${encodeURIComponent(slug)}/view`, {
         method: "POST",

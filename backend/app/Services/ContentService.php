@@ -46,7 +46,7 @@ class ContentService
         );
 
         // اگر محتوا منتشر شده، sitemap را آپدیت کن
-        if ($content->status === 'published') {
+        if ($content->status === 'منتشر شده') {
             $this->sitemapService->notify('content_created');
         }
 
@@ -76,7 +76,7 @@ class ContentService
         $result = $this->contentRepository->updateWithTags($id, $data, $tagIds);
 
         // اگر محتوای منتشرشده ویرایش شد، sitemap را آپدیت کن
-        if ($result->status === 'published') {
+        if ($result->status === 'منتشر شده') {
             $this->sitemapService->notify('content_updated');
         }
 
@@ -91,7 +91,7 @@ class ContentService
             throw new NotFoundException('محتوا یافت نشد.');
         }
 
-        $wasPublished = $content->status === 'published';
+        $wasPublished = $content->status === 'منتشر شده';
 
         // حذف فایل تصویر کاور
         $this->uploadService->deleteByUrl($content->cover_image);

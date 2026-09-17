@@ -15,7 +15,10 @@ type SiteShellProps = {
 export function SiteShell({ children, categories, menus, settings }: SiteShellProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const siteName = "شهربانو";
+  const siteName = settings?.site_name || "شهربانو";
+  const logo = settings?.logo;
+  const footerText = settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`;
+  const quickLinks = menus.filter((item) => item.type !== "external").slice(0, 3);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setIsOpen(false);
@@ -64,7 +67,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
         <div className="shell-container site-footer__grid">
           <section><h2>{siteName}</h2><p>{settings?.description || "رسانه‌ای برای روایت‌های دقیق، الهام‌بخش و معاصر."}</p></section>
           <section><h2>موضوعات</h2><nav aria-label="دسته‌بندی‌ها">{categories.slice(0, 4).map((category) => <Link href={`/categories/${category.slug}`} key={category.id}>{category.name}</Link>)}</nav></section>
-          <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی"><Link href="/about">دربارهٔ ما</Link><Link href="/contact">تماس با ما</Link><Link href="/privacy">حریم خصوصی</Link></nav></section>
+          <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی">{quickLinks.length ? quickLinks.map((item) => <Link href={item.url} key={item.id}>{item.title}</Link>) : <span>پیوندی ثبت نشده است.</span>}</nav></section>
         </div>
         <div className="shell-container site-footer__bottom">{`© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`}</div>
       </footer>

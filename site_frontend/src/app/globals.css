@@ -99,7 +99,7 @@ a { color: inherit; }
 .hero-quote { align-self: end; border-inline-start: 1px solid var(--border-subtle); color: var(--text-primary); font-family: var(--font-iran-yekan), sans-serif; font-size: 1.08rem; line-height: 1.85; margin: 0; padding: .2rem 0 .2rem 1rem; }
 .hero-quote cite { color: var(--color-accent); display: block; font-family: var(--font-iran-yekan), sans-serif; font-size: .72rem; font-style: normal; letter-spacing: .08em; margin-block-start: .6rem; }
 
-.article-card { min-width: 0; }
+.article-card { min-width: 0; position: relative; }
 .article-card__link { color: inherit; display: block; height: 100%; text-decoration: none; }
 .article-card__media { aspect-ratio: 4 / 3; background: var(--bg-surface); border: 1px solid var(--border-subtle); overflow: hidden; position: relative; }
 .article-card__image { object-fit: cover; transition: transform 700ms cubic-bezier(.2, .7, .2, 1); }
@@ -123,6 +123,13 @@ a { color: inherit; }
 .article-card--standard { background: var(--bg-surface); border: 1px solid var(--border-subtle); padding: .6rem; transition: box-shadow .3s ease, transform .3s ease; }
 .article-card--standard:hover { box-shadow: var(--shadow-soft); transform: translateY(-2px); }
 .article-card--standard .article-card__body { padding: 1.05rem .35rem .35rem; }
+.bookmark-button { align-items: center; background: color-mix(in srgb, var(--bg-surface) 90%, transparent); border: 1px solid var(--border-subtle); color: var(--text-muted); cursor: pointer; display: inline-flex; justify-content: center; min-height: 2.35rem; min-width: 2.35rem; padding: .45rem; transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s ease; }
+.bookmark-button:hover { border-color: var(--color-accent); color: var(--color-accent); transform: translateY(-1px); }
+.bookmark-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.bookmark-button.is-active { background: color-mix(in srgb, var(--color-accent) 10%, var(--bg-surface)); border-color: var(--color-accent); color: var(--color-accent); }
+.bookmark-button svg { fill: none; height: 1.05rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; width: 1.05rem; }
+.bookmark-button.is-active svg { fill: currentColor; }
+.article-card__bookmark { inset-block-start: 1rem; inset-inline-end: 1rem; position: absolute; z-index: 2; }
 
 .featured-categories { padding-block-start: clamp(3rem, 7vw, 5.5rem); }
 .featured-category-grid { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -150,6 +157,9 @@ a { color: inherit; }
 .archive-results { border-block-start: 1px solid var(--border-subtle); padding-block-start: 1.25rem; }
 .archive-empty { min-height: 20rem; }
 .archive-loading__header { height: min(30vw, 20rem); margin-block-end: 3rem; max-width: 64rem; }
+.bookmarks-page { padding-block: clamp(3rem, 7vw, 6.5rem); }
+.bookmarks-empty { margin-inline: auto; max-width: 64rem; padding: 2rem; }
+.bookmarks-empty__link { margin-block-start: 1rem; }
 
 .search-page { padding-block: clamp(3rem, 7vw, 6.5rem); }
 .search-page__header { border-bottom: 1px solid var(--border-subtle); margin-inline: auto; max-width: 68rem; padding-block-end: clamp(2.5rem, 5vw, 4rem); text-align: center; }
@@ -207,6 +217,9 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
 .article-page__lead { color: var(--text-muted); font-size: clamp(1.1rem, 2vw, 1.35rem); line-height: 2; margin: 1.5rem 0 0; max-width: 48rem; }
 .article-page__meta { color: var(--text-muted); display: flex; flex-wrap: wrap; font-size: .8rem; gap: .5rem; margin-block-start: 1.5rem; }
 .text-size-control { align-items: center; display: flex; gap: .7rem; margin-block-start: 1.25rem; }
+.article-page__actions { align-items: end; display: flex; flex-wrap: wrap; gap: .85rem; }
+.article-page__actions .text-size-control { margin-block-start: 1.25rem; }
+.article-page__bookmark { margin-block-start: 1.25rem; }
 .text-size-control__label { color: var(--text-muted); font-size: .75rem; }
 .text-size-control__actions { display: flex; gap: .35rem; }
 .text-size-control button { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-primary); font-family: Georgia, serif; font-size: .9rem; min-height: 2rem; min-width: 2.45rem; padding: .2rem .5rem; transition: border-color .2s ease, color .2s ease, background-color .2s ease; }

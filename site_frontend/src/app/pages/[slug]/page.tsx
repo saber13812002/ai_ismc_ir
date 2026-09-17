@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
-import { getApi } from "@/lib/api";
+import { encodePathSegment, getApi } from "@/lib/api";
 import type { Article, HomePayload } from "@/lib/site-types";
 
 export const revalidate = 300;
@@ -9,7 +9,7 @@ export const revalidate = 300;
 async function getStaticPageData(slug: string) {
   try {
     return await Promise.all([
-      getApi<Article>(`/pages/${encodeURIComponent(slug)}`, { revalidate }),
+      getApi<Article>(`/pages/${encodePathSegment(slug)}`, { revalidate }),
       getApi<HomePayload>("/home", { revalidate }),
     ]);
   } catch {
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
 
   try {
-    const { data: page } = await getApi<Article>(`/pages/${encodeURIComponent(slug)}`, { revalidate });
+    const { data: page } = await getApi<Article>(`/pages/${encodePathSegment(slug)}`, { revalidate });
     return {
       title: page.meta_title || `${page.title} | شهربانو`,
       description: page.meta_description || page.excerpt || undefined,

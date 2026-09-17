@@ -47,12 +47,12 @@ class MenuItemController extends Controller
         return new MenuItemResource(MenuItem::create($data));
     }
 
-    public function show(MenuItem $menuItem): MenuItemResource
+    public function show(MenuItem $menu): MenuItemResource
     {
-        return new MenuItemResource($menuItem->load('children'));
+        return new MenuItemResource($menu->load('children'));
     }
 
-    public function update(Request $request, MenuItem $menuItem): MenuItemResource
+    public function update(Request $request, MenuItem $menu): MenuItemResource
     {
         $data = $request->validate([
             'title' => 'sometimes|required|string|max:255',
@@ -65,14 +65,14 @@ class MenuItemController extends Controller
             'icon' => 'nullable|string|max:50',
         ]);
 
-        $menuItem->update($data);
+        $menu->update($data);
 
-        return new MenuItemResource($menuItem->load('children'));
+        return new MenuItemResource($menu->load('children'));
     }
 
-    public function destroy(MenuItem $menuItem): JsonResponse
+    public function destroy(MenuItem $menu): JsonResponse
     {
-        $menuItem->delete();
+        $menu->delete();
 
         return response()->json([
             'message' => 'آیتم منو با موفقیت حذف شد.',

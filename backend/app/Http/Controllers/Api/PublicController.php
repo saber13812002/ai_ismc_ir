@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ContentResource;
+use App\Http\Resources\CategoryResource;
 use App\Http\Resources\MenuItemResource;
 use App\Http\Resources\SiteSettingResource;
+use App\Http\Resources\TagResource;
+use App\Models\Category;
 use App\Models\Content;
 use App\Models\MenuItem;
 use App\Models\PageView;
 use App\Models\SiteSetting;
+use App\Models\Tag;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -58,6 +62,145 @@ class PublicController extends Controller
     public function publishedArticles(Request $request)
     {
         return $this->publishedContents($request);
+    }
+
+    /**
+     * Contract consumed by the Next.js App Router frontend.
+     * It is deliberately separate from the legacy /api/public endpoints so
+     * existing clients keep their original response shapes.
+     */
+    public function homeV1(Request $request): JsonResponse
+    {
+        $contents = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->whereNotNull('published_at')
+            ->orderByDesc('published_at')
+            ->limit(12)
+            ->get();
+
+        $categories = Category::where('is_active', true)
+            ->whereNull('parent_id')
+            ->withCount(['contents' => fn ($query) => $query->published()->whereNotNull('published_at')])
+            ->orderBy('name')
+            ->get();
+
+        $settings = SiteSetting::getSettings();
+        $featuredCategoryIds = collect($settings->featured_category_ids ?? [])->map(fn ($id) => (int) $id);
+        
+        $allFeaturedCats = Category::where('is_active', true)
+            ->whereIn('id', $featuredCategoryIds)
+            ->withCount(['contents' => fn ($query) => $query->published()->whereNotNull('published_at')])
+            ->get();
+
+        $featuredCategories = $featuredCategoryIds
+            ->map(fn (int $id) => $allFeaturedCats->firstWhere('id', $id))
+            ->filter()
+            ->values();
+
+        $publishedPageSlugs = Content::published()
+            ->where('type', 'صفحه')
+            ->whereNotNull('published_at')
+            ->pluck('slug');
+
+        $menus = MenuItem::where('is_active', true)
+            ->whereNull('parent_id')
+            ->where('location', 'main')
+            ->with('children')
+            ->orderBy('sort_order')
+            ->get()
+            // Do not expose legacy CMS URLs that have no matching public route.
+            ->filter(function (MenuItem $menu) use ($publishedPageSlugs) {
+                if ($menu->type === 'external') {
+                    return true;
+                }
+
+                $path = trim((string) parse_url($menu->url, PHP_URL_PATH), '/');
+                return in_array($path, ['', 'articles', 'search', 'bookmarks'], true)
+                    || $publishedPageSlugs->contains($path);
+            })
+            ->values();
+
+        $featured = $contents->filter(fn (Content $content) => filled($content->cover_image) || filled($settings->default_cover_image))->take(5)->values();
+
+        return response()->json([
+            'data' => [
+                'contents' => ContentResource::collection($contents)->resolve($request),
+                'featured' => ContentResource::collection($featured)->resolve($request),
+                'categories' => CategoryResource::collection($categories)->resolve($request),
+                'menus' => MenuItemResource::collection($menus)->resolve($request),
+                'settings' => (new SiteSettingResource($settings))->resolve($request),
+                'home' => [
+                    'hero_content' => $settings->hero_content,
+                    'featured_categories' => CategoryResource::collection($featuredCategories)->resolve($request),
+                ],
+            ],
+        ]);
+    }
+
+    public function categoryArchiveV1(Request $request, string $slug): JsonResponse
+    {
+        $category = Category::where('is_active', true)->where('slug', $slug)->first();
+
+        if (! $category) {
+            return response()->json(['message' => 'دسته‌بندی یافت نشد.'], 404);
+        }
+
+        $contents = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->whereNotNull('published_at')
+            ->where('category_id', $category->id)
+            ->orderByDesc('published_at')
+            ->get();
+
+        return response()->json(['data' => [
+            'category' => (new CategoryResource($category))->resolve($request),
+            'contents' => ContentResource::collection($contents)->resolve($request),
+        ]]);
+    }
+
+    public function tagArchiveV1(Request $request, string $slug): JsonResponse
+    {
+        $tag = Tag::where('slug', $slug)->first();
+
+        if (! $tag) {
+            return response()->json(['message' => 'کلیدواژه یافت نشد.'], 404);
+        }
+
+        $contents = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->whereNotNull('published_at')
+            ->whereHas('tags', fn ($query) => $query->whereKey($tag->id))
+            ->orderByDesc('published_at')
+            ->get();
+
+        return response()->json(['data' => [
+            'tag' => (new TagResource($tag))->resolve($request),
+            'contents' => ContentResource::collection($contents)->resolve($request),
+        ]]);
+    }
+
+    public function searchV1(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+        $contents = Content::published()
+            ->with(['author', 'category', 'tags'])
+            ->where('type', '!=', 'صفحه')
+            ->whereNotNull('published_at')
+            ->when($query !== '', fn ($builder) => $builder->where(fn ($nested) => $nested
+                ->where('title', 'like', "%{$query}%")
+                ->orWhere('excerpt', 'like', "%{$query}%")
+                ->orWhere('body', 'like', "%{$query}%")))
+            ->orderByDesc('published_at')
+            ->limit(48)
+            ->get();
+
+        return response()->json(['data' => [
+            'query' => $query,
+            'contents' => ContentResource::collection($contents)->resolve($request),
+        ]]);
     }
 
     /**
