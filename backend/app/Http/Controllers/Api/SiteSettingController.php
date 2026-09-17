@@ -42,6 +42,8 @@ class SiteSettingController extends Controller
             'hero_content.subtitle' => 'nullable|string|max:1000',
             'hero_content.button_label' => 'nullable|string|max:100',
             'hero_content.button_url' => 'nullable|string|max:500',
+            'hero_content.pulse_title' => 'nullable|string|max:100',
+            'hero_content.pulse_tag' => 'nullable|string|max:100',
             'featured_category_ids' => 'nullable|array|max:6',
             'featured_category_ids.*' => 'integer|exists:categories,id',
         ]);

@@ -79,6 +79,8 @@ export type HeroContent = {
   subtitle?: string;
   button_label?: string;
   button_url?: string;
+  pulse_title?: string;
+  pulse_tag?: string;
 };
 
 export type HomePayload = {
