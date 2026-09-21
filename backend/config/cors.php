@@ -2,6 +2,7 @@
 
 $frontendUrl = env('FRONTEND_URL', 'http://localhost:3000');
 $frontendPort = env('FRONTEND_PORT', '3000');
+$siteUrl = env('SITE_URL', 'http://localhost:3001');
 $sitePort = env('SITE_PORT', '3001');
 $serverPort = env('SERVER_PORT', '8000');
 
@@ -13,6 +14,7 @@ return [
 
     'allowed_origins' => array_values(array_filter(array_unique([
         $frontendUrl,
+        $siteUrl,
         "http://localhost:{$frontendPort}",
         "http://127.0.0.1:{$frontendPort}",
         "http://localhost:{$sitePort}",

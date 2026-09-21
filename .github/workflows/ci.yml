@@ -1,0 +1,116 @@
+name: CI
+
+# بررسی کیفیت روی هر pull request و هر push به شاخه‌های اصلی
+# (بدون نیاز به secret؛ فقط در GitHub-hosted runnerها اجرا می‌شود)
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+  push:
+    branches:
+      - main
+      - develop
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSER_CACHE: ~/.cache/composer
+
+jobs:
+  backend:
+    name: 🐘 Backend (Pint + Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, exif, pcntl, bcmath, gd, zip, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Code style (Pint)
+        run: ./vendor/bin/pint --test
+
+      - name: Run tests
+        env:
+          # کلید دوربرگردان فقط برای تست (sqlite in-memory) — نه یک secret
+          APP_KEY: base64:3pxwQ+yOAwLR4QcdmOMn/whRC2QrG71nxs8uEV2qxNE=
+        run: ./vendor/bin/test
+
+  frontend:
+    name: 🖥️ Admin Panel (Lint + Typecheck + Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api
+        run: npm run build
+
+  site-frontend:
+    name: 🌐 Public Site (Lint + Typecheck + Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site_frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site_frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_SITE_API_URL: http://localhost:8000/api/v1
+          SITE_API_URL: http://localhost:8000/api/v1
+        run: npm run build

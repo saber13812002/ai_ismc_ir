@@ -1,0 +1,169 @@
+name: Deploy (self-hosted)
+
+# استقرار خودکار روی سرور لینوکسی هر بار که کد به main می‌رود.
+# Runner: self-hosted روی خود سرور (label: shahrbano)
+# راهنمای کامل: docs/CICD.md
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false # هرگز deploy در حال اجرا را لغو نکنید
+
+env:
+  BACKEND_PORT: "8000"
+  FRONTEND_PORT: "3000"
+  SITE_PORT: "3001"
+
+jobs:
+  deploy:
+    name: 🚀 Build & Deploy
+    runs-on: [self-hosted, linux, docker, shahrbano]
+    timeout-minutes: 45
+
+    env:
+      # Secrets از GitHub (Settings → Secrets and variables → Actions)
+      SECRET_APP_KEY: ${{ secrets.APP_KEY }}
+      SECRET_DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      SECRET_REVALIDATE: ${{ secrets.REVALIDATE_SECRET }}
+      SECRET_ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      # Variables (غیرمخفی)
+      VAR_ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+      VAR_SITE_URL: ${{ vars.SITE_URL }}
+      VAR_ADMIN_URL: ${{ vars.ADMIN_URL }}
+      VAR_PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare .env (merge repo secrets، بدون لگ زدن مقادیر موجود)
+        run: |
+          set -euo pipefail
+          if [ ! -f .env ]; then
+            echo ".env پیدا نشد؛ از .env.example می‌سازم."
+            cp .env.example .env
+            chmod 600 .env
+          fi
+
+          # مقدار موجود را نگه می‌داریم مگر اینکه خالی یا placeholder باشد
+          # (مهم: DB_PASSWORD/APP_KEY بعد از اولین اجرا نباید عوض شوند)
+          set_key() {
+            local key="$1" val="$2"
+            [ -z "$val" ] && { echo "  ⏭  $key: مقدار داده نشد — رد شد"; return 0; }
+            local cur
+            cur="$(grep -E "^${key}=" .env | head -n1 | cut -d= -f2- || true)"
+            case "$cur" in
+              ""|change_me*)
+                awk -v k="$key" -v v="$val" -v re="^" k "=" '$0 ~ re {print k "=" v; next} {print}' .env > .env.tmp && mv .env.tmp .env
+                echo "  ✅ $key: تنظیم شد"
+                ;;
+              *)
+                echo "  ⏭  $key: مقدار موجود نگه داشته شد"
+                ;;
+            esac
+          }
+
+          set_key APP_KEY           "$SECRET_APP_KEY"
+          set_key DB_PASSWORD       "$SECRET_DB_PASSWORD"
+          set_key REVALIDATE_SECRET "$SECRET_REVALIDATE"
+          set_key SITE_URL          "$VAR_SITE_URL"
+          set_key ADMIN_URL         "$VAR_ADMIN_URL"
+          set_key FRONTEND_URL      "$VAR_ADMIN_URL"
+          set_key PUBLIC_API_URL    "$VAR_PUBLIC_API_URL"
+          set_key ADMIN_EMAIL       "$VAR_ADMIN_EMAIL"
+          set_key ADMIN_PASSWORD    "$SECRET_ADMIN_PASSWORD"
+          set_key SEED_ON_FIRST_RUN "true"
+
+          # sanity: بدون APP_KEY هیچ‌چیز بالا نمی‌آید
+          grep -Eq '^APP_KEY=base64:.+' .env || { echo '❌ APP_KEY معتبر در .env نیست'; exit 1; }
+
+      - name: Build & start stack
+        run: docker compose up -d --build
+
+      - name: Wait for API health (/up)
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            if curl -sf "http://127.0.0.1:${BACKEND_PORT}/up" >/dev/null 2>&1; then
+              echo "✅ API healthy (attempt $i)"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "❌ API بعد از ۵ دقیقه آماده نشد"
+          docker compose logs --tail=80 backend
+          exit 1
+
+      - name: First-run init (seed + admin) — فقط وقتی دیتابیس خالی است
+        run: |
+          set -euo pipefail
+          users="$(docker compose exec -T backend php artisan tinker --execute='echo \App\Models\User::count();' 2>/dev/null | tail -n1 | tr -dc '0-9' || true)"
+          users="${users:-0}"
+          if [ "${users:-0}" -gt 0 ]; then
+            echo "کاربران موجود است؛ init اولیه رد شد."
+            exit 0
+          fi
+          echo "اولین استقرار؛ seed و ساخت مدیر..."
+          docker compose exec -T backend php artisan db:seed --force
+          admin_email="$(grep -E '^ADMIN_EMAIL=' .env | cut -d= -f2 || true)"
+          admin_pass="$(grep -E '^ADMIN_PASSWORD=' .env | cut -d= -f2 || true)"
+          if [ -n "$admin_email" ] && [ -n "$admin_pass" ]; then
+            docker compose exec -T backend php artisan admin:create --email="$admin_email" --password="$admin_pass" --update
+            echo "✅ مدیر ساخته شد: $admin_email"
+          else
+            echo "⚠️ ADMIN_EMAIL/ADMIN_PASSWORD تعریف نشده — مدیر دستی بسازید:"
+            echo "   docker compose exec backend php artisan admin:create --email=... --password=..."
+          fi
+
+      - name: Smoke test (API + Admin + Site)
+        run: |
+          set -uo pipefail
+          fail=0
+          # API
+          if ! curl -sf "http://127.0.0.1:${BACKEND_PORT}/up" >/dev/null 2>&1; then
+            echo "❌ API پاسخ نمی‌دهد"; fail=1
+          else
+            echo "✅ API  :8000/up"
+          fi
+          # آدرس عمومی (site/api) از طریق رفرش 120 ثانیه‌ای
+          for port_name in "FRONTEND_PORT:${FRONTEND_PORT}" "SITE_PORT:${SITE_PORT}"; do
+            name="${port_name%%:*}"; port="${port_name##*:}"
+            up=""
+            for i in $(seq 1 24); do
+              if curl -sf -o /dev/null "http://127.0.0.1:${port}"; then up=1; break; fi
+              sleep 5
+            done
+            if [ -n "$up" ]; then
+              echo "✅ ${name} :${port}"
+            else
+              echo "❌ ${name} :${port} پاسخ نمی‌دهد"; fail=1
+            fi
+          done
+          [ "$fail" -eq 0 ] || exit 1
+
+      - name: Final status
+        if: always()
+        run: |
+          docker compose ps || true
+          echo "---- آخر لاگ‌ها ----"
+          docker compose logs --tail=30 || true
+
+      - name: Capture failure logs
+        if: failure()
+        run: |
+          { docker compose logs --no-color 2>&1 || true
+            echo "---- docker compose ps ----"
+            docker compose ps 2>&1 || true
+          } > /tmp/deploy-failure.log
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-logs-${{ github.sha }}
+          path: /tmp/deploy-failure.log
+          if-no-files-found: warn

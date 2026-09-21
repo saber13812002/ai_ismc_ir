@@ -1,1 +1,32 @@
+# Secrets & environment — never commit
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# Logs
+*.log
+storage/logs/*
+!storage/logs/.gitignore
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Fonts (local assets)
 fonts/
+
+# AI tooling workspaces
+.agent/
+.agents/
+.claude/
+.codex/
+.freebuff/
+.grok/
+.zcode/
+
+# Plans/scratch
+plans/

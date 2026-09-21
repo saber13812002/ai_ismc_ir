@@ -11,6 +11,10 @@ Shahrbano /
 ├── backend/          # Laravel 12 (API Core, Auth, Storage, CMS Logic)
 ├── frontend/         # Next.js 16 (Admin Control Panel - RTL + Tailwind CSS)
 ├── site_frontend/    # Next.js 16 (Public Website - News & Articles Frontend)
+├── deploy/           # اسکریپت استقرار یک‌کلیک روی سرور
+├── scripts/          # اسکریپت نصب GitHub Actions Runner
+├── docs/             # راهنمای کامل Deploy و CI/CD
+├── .github/workflows # CI (lint+test+build) و Deploy خودکار
 ├── docker-compose.yml# پیکربندی سرویس‌های داکر
 ├── Makefile          # دستورات سریع مدیریتی و اجرایی
 └── .env              # متغیرهای محیطی ریشه پروژه
@@ -112,6 +116,55 @@ make permissions-sync
 | `make db-seed` | اجرای دستی سیدر دیتابیس |
 | `make permissions-sync` | همگام‌سازی کاتالوگ نقش‌ها و دسترسی‌های Spatie |
 | `make artisan CMD="<command>"` | اجرای دستورات دلخواه Artisan داخل کانتینر بک‌اند |
+
+---
+
+## 🖥️ استقرار روی سرور لینوکسی
+
+تمام جزئیات در [docs/DEPLOY.md](docs/DEPLOY.md) است. خلاصه:
+
+```bash
+# ۱) کد را روی سرور کپی کنید
+git clone git@github.com:<owner>/<repo>.git /var/www/shahrbano && cd /var/www/shahrbano
+
+# ۲) یک‌کلیک (ساخت .env + تولید APP_KEY/DB_PASSWORD + build + up + seed + مدیر + smoke test)
+bash deploy/deploy.sh
+```
+
+اسکریپت به‌ترتیب: ساخت `.env` → `docker compose up -d --build` → صبر برای `/up` →
+**فقط در اولین اجرا** `db:seed` + `admin:create` → smoke test سه سرویس.
+دیتابیس فقط روی `127.0.0.1` اکسپوز می‌شود.
+
+| سرویس | آدرس روی سرور |
+| :--- | :--- |
+| API | `http://SERVER_IP:8000` |
+| پنل ادمین | `http://SERVER_IP:3000` |
+| سایت عمومی | `http://SERVER_IP:3001` |
+
+## 🔄 CI/CD (GitHub Actions + Self-Hosted Runner)
+
+کامل در [docs/CICD.md](docs/CICD.md) است. خلاصه:
+
+- **`.github/workflows/ci.yml`** — روی هر PR/push (runnerهای GitHub):
+  - backend: `Pint` + `PHPUnit`
+  - frontend / site_frontend: `lint` + `tsc --noEmit` + `next build`
+- **`.github/workflows/deploy.yml`** — روی هر push به `main` (self-hosted runner روی سرور):
+  merge Secrets/Variables با `.env` → `docker compose up -d --build` →
+  wait `/up` → first-run init (seed+admin) → smoke test.
+
+**راه‌اندازی Runner (فقط یک‌بار، روی سرور):**
+
+```bash
+# Token از: GitHub → Settings → Actions → Runners → New self-hosted runner
+bash scripts/setup-runner.sh <RUNNER_TOKEN> <owner>/<repo>
+```
+
+بعد از آن، این Secrets/Variables را در GitHub (Settings → Secrets and variables → Actions) تعریف کنید:
+
+| نوع | نام |
+| :--- | :--- |
+| Secret | `APP_KEY`، `DB_PASSWORD`، `REVALIDATE_SECRET`، `ADMIN_PASSWORD` |
+| Variable | `ADMIN_EMAIL`، `SITE_URL`، `ADMIN_URL`، `PUBLIC_API_URL` |
 
 ---
 
