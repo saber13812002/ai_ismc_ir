@@ -10,7 +10,7 @@ export function FeaturedCategoryCard({ category }: { category: Category }) {
       <span className="featured-category-card__content">
         <span className="chip featured-category-card__eyebrow">موضوع ویژه</span>
         <strong>{category.name}</strong>
-        <small>{category.description || "مجموعه‌ای از روایت‌های منتخب شهربانو"}</small>
+        <small>{category.description || "مجموعه‌ای از روایت‌های منتخب مرکز مدیریت"}</small>
       </span>
     </Link>
   );

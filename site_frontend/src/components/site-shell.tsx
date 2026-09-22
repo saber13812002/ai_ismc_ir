@@ -15,7 +15,7 @@ type SiteShellProps = {
 export function SiteShell({ children, categories, menus, settings }: SiteShellProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const siteName = settings?.site_name || "شهربانو";
+  const siteName = settings?.site_name || "مرکز مدیریت";
   const logo = settings?.logo;
   const footerText = settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`;
   const quickLinks = menus.filter((item) => item.type !== "external").slice(0, 3);

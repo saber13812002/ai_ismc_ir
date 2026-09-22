@@ -17,7 +17,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   return (
     <SiteShell categories={shell.categories} menus={shell.menus} settings={shell.settings}>
       <main className="shell-container archive-page articles-page">
-        <header className="archive-header"><p className="eyebrow">بایگانی شهربانو</p><h1>همهٔ مقاله‌ها</h1><p>روایت‌ها، راهنماها و خواندنی‌های تازهٔ تحریریه.</p></header>
+        <header className="archive-header"><p className="eyebrow">بایگانی مرکز مدیریت</p><h1>همهٔ مقاله‌ها</h1><p>روایت‌ها، راهنماها و خواندنی‌های تازهٔ تحریریه.</p></header>
         {articles.length ? <><div className="article-grid">{articles.map((article) => <ArticleCard article={article} key={article.id} variant="standard" />)}</div><ArticlePagination meta={meta} /></> : <section className="empty-state archive-empty"><span aria-hidden="true">✦</span><h2>هنوز مطلبی منتشر نشده است</h2><p>به‌زودی نخستین روایت‌ها در اینجا قرار می‌گیرند.</p></section>}
       </main>
     </SiteShell>

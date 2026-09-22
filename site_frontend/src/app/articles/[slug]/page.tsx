@@ -47,11 +47,11 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
     datePublished: article.published_at || new Date().toISOString(),
     author: {
       "@type": "Person",
-      name: article.author?.name || "تحریریه شهربانو",
+      name: article.author?.name || "تحریریه مرکز مدیریت",
     },
     publisher: {
       "@type": "Organization",
-      name: shell.settings?.site_name || "شهربانو",
+      name: shell.settings?.site_name || "مرکز مدیریت",
       logo: {
         "@type": "ImageObject",
         url: `${baseUrl}/logo.png`,
@@ -73,7 +73,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
         <ReadingProgress />
         <header className="article-page__header">
           <div className="article-page__eyebrow">
-            {article.category ? <Link className="chip article-card__category" href={`/categories/${article.category.slug}`}>{article.category.name}</Link> : <span>تحریریهٔ شهربانو</span>}
+            {article.category ? <Link className="chip article-card__category" href={`/categories/${article.category.slug}`}>{article.category.name}</Link> : <span>تحریریهٔ مرکز مدیریت</span>}
             <span aria-hidden="true">/</span>
             <span>خواندنی‌ها</span>
           </div>

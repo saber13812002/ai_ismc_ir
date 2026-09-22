@@ -24,11 +24,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   try {
     const { data } = await getApi<TagArchivePayload>(`/tags/${encodePathSegment(slug)}`, { revalidate });
     return {
-      title: `${data.tag.name} | شهربانو`,
-      description: data.tag.description || `خواندنی‌های مرتبط با ${data.tag.name} در شهربانو`,
+      title: `${data.tag.name} | مرکز مدیریت`,
+      description: data.tag.description || `خواندنی‌های مرتبط با ${data.tag.name} در مرکز مدیریت`,
     };
   } catch {
-    return { title: "برچسب | شهربانو" };
+    return { title: "برچسب | مرکز مدیریت" };
   }
 }
 

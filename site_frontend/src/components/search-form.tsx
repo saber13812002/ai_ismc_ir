@@ -23,7 +23,7 @@ export function SearchForm({ initialQuery }: { initialQuery: string }) {
 
   return (
     <form className="editorial-search-form" onSubmit={submitSearch} role="search">
-      <label className="sr-only" htmlFor="editorial-search-input">جست‌وجو در شهربانو</label>
+      <label className="sr-only" htmlFor="editorial-search-input">جست‌وجو در مرکز مدیریت</label>
       <span aria-hidden="true" className="editorial-search-form__icon">⌕</span>
       <input
         autoComplete="off"

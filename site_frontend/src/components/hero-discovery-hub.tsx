@@ -56,7 +56,7 @@ interface HeroDiscoveryHubProps {
 export function HeroDiscoveryHub({ articles = [], hero }: HeroDiscoveryHubProps) {
   const [activeMode, setActiveMode] = useState<FilterMode>("featured");
 
-  const pulseTitle = hero?.pulse_title || "نبض امروز شهربانو";
+  const pulseTitle = hero?.pulse_title || "نبض امروز مرکز مدیریت";
   const pulseTag = hero?.pulse_tag || "#انتخاب_آگاهانه";
 
   // محاسبه واقعی آمار و داده‌ها بر اساس مقالات موجود
@@ -92,7 +92,7 @@ export function HeroDiscoveryHub({ articles = [], hero }: HeroDiscoveryHubProps)
       formatted = {
         title: selectedArticle.title,
         excerpt: selectedArticle.excerpt || "محتوای برگزیده تحریریه برای مطالعه امروز شما.",
-        author: selectedArticle.author?.name || "تحریریه شهربانو",
+        author: selectedArticle.author?.name || "تحریریه مرکز مدیریت",
         time: readTimeLabel,
         category: selectedArticle.category?.name || "روایت روز",
         slug: `/articles/${selectedArticle.slug}`,
@@ -102,7 +102,7 @@ export function HeroDiscoveryHub({ articles = [], hero }: HeroDiscoveryHubProps)
       formatted = {
         title: "چگونه فضایی برای رشد فردی و خلاقیت در زندگی روزمره ایجاد کنیم؟",
         excerpt: "راهنمایی پر از ایده و ابزار برای هر زنی که به دنبال تجربه‌های تازه‌تر است.",
-        author: "تحریریه شهربانو",
+        author: "تحریریه مرکز مدیریت",
         time: "۴ دقیقه مطالعه",
         category: "سبک زندگی",
         slug: "#",

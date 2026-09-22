@@ -32,8 +32,8 @@ export async function generateMetadata({
     });
     const dossier = res.data.dossier;
     return {
-      title: `${dossier.title} | پروندهٔ ویژه شهربانو`,
-      description: dossier.description || "پروندهٔ ویژه تحریریه شهربانو",
+      title: `${dossier.title} | پروندهٔ ویژه مرکز مدیریت`,
+      description: dossier.description || "پروندهٔ ویژه تحریریه مرکز مدیریت",
       openGraph: {
         title: dossier.title,
         description: dossier.description || undefined,
@@ -42,7 +42,7 @@ export async function generateMetadata({
     };
   } catch {
     return {
-      title: "پروندهٔ ویژه | شهربانو",
+      title: "پروندهٔ ویژه | مرکز مدیریت",
     };
   }
 }

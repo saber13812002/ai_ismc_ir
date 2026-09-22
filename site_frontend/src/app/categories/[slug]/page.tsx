@@ -24,11 +24,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   try {
     const { data } = await getApi<CategoryArchivePayload>(`/categories/${encodePathSegment(slug)}`, { revalidate });
     return {
-      title: `${data.category.name} | شهربانو`,
-      description: data.category.description || `خواندنی‌های دسته‌بندی ${data.category.name} در شهربانو`,
+      title: `${data.category.name} | مرکز مدیریت`,
+      description: data.category.description || `خواندنی‌های دسته‌بندی ${data.category.name} در مرکز مدیریت`,
     };
   } catch {
-    return { title: "دسته‌بندی | شهربانو" };
+    return { title: "دسته‌بندی | مرکز مدیریت" };
   }
 }
 

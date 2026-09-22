@@ -27,8 +27,8 @@ const iranYekan = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "شهربانو",
-    template: "%s | شهربانو",
+    default: "مرکز مدیریت",
+    template: "%s | مرکز مدیریت",
   },
   description: "رسانهٔ تحریریه‌ای معاصر برای زنان امروز",
 };

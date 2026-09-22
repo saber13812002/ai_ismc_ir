@@ -23,12 +23,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   try {
     const { data: page } = await getApi<Article>(`/pages/${encodePathSegment(slug)}`, { revalidate });
     return {
-      title: page.meta_title || `${page.title} | شهربانو`,
+      title: page.meta_title || `${page.title} | مرکز مدیریت`,
       description: page.meta_description || page.excerpt || undefined,
       alternates: page.canonical_url ? { canonical: page.canonical_url } : undefined,
     };
   } catch {
-    return { title: "صفحه | شهربانو" };
+    return { title: "صفحه | مرکز مدیریت" };
   }
 }
 
@@ -40,7 +40,7 @@ export default async function StaticPage({ params }: { params: Promise<{ slug: s
     <SiteShell categories={shell.categories} menus={shell.menus} settings={shell.settings}>
       <main className="shell-container static-page">
         <header className="static-page__header">
-          <p className="eyebrow">شهربانو</p>
+          <p className="eyebrow">مرکز مدیریت</p>
           <h1>{page.title}</h1>
           {page.excerpt && <p>{page.excerpt}</p>}
         </header>

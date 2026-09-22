@@ -33,7 +33,7 @@ export function ArticleCard({ article, variant = "standard", priority = false }:
               unoptimized
             />
           ) : (
-            <div className="article-card__placeholder" aria-hidden="true"><span>شهربانو</span></div>
+            <div className="article-card__placeholder" aria-hidden="true"><span>مرکز مدیریت</span></div>
           )}
         </div>
         <div className="article-card__body">

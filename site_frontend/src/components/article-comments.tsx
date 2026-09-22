@@ -411,7 +411,7 @@ function CommentCard({ comment, onReply, isReply = false }: CommentCardProps) {
               <span className="article-comment-card__author">{comment.name}</span>
               {isEditorial && (
                 <span className="article-comment-card__editorial-badge">
-                  تحریریهٔ شهربانو
+                  تحریریهٔ مرکز مدیریت
                 </span>
               )}
             </div>

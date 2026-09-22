@@ -5,7 +5,7 @@ import { getApi } from "@/lib/api";
 import type { HomePayload } from "@/lib/site-types";
 
 export const revalidate = 60;
-export const metadata: Metadata = { title: "نشان‌شده‌ها | شهربانو", description: "فهرست روایت‌های ذخیره‌شده در دستگاه شما." };
+export const metadata: Metadata = { title: "نشان‌شده‌ها | مرکز مدیریت", description: "فهرست روایت‌های ذخیره‌شده در دستگاه شما." };
 
 export default async function BookmarksPage() {
   const shell = await getApi<HomePayload>("/home", { revalidate })

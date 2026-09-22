@@ -223,7 +223,7 @@ class PublicController extends Controller
         $contents = $contentsQuery->limit(24)->get();
 
         $dossierTitle = $category ? "پروندهٔ ویژه: {$category->name}" : "پروندهٔ تحریریه‌ای: " . str_replace('-', ' ', $slug);
-        $dossierDescription = $category->description ?? "مجموعه‌ای از روایات، گزارش‌ها و تحلیل‌های عمیق تحریریهٔ شهربانو پیرامون این موضوع.";
+        $dossierDescription = $category->description ?? "مجموعه‌ای از روایات، گزارش‌ها و تحلیل‌های عمیق تحریریهٔ مرکز مدیریت پیرامون این موضوع.";
 
         $dossier = [
             'id' => $category->id ?? 1,
@@ -231,7 +231,7 @@ class PublicController extends Controller
             'subtitle' => 'روایتی چندوجهی از مسائل کلیدی و تحولات روز',
             'slug' => $slug,
             'description' => $dossierDescription,
-            'editor_note' => 'در این پرونده، تحریریهٔ شهربانو با نگاهی تحلیلی و ریشه‌ای به ابعاد مختلف این موضوع پرداخته است. هدف ما ارائهٔ تصویری جامع، مستند و تأمل‌برانگیز برای خوانندگان دغدغه‌مند است.',
+            'editor_note' => 'در این پرونده، تحریریهٔ مرکز مدیریت با نگاهی تحلیلی و ریشه‌ای به ابعاد مختلف این موضوع پرداخته است. هدف ما ارائهٔ تصویری جامع، مستند و تأمل‌برانگیز برای خوانندگان دغدغه‌مند است.',
             'cover_image' => $contents->first()?->cover_image ?? $category?->image ?? '/images/dossier-hero.jpg',
         ];
 

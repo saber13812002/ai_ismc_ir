@@ -20,7 +20,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <SiteShell categories={shell.categories} menus={shell.menus} settings={shell.settings}>
       <main className="shell-container search-page">
         <header className="search-page__header">
-          <p className="eyebrow">جست‌وجوی شهربانو</p>
+          <p className="eyebrow">جست‌وجوی مرکز مدیریت</p>
           <h1>در میان روایت‌ها جست‌وجو کنید</h1>
           <p>نام موضوع، تجربه یا پرسش خود را وارد کنید تا به خواندنی‌های مرتبط برسید.</p>
           <SearchForm initialQuery={query} key={query} />

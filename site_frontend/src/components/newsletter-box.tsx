@@ -35,7 +35,7 @@ export function NewsletterBox() {
       <div className="newsletter-box__card bg-girih-subtle">
         <div className="newsletter-box__content">
           <span className="newsletter-box__eyebrow">نشریهٔ هفتگی</span>
-          <h3 className="newsletter-box__title">همراهی با تحریریهٔ شهربانو</h3>
+          <h3 className="newsletter-box__title">همراهی با تحریریهٔ مرکز مدیریت</h3>
           <p className="newsletter-box__description">
             گزیده‌ای از روایات عمیق، تحلیل‌های اجتماعی و تأملات فرهنگی را هر هفته مستقیماً در صندوق پیام خود دریافت کنید.
           </p>
@@ -52,7 +52,7 @@ export function NewsletterBox() {
                 <span className="newsletter-box__success-icon" aria-hidden="true">
                   ✓
                 </span>
-                <span>پیوستن شما به جمع خوانندگان شهربانو با موفقیت ثبت شد. سپاس از همراهی شما!</span>
+                <span>پیوستن شما به جمع خوانندگان مرکز مدیریت با موفقیت ثبت شد. سپاس از همراهی شما!</span>
               </motion.div>
             ) : (
               <motion.form
