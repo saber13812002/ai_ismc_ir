@@ -2,13 +2,14 @@
 # .gitlab-ci.yml — Shahrbano (GitLab CI/CD + Self-Hosted Runner)
 #
 # معماری:
-#   push to main → job "deploy" روی runner خودشده سرور (tag: shahrbano)
+#   push to main → job "deploy" روی runner خودشده سرور (tag: server52)
 #     ├─ checkout
+#     ├─ مهاجرت .env از استک در حال اجرا (APP_KEY/پورت‌ها/رمز DB حفظ می‌شوند)
 #     ├─ merge Secrets/Variables → .env (بدون خراب کردن مقادیر موجود)
 #     ├─ docker compose up -d --build
 #     ├─ wait /up (health)
 #     ├─ first-run: seed + admin:create (فقط وقتی users خالی است)
-#     └─ smoke test: API :8000/up + Admin :3000 + Site :3001
+#     └─ smoke test: API + Admin + Site (پورت‌ها از .env خوانده می‌شوند)
 #
 # راهنمای کامل: docs/GITLAB-CI.md
 #
@@ -28,27 +29,37 @@ stages:
 deploy:
   stage: deploy
   tags:
-    - shahrbano                 # باید با label runner سرور یکی باشد
+    - server52                  # باید با label runner سرور یکی باشد
   timeout: 45m
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
 
-  variables:
-    BACKEND_PORT: "8000"
-    FRONTEND_PORT: "3000"
-    SITE_PORT: "3001"
-
   script:
-    # ------------------------------------------------------------------ 1) .env
+    # ------------------------------------------------------------------ 1) مهاجرت .env از استک در حال اجرا
+    # .env توی git نیست؛ اگر روی سرور استکی از قبل بالا باشد (مثلا از deploy.sh)،
+    # .env آن را می‌گیریم تا APP_KEY/DB_PASSWORD/پورت‌های اختصاص‌داده‌شده حفظ شوند.
     - |
       set -euo pipefail
       if [ ! -f .env ]; then
-        echo ".env پیدا نشد؛ از .env.example می‌سازم."
-        cp .env.example .env
-        chmod 600 .env
+        stack_dir="$(docker inspect cms_mysql \
+          --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' 2>/dev/null || true)"
+        if [ -n "${stack_dir:-}" ] && [ -f "${stack_dir}/.env" ]; then
+          echo "✅ .env از استک موجود (${stack_dir}) کپی شد."
+          cp "${stack_dir}/.env" .env
+          chmod 600 .env
+        else
+          echo ".env پیدا نشد؛ از .env.example می‌سازم."
+          cp .env.example .env
+          chmod 600 .env
+        fi
+      else
+        echo ".env موجود است؛ همان را استفاده می‌کنم."
       fi
 
+    # ------------------------------------------------------------------ 2) merge Variables → .env
+    - |
+      set -euo pipefail
       # مقدار موجود را نگه می‌داریم مگر اینکه خالی یا placeholder باشد
       # (مهم: DB_PASSWORD/APP_KEY بعد از اولین اجرا نباید عوض شوند)
       set_key() {
@@ -81,16 +92,18 @@ deploy:
 
       # sanity: بدون APP_KEY هیچ‌چیز بالا نمی‌آید
       grep -Eq '^APP_KEY=base64:.+' .env || { echo '❌ APP_KEY معتبر در .env نیست'; exit 1; }
+      grep -E '^(DB_PORT|BACKEND_PORT|FRONTEND_PORT|SITE_PORT)=' .env || true
 
-    # ------------------------------------------------------------------ 2) build & up
+    # ------------------------------------------------------------------ 3) build & up
     - docker compose up -d --build
 
-    # ------------------------------------------------------------------ 3) health
+    # ------------------------------------------------------------------ 4) health
     - |
       set -euo pipefail
+      port="$(grep -E '^BACKEND_PORT=' .env | cut -d= -f2 || true)"; port="${port:-8000}"
       ok=""
       for i in $(seq 1 60); do
-        if curl -sf "http://127.0.0.1:${BACKEND_PORT}/up" >/dev/null 2>&1; then
+        if curl -sf "http://127.0.0.1:${port}/up" >/dev/null 2>&1; then
           echo "✅ API healthy (attempt $i)"
           ok=1
           break
@@ -103,7 +116,7 @@ deploy:
         exit 1
       fi
 
-    # ------------------------------------------------------------------ 4) first-run init (فقط وقتی دیتابیس خالی است)
+    # ------------------------------------------------------------------ 5) first-run init (فقط وقتی دیتابیس خالی است)
     - |
       set -euo pipefail
       users="$(docker compose exec -T backend php artisan tinker --execute='echo \App\Models\User::count();' 2>/dev/null | tail -n1 | tr -dc '0-9' || true)"
@@ -124,16 +137,19 @@ deploy:
         fi
       fi
 
-    # ------------------------------------------------------------------ 5) smoke test
+    # ------------------------------------------------------------------ 6) smoke test
     - |
       set -uo pipefail
+      bp="$(grep -E '^BACKEND_PORT=' .env | cut -d= -f2 || true)"; bp="${bp:-8000}"
+      fp="$(grep -E '^FRONTEND_PORT=' .env | cut -d= -f2 || true)"; fp="${fp:-3000}"
+      sp="$(grep -E '^SITE_PORT=' .env | cut -d= -f2 || true)"; sp="${sp:-3001}"
       fail=0
-      if ! curl -sf "http://127.0.0.1:${BACKEND_PORT}/up" >/dev/null 2>&1; then
+      if ! curl -sf "http://127.0.0.1:${bp}/up" >/dev/null 2>&1; then
         echo "❌ API پاسخ نمی‌دهد"; fail=1
       else
-        echo "✅ API  :${BACKEND_PORT}/up"
+        echo "✅ API  :${bp}/up"
       fi
-      for port_name in "FRONTEND_PORT:${FRONTEND_PORT}" "SITE_PORT:${SITE_PORT}"; do
+      for port_name in "FRONTEND_PORT:${fp}" "SITE_PORT:${sp}"; do
         name="${port_name%%:*}"; port="${port_name##*:}"
         up=""
         for i in $(seq 1 24); do
