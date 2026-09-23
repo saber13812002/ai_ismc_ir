@@ -1,5 +1,8 @@
 # 🔄 CI/CD — Shahrbano (GitHub Actions + Self-Hosted Runner)
 
+> 💡 اگر رپو در **GitLab** است، از [.gitlab-ci.yml](../.gitlab-ci.yml) استفاده کنید —
+> راهنمای کامل: [docs/GITLAB-CI.md](./GITLAB-CI.md)
+
 ## معماری
 
 ```

@@ -1,0 +1,169 @@
+# ==============================================================================
+# .gitlab-ci.yml — Shahrbano (GitLab CI/CD + Self-Hosted Runner)
+#
+# معماری:
+#   push to main → job "deploy" روی runner خودشده سرور (tag: shahrbano)
+#     ├─ checkout
+#     ├─ merge Secrets/Variables → .env (بدون خراب کردن مقادیر موجود)
+#     ├─ docker compose up -d --build
+#     ├─ wait /up (health)
+#     ├─ first-run: seed + admin:create (فقط وقتی users خالی است)
+#     └─ smoke test: API :8000/up + Admin :3000 + Site :3001
+#
+# راهنمای کامل: docs/GITLAB-CI.md
+#
+# نکته فنی: در GitLab همه آیتم‌های script در یک shell اجرا می‌شوند؛
+# به همین دلیل از exit برای skip استفاده نمی‌شود (if/else به‌جای step مجزا).
+# ==============================================================================
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"   # Run pipeline دستی از GitLab UI
+
+stages:
+  - deploy
+
+# ------------------------------------------------------------------ Deploy
+deploy:
+  stage: deploy
+  tags:
+    - shahrbano                 # باید با label runner سرور یکی باشد
+  timeout: 45m
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+  variables:
+    BACKEND_PORT: "8000"
+    FRONTEND_PORT: "3000"
+    SITE_PORT: "3001"
+
+  script:
+    # ------------------------------------------------------------------ 1) .env
+    - |
+      set -euo pipefail
+      if [ ! -f .env ]; then
+        echo ".env پیدا نشد؛ از .env.example می‌سازم."
+        cp .env.example .env
+        chmod 600 .env
+      fi
+
+      # مقدار موجود را نگه می‌داریم مگر اینکه خالی یا placeholder باشد
+      # (مهم: DB_PASSWORD/APP_KEY بعد از اولین اجرا نباید عوض شوند)
+      set_key() {
+        local key="$1" val="$2"
+        [ -z "$val" ] && { echo "  ⏭  $key: مقدار داده نشد — رد شد"; return 0; }
+        local cur
+        cur="$(grep -E "^${key}=" .env | head -n1 | cut -d= -f2- || true)"
+        case "$cur" in
+          ""|change_me*)
+            awk -v k="$key" -v v="$val" -v re="^" k "=" '$0 ~ re {print k "=" v; next} {print}' .env > .env.tmp && mv .env.tmp .env
+            echo "  ✅ $key: تنظیم شد"
+            ;;
+          *)
+            echo "  ⏭  $key: مقدار موجود نگه داشته شد"
+            ;;
+        esac
+      }
+
+      # مقادیر از Settings → CI/CD → Variables (Secrets به‌صورت masked)
+      set_key APP_KEY           "$APP_KEY"
+      set_key DB_PASSWORD       "$DB_PASSWORD"
+      set_key REVALIDATE_SECRET "$REVALIDATE_SECRET"
+      set_key SITE_URL          "$SITE_URL"
+      set_key ADMIN_URL         "$ADMIN_URL"
+      set_key FRONTEND_URL      "$ADMIN_URL"
+      set_key PUBLIC_API_URL    "$PUBLIC_API_URL"
+      set_key ADMIN_EMAIL       "$ADMIN_EMAIL"
+      set_key ADMIN_PASSWORD    "$ADMIN_PASSWORD"
+      set_key SEED_ON_FIRST_RUN "true"
+
+      # sanity: بدون APP_KEY هیچ‌چیز بالا نمی‌آید
+      grep -Eq '^APP_KEY=base64:.+' .env || { echo '❌ APP_KEY معتبر در .env نیست'; exit 1; }
+
+    # ------------------------------------------------------------------ 2) build & up
+    - docker compose up -d --build
+
+    # ------------------------------------------------------------------ 3) health
+    - |
+      set -euo pipefail
+      ok=""
+      for i in $(seq 1 60); do
+        if curl -sf "http://127.0.0.1:${BACKEND_PORT}/up" >/dev/null 2>&1; then
+          echo "✅ API healthy (attempt $i)"
+          ok=1
+          break
+        fi
+        sleep 5
+      done
+      if [ -z "$ok" ]; then
+        echo "❌ API بعد از ۵ دقیقه آماده نشد"
+        docker compose logs --tail=80 backend
+        exit 1
+      fi
+
+    # ------------------------------------------------------------------ 4) first-run init (فقط وقتی دیتابیس خالی است)
+    - |
+      set -euo pipefail
+      users="$(docker compose exec -T backend php artisan tinker --execute='echo \App\Models\User::count();' 2>/dev/null | tail -n1 | tr -dc '0-9' || true)"
+      users="${users:-0}"
+      if [ "${users:-0}" -gt 0 ]; then
+        echo "کاربران موجود است؛ init اولیه رد شد."
+      else
+        echo "اولین استقرار؛ seed و ساخت مدیر..."
+        docker compose exec -T backend php artisan db:seed --force
+        admin_email="$(grep -E '^ADMIN_EMAIL=' .env | cut -d= -f2 || true)"
+        admin_pass="$(grep -E '^ADMIN_PASSWORD=' .env | cut -d= -f2 || true)"
+        if [ -n "$admin_email" ] && [ -n "$admin_pass" ]; then
+          docker compose exec -T backend php artisan admin:create --email="$admin_email" --password="$admin_pass" --update
+          echo "✅ مدیر ساخته شد: $admin_email"
+        else
+          echo "⚠️ ADMIN_EMAIL/ADMIN_PASSWORD تعریف نشده — مدیر دستی بسازید:"
+          echo "   docker compose exec backend php artisan admin:create --email=... --password=..."
+        fi
+      fi
+
+    # ------------------------------------------------------------------ 5) smoke test
+    - |
+      set -uo pipefail
+      fail=0
+      if ! curl -sf "http://127.0.0.1:${BACKEND_PORT}/up" >/dev/null 2>&1; then
+        echo "❌ API پاسخ نمی‌دهد"; fail=1
+      else
+        echo "✅ API  :${BACKEND_PORT}/up"
+      fi
+      for port_name in "FRONTEND_PORT:${FRONTEND_PORT}" "SITE_PORT:${SITE_PORT}"; do
+        name="${port_name%%:*}"; port="${port_name##*:}"
+        up=""
+        for i in $(seq 1 24); do
+          if curl -sf -o /dev/null "http://127.0.0.1:${port}"; then up=1; break; fi
+          sleep 5
+        done
+        if [ -n "$up" ]; then
+          echo "✅ ${name} :${port}"
+        else
+          echo "❌ ${name} :${port} پاسخ نمی‌دهد"; fail=1
+        fi
+      done
+      [ "$fail" -eq 0 ] || exit 1
+
+    # ------------------------------------------------------------------ final status
+    - |
+      docker compose ps || true
+      echo "---- آخر لاگ‌ها ----"
+      docker compose logs --tail=30 || true
+
+  # ------------------------------------------------------------------ Failure logs
+  after_script:
+    - |
+      { docker compose logs --no-color 2>&1 || true
+        echo "---- docker compose ps ----"
+        docker compose ps 2>&1 || true
+      } > /tmp/deploy-failure.log || true
+
+  artifacts:
+    when: on_failure
+    paths:
+      - /tmp/deploy-failure.log
+    expire_in: 7 days
