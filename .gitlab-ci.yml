@@ -86,8 +86,9 @@ deploy:
       set_key ADMIN_URL         "$ADMIN_URL"
       set_key FRONTEND_URL      "$ADMIN_URL"
       set_key PUBLIC_API_URL    "$PUBLIC_API_URL"
-      set_key ADMIN_EMAIL       "$ADMIN_EMAIL"
-      set_key ADMIN_PASSWORD    "$ADMIN_PASSWORD"
+      # :- چون این متغیرها ممکن است در GitLab تعریف نشده باشند (set -u)
+      set_key ADMIN_EMAIL       "${ADMIN_EMAIL:-}"
+      set_key ADMIN_PASSWORD    "${ADMIN_PASSWORD:-}"
       set_key SEED_ON_FIRST_RUN "true"
 
       # sanity: بدون APP_KEY هیچ‌چیز بالا نمی‌آید
@@ -176,10 +177,10 @@ deploy:
       { docker compose logs --no-color 2>&1 || true
         echo "---- docker compose ps ----"
         docker compose ps 2>&1 || true
-      } > /tmp/deploy-failure.log || true
+      } > "${CI_PROJECT_DIR:-.}/deploy-failure.log" || true
 
   artifacts:
     when: on_failure
     paths:
-      - /tmp/deploy-failure.log
+      - deploy-failure.log
     expire_in: 7 days
