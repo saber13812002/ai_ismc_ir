@@ -10,15 +10,21 @@ GitLab Repo
   │
   └─ push to default branch (یا Run دستی) → .gitlab-ci.yml (Runner خودسرور)
         ├─ checkout
+        ├─ مهاجرت .env از استک در حال اجرا (اگر در محل checkout نباشد)
         ├─ merge Variables → .env (بدون خراب کردن مقادیر موجود)
         ├─ docker compose up -d --build
         ├─ wait /up (health)
         ├─ first-run: seed + admin:create (فقط وقتی users خالی است)
-        └─ smoke test: API :8000/up + Admin :3000 + Site :3001
+        └─ smoke test: API :8000/up + Admin :3000 + Site (پورت SITE_PORT در .env، روی server52 = 3002)
 ```
 
 Job روی **runner خودشده‌ی خود سرور** اجرا می‌شود (executor: `shell`)،
-بنابراین مستقیم `docker compose` را روی همان سرور می‌زند — دقیقاً مثل `deploy/deploy.sh`.
+بنابراین مستقیم `docker compose` را روی همان سرور می‌زند — دقیقا‌ً مثل `deploy/deploy.sh`.
+
+> چون `.env` در git نیست، job ابتدا `.env` استکِ در حال اجرا (با خواندن label
+> `com.docker.compose.project.working_dir` از کانتینر `cms_mysql`) را می‌کپیارد تا
+> `APP_KEY`/`DB_PASSWORD`/پورت‌های اختصاص‌داده‌شده (مثلاً `DB_PORT=3307`/`SITE_PORT=3002`)
+> حفظ شوند. اگر استکی از قبل بالا نباشد، از `.env.example` ساخته می‌شود.
 
 ## ۱) نصب Runner روی سرور (فقط یک‌بار)
 
@@ -43,7 +49,7 @@ Job روی **runner خودشده‌ی خود سرور** اجرا می‌شود (
    bash scripts/setup-gitlab-runner.sh "https://gitlab.yourdomain.com" "glrt-XXXX" myorg/ai_ismc_ir
    ```
 4. اسکریپت یک کاربر `gitlab-runner` می‌سازد، باینری را نصب می‌کند و
-   سرویس systemd `gitlab-runner` را با **tag: `shahrbano`** فعال می‌کند
+   سرویس systemd `gitlab-runner` را با **tag: `server52`** فعال می‌کند
    (این tag همان مقداری است که job `deploy` در `.gitlab-ci.yml` با آن درخواست اجرا می‌کند).
 5. در GitLab: `Settings → CI/CD → Runners` — runner باید **آنلاین (green dot)** باشد.
 
@@ -93,7 +99,7 @@ sudo systemctl restart gitlab-runner
   دیتابیس (volume `mysql_data`) دست نمی‌خورد.
 - **Rollback فوری:**
   ```bash
-  cd /var/www/shahrbano   # یا هر پاتی runner clone می‌کند
+  cd /home/gitlab-runner/builds/xjJodygoA/1/common/website/ai_ismc_ir   # یا هر پاتی runner clone می‌کند
   git checkout <commit-قبلی>
   docker compose up -d --build
   ```
@@ -110,9 +116,9 @@ sudo systemctl restart gitlab-runner
 
 | مشکل | راه‌حل |
 | :--- | :--- |
-| Runner در GitLab **offline** است | `sudo journalctl -u gitlab-runner -n 50`؛ معمولاً داکر بدون sudo فعال نیست یا tag `shahrbano` متفاوت است |
+| Runner در GitLab **offline** است | `sudo journalctl -u gitlab-runner -n 50`؛ معمولاً داکر بدون sudo فعال نیست یا tag `server52` متفاوت است |
 | Pipeline ساخته نمی‌شود | Branch را چک کنید: workflow فقط روی **default branch** (یا Run دستی) اجرا می‌شود — `Settings → Repository → Default branch` |
-| Job منتظر ماند (pending) | یعنی runnerِ online با tag `shahrbano` نیست: `Settings → CI/CD → Runners` |
+| Job منتظر ماند (pending) | یعنی runnerِ online با tag `server52` نیست: `Settings → CI/CD → Runners` |
 | deploy fail | در job → `Trace` لاگ کامل است + artifact `deploy-failure.log` (logs همهٔ compose) |
 | smoke test سایت Fail شد | بیلد Next.js ممکن است ۱-۲ دقیقه طول بکشد؛ smoke test تا ۲ دقیقه retry می‌کند — اگر باز هم شکست خورد، `docker compose logs site` |
 | CORS 403 روی دامنهٔ واقعی | مقادیر `SITE_URL`/`ADMIN_URL`/`PUBLIC_API_URL` دقیقاً باید با Origin مرورگر یکی باشند (http/https + domain + port) |

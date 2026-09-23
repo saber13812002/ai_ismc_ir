@@ -120,10 +120,19 @@ deploy:
     # ------------------------------------------------------------------ 5) first-run init (فقط وقتی دیتابیس خالی است)
     - |
       set -euo pipefail
+      # تا اتمام مایگریشن صبر می‌کنیم تا شمارش کاربران معتبر باشد
+      for i in $(seq 1 30); do
+        if docker compose exec -T backend php artisan migrate:status --no-interaction >/dev/null 2>&1; then
+          break
+        fi
+        sleep 5
+      done
       users="$(docker compose exec -T backend php artisan tinker --execute='echo \App\Models\User::count();' 2>/dev/null | tail -n1 | tr -dc '0-9' || true)"
-      users="${users:-0}"
-      if [ "${users:-0}" -gt 0 ]; then
-        echo "کاربران موجود است؛ init اولیه رد شد."
+      if [ -z "${users:-}" ]; then
+        # اگر شمارش ناموفق بود، seed را نمی‌زنیم (پیش‌فرض امن: دیتابیس را دست نمی‌زنیم)
+        echo "⚠️ شمارش کاربران ممکن نبود؛ seed رد شد."
+      elif [ "${users}" -gt 0 ]; then
+        echo "کاربران موجود است (${users})؛ init اولیه رد شد."
       else
         echo "اولین استقرار؛ seed و ساخت مدیر..."
         docker compose exec -T backend php artisan db:seed --force
