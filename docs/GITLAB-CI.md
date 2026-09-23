@@ -9,8 +9,8 @@
 GitLab Repo
   │
   └─ push to default branch (یا Run دستی) → .gitlab-ci.yml (Runner خودسرور)
-        ├─ checkout
-        ├─ مهاجرت .env از استک در حال اجرا (اگر در محل checkout نباشد)
+        ├─ sync کد به دایرکتوری استقراری دائمی ($DEPLOY_DIR) با محافظت از .env
+        ├─ مهاجرت .env از استک در حال اجرا (فقط اگر .env نباشد)
         ├─ merge Variables → .env (بدون خراب کردن مقادیر موجود)
         ├─ docker compose up -d --build
         ├─ wait /up (health)
@@ -21,10 +21,15 @@ GitLab Repo
 Job روی **runner خودشده‌ی خود سرور** اجرا می‌شود (executor: `shell`)،
 بنابراین مستقیم `docker compose` را روی همان سرور می‌زند — دقیقا‌ً مثل `deploy/deploy.sh`.
 
-> چون `.env` در git نیست، job ابتدا `.env` استکِ در حال اجرا (با خواندن label
-> `com.docker.compose.project.working_dir` از کانتینر `cms_mysql`) را می‌کپیارد تا
+> deploy خارج از build-dir موقتِ runner انجام می‌شود: job کد را به دایرکتوری دائمی
+> استک روی سرور (`DEPLOY_DIR` در `.gitlab-ci.yml`، روی server52 =
+> `/home/saber/saberprojects/ai_ismc_ir`) sync می‌کند و از همان‌جا `compose up`
+> می‌زند (عین روال دستی `deploy/deploy.sh`). چون در برخی کمیتهای قدیمی `.env`
+> track بوده، پیش از `git checkout -f` بکاپ می‌شود و بعد از checkout برمی‌گردد.
+> اگر اصلاً نباشد، از استکِ در حال اجرا (با خواندن label
+> `com.docker.compose.project.working_dir` از کانتینر `cms_mysql`) کپی می‌شود تا
 > `APP_KEY`/`DB_PASSWORD`/پورت‌های اختصاص‌داده‌شده (مثلاً `DB_PORT=3307`/`SITE_PORT=3002`)
-> حفظ شوند. اگر استکی از قبل بالا نباشد، از `.env.example` ساخته می‌شود.
+> حفظ شوند؛ وگرنه از `.env.example` ساخته می‌شود.
 
 ## ۱) نصب Runner روی سرور (فقط یک‌بار)
 
@@ -60,9 +65,12 @@ sudo journalctl -u gitlab-runner -f
 sudo systemctl restart gitlab-runner
 ```
 
-> ⚠️ چون executor = `shell` است، job با همان کاربری اجرا می‌شود که runner ثبت شده (اینجا `gitlab-runner`).
-> کاربر باید عضو گروه `docker` باشد (اسکریپت این کار را می‌کند) و به فایل `.env` رپو روی سرور دسترسی داشته باشد.
-> هر بار job همان clone/`.env` قبلی را در محل checkout بازنویسی می‌کند — همان رفتار GitHub Actions.
+> ⚠️ چون executor = `shell` است، job با همان کاربری اجرا می‌شود که runner با آن
+> اجرا می‌شود. در server52 گزینه `--user gitlab-runner` از `ExecStart` سرویس حذف
+> شده (با آن، jobها خطای `prepare environment: exit status 1` روی `su` می‌دادند)،
+> پس فعلاً jobها با **root** اجرا می‌شوند. کاربر جاری باید عضو گروه `docker`
+> باشد و به محل `DEPLOY_DIR` و فایل `.env` آن دسترسی داشته باشد (روی server52:
+> `.env` با مالک `root:gitlab-runner` و مود 640 است).
 
 ## ۲) Variables در GitLab (الزامی قبل از اولین deploy)
 
@@ -99,7 +107,7 @@ sudo systemctl restart gitlab-runner
   دیتابیس (volume `mysql_data`) دست نمی‌خورد.
 - **Rollback فوری:**
   ```bash
-  cd /home/gitlab-runner/builds/xjJodygoA/1/common/website/ai_ismc_ir   # یا هر پاتی runner clone می‌کند
+  cd /home/saber/saberprojects/ai_ismc_ir   # DEPLOY_DIR — همان جایی که pipeline deploy کد را sync می‌کند
   git checkout <commit-قبلی>
   docker compose up -d --build
   ```
