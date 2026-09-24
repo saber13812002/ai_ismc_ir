@@ -126,6 +126,11 @@ deploy:
       set -euo pipefail
       cd "$DEPLOY_DIR"
       docker compose up -d --build
+      # nginx hostname را (fastcgi_pass backend) در استارتاپ resolve و cache می‌کند.
+      # وقتی compose در rebuild کانتینر backend را با IP جدید recreate کند، nginxِ
+      # درحالاجرا هنوز به IP کهنه اشاره دارد → /up با 502 (upstream refused).
+      # یک reload مهربان (بدون داون‌تایم) hostname را دوباره resolve می‌کند.
+      docker compose exec -T nginx nginx -s reload >/dev/null 2>&1 || true
 
     # ------------------------------------------------------------------ 5) health
     - |
