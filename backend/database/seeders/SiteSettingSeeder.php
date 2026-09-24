@@ -18,7 +18,7 @@ class SiteSettingSeeder extends Seeder
             'primary_color' => '#2563eb',
             'hero_content' => [
                 'title' => 'رسانه مدیریت محتوا و مقالات تحریریه‌ای',
-                'subtitle' => 'ایده‌ها، تجربه‌ها و داستان‌هایی که گفت‌وگوهای تازه می‌سازند.',
+                'subtitle' => 'ایده‌ها، تجربه‌ها و داستان‌هایی که پیشرفت‌های تازه می‌سازند.',
                 'button_label' => 'مشاهده مقالات',
                 'button_url' => '/articles',
             ],

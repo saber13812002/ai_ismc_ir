@@ -33,9 +33,9 @@ export default async function HomePage() {
       <div className="shell-container home-page">
         <section className="home-hero-layout" aria-labelledby="home-intro-title">
           <div className="home-intro">
-            <p className="eyebrow">رسانهٔ زنان امروز ایران زمین</p>
-            <h1 id="home-intro-title">{hero?.title || <>روایت‌هایی برای زندگی با <span className="hero-marker relative inline-block isolate before:absolute before:-bottom-1 before:right-0 before:-z-10 before:h-3 before:w-full before:rounded-sm before:bg-[color-mix(in_srgb,var(--color-accent)_22%,transparent)] before:content-['']">انتخاب‌های آگاهانه‌تر</span></>}</h1>
-            <p>{hero?.subtitle || "ایده‌ها، تجربه‌ها و داستان‌هایی که گفت‌وگوهای تازه می‌سازند."}</p>
+            <p className="eyebrow">رسانه متخصصین و کنشگران هوش مصنوعی ایران</p>
+            <h1 id="home-intro-title">{hero?.title || <>روایت‌های شما برای همبستگی اعضای باشگاه برای پیشرفت <span className="hero-marker relative inline-block isolate before:absolute before:-bottom-1 before:right-0 before:-z-10 before:h-3 before:w-full before:rounded-sm before:bg-[color-mix(in_srgb,var(--color-accent)_22%,transparent)] before:content-['']">هوش مصنوعی</span> در ایران.</>}</h1>
+            <p>{hero?.subtitle || "ایده‌ها، تجربه‌ها و داستان‌هایی که پیشرفت‌های تازه می‌سازند."}</p>
             {hero?.button_label && hero.button_url && <Link className="button home-intro__button" href={hero.button_url}>{hero.button_label}</Link>}
           </div>
 
