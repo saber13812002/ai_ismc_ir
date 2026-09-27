@@ -12,9 +12,9 @@ Shahrbano /
 ├── frontend/         # Next.js 16 (Admin Control Panel - RTL + Tailwind CSS)
 ├── site_frontend/    # Next.js 16 (Public Website - News & Articles Frontend)
 ├── deploy/           # اسکریپت استقرار یک‌کلیک روی سرور
-├── scripts/          # اسکریپت نصب GitHub Actions Runner
+├── scripts/          # اسکریپت نصب Runner
 ├── docs/             # راهنمای کامل Deploy و CI/CD
-├── .github/workflows # CI (lint+test+build) و Deploy خودکار
+├── .gitlab-ci.yml    # CI/CD: deploy خودکار به سرور (GitLab)
 ├── docker-compose.yml# پیکربندی سرویس‌های داکر
 ├── Makefile          # دستورات سریع مدیریتی و اجرایی
 └── .env              # متغیرهای محیطی ریشه پروژه
@@ -54,6 +54,65 @@ php -r 'echo "APP_KEY=base64:".base64_encode(random_bytes(32)).PHP_EOL;'
 ```
 
 خروجی را در `.env` ریشه پروژه قرار دهید.
+
+### 1.1 قالب کامل `.env` (نسخه production)
+
+قالب کامل با توضیحات خط‌به‌خط در [.env.example](.env.example) ریشه پروژه است. نسخه production با مقادیر جایگزین‌شده:
+
+```env
+# --- اپلیکیشن (Laravel)
+APP_ENV=production
+# در production همیشه false باشد (جلوگیری از نشتی جزئیات داخلی در خطاها)
+APP_DEBUG=false
+# تولید: php -r 'echo "APP_KEY=base64:".base64_encode(random_bytes(32)).PHP_EOL;'
+APP_KEY=base64:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# --- دیتابیس (فقط روی 127.0.0.1 سرور اکسپوز می‌شود)
+DB_DATABASE=cms
+DB_USERNAME=cms_user
+# رمز قوی و تصادفی (حداقل ۱۶ کاراکتر): tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24
+DB_PASSWORD=xxxxxxxxxxxxxxxxxxxxxxxx
+# اگر پورت در host اشغال است (مثلا 3306 با MariaDB یا 3001 با Grafana) عوض کنید
+DB_PORT=3306
+
+# --- پورت‌های سرویس‌ها
+BACKEND_PORT=8000
+FRONTEND_PORT=3000
+SITE_PORT=3001
+
+# --- آدرس‌ها: آدرسی که مرورگر کاربر با آن صحبت می‌کند (نه آدرس داخلی کانتینرها)
+# اگر دامنه دارید: SITE_URL=https://example.com ، ADMIN_URL=https://admin.example.com
+SITE_URL=http://SERVER_IP:3001
+ADMIN_URL=http://SERVER_IP:3000
+# origin مرورگرِ پنل ادمین — باید با origin واقعی صفحه ادمین یکی باشد (CORS)
+FRONTEND_URL=http://SERVER_IP:3000
+APP_URL=http://SERVER_IP:8000
+# ⚠️ هنگام BUILD داخل فرانت‌ها baked می‌شود؛ تغییر آن rebuild می‌طلبد
+PUBLIC_API_URL=http://SERVER_IP:8000/api
+
+# --- Revalidation (کلید اشتراک Laravel ↔ site؛ تولید: tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32)
+REVALIDATE_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# --- رفتار اولین اجرا
+RUN_MIGRATIONS=true
+SEED_ON_FIRST_RUN=true
+# فقط وقتی جدول users خالی باشد استفاده می‌شود؛ پسورد قوی بگذارید
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=strong-password-here
+```
+
+#### 🔐 نکات امنیتی `.env`
+
+| نکته | چرا |
+| :--- | :--- |
+| **هرگز `.env` را commit نکنید** | `APP_KEY` و `DB_PASSWORD`/`ADMIN_PASSWORD` در تاریخچه git برای همیشه می‌مانند |
+| **کلیدها تصادفی باشند** | `APP_KEY` و `REVALIDATE_SECRET` را با `random_bytes`/`urandom` تولید کنید، نه حدس |
+| **کلیدها را بعد از اولین اجرا عوض نکنید** | تغییر `APP_KEY`/`DB_PASSWORD` بعد از وجود داده، داده‌های رمزنگاری‌شده و اتصال را می‌شکند؛ CI هم مقادیر موجود را بازنویسی نمی‌کند |
+| **`APP_DEBUG=false` در production** | جلوگیری از نمایش جزئیات داخلی (مسیر، stack trace) برای کاربر |
+| **دسترس خارجی فقط به پورت‌های سرویس** | دیتابیس در compose فقط روی `127.0.0.1` نگاشت شده — پورت `DB_PORT` را به شبکه باز نکنید |
+| **`FRONTEND_URL` = origin ادمین** | وگرنه CORS بک‌اند (با `supports_credentials=true`، wildcard `*` ممکن نیست) درخواست‌های API را رد می‌کند |
+| **`PUBLIC_API_URL` build-time است** | تغییر آن فقط با `docker compose build frontend site` (rebuild) اعمال می‌شود |
+| **پسورد مدیر را عوض کنید** | بلافاصله بعد از اولین ورود، رمز `ADMIN_PASSWORD` را از داخل پنل تغییر دهید |
 
 ### ۲. ساخت و بالا آوردن کل استک
 ```bash
@@ -141,30 +200,32 @@ bash deploy/deploy.sh
 | پنل ادمین | `http://SERVER_IP:3000` |
 | سایت عمومی | `http://SERVER_IP:3001` |
 
-## 🔄 CI/CD (GitHub Actions + Self-Hosted Runner)
+## 🔄 CI/CD (GitLab + Self-Hosted Runner)
 
-کامل در [docs/CICD.md](docs/CICD.md) است. خلاصه:
+کامل در [docs/GITLAB-CI.md](docs/GITLAB-CI.md) است. خلاصه:
 
-- **`.github/workflows/ci.yml`** — روی هر PR/push (runnerهای GitHub):
-  - backend: `Pint` + `PHPUnit`
-  - frontend / site_frontend: `lint` + `tsc --noEmit` + `next build`
-- **`.github/workflows/deploy.yml`** — روی هر push به `main` (self-hosted runner روی سرور):
-  merge Secrets/Variables با `.env` → `docker compose up -d --build` →
-  wait `/up` → first-run init (seed+admin) → smoke test.
+- **`.gitlab-ci.yml`** — روی هر push به `main` (runner خودسرور با tag سرور):
+  sync کد به دایرکتوری استقراری دائمی (با محافظت از `.env`) →
+  merge Secrets/Variables با `.env` → ست `FRONTEND_URL` (CORS) →
+  `docker compose up -d --build` → wait `/up` → first-run init (seed+admin) → smoke test.
 
 **راه‌اندازی Runner (فقط یک‌بار، روی سرور):**
 
 ```bash
-# Token از: GitHub → Settings → Actions → Runners → New self-hosted runner
-bash scripts/setup-runner.sh <RUNNER_TOKEN> <owner>/<repo>
+# Token از: GitLab → Settings → CI/CD → Runners → New project runner
+# (راهنمای کامل در docs/GITLAB-CI.md)
+gitlab-runner register --non-interactive \
+  --url http://<GITLAB_IP>:81 --token <RUNNER_TOKEN> --tag <SERVER_TAG>
 ```
 
-بعد از آن، این Secrets/Variables را در GitHub (Settings → Secrets and variables → Actions) تعریف کنید:
+بعد از آن، این‌ها را در GitLab (Settings → CI/CD → Variables) تعریف کنید:
 
 | نوع | نام |
 | :--- | :--- |
-| Secret | `APP_KEY`، `DB_PASSWORD`، `REVALIDATE_SECRET`، `ADMIN_PASSWORD` |
-| Variable | `ADMIN_EMAIL`، `SITE_URL`، `ADMIN_URL`، `PUBLIC_API_URL` |
+| Secret (masked) | `APP_KEY`، `DB_PASSWORD`، `REVALIDATE_SECRET` |
+| Variable | `SITE_URL`، `ADMIN_URL`، `PUBLIC_API_URL` |
+
+> نسخهٔ معادل GitHub Actions هم در `docs/CICD.md` مستند شده است.
 
 ---
 
