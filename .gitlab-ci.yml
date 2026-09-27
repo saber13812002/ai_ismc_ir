@@ -121,6 +121,17 @@ deploy:
       # sanity: بدون APP_KEY هیچ‌چیز بالا نمی‌آید
       grep -Eq '^APP_KEY=base64:.+' .env || { echo '❌ APP_KEY معتبر در .env نیست'; exit 1; }
 
+    # ------------------------------------------------------------------ 3b) CORS: origin واقعی پنل ادمین
+    # پنل ادمین از دامنه admin.ai.ismc.ir (nginx پورت 80) سرو می‌شود و مرورگر
+    # با همین origin به API می‌زند؛ backend باید این origin را در CORS whitelist
+    # (FRONTEND_URL) داشته باشد. چون job با root اجرا می‌شود و .env هم root است،
+    # این مقدار فقط از داخل CI قابل تنظیم است.
+    - |
+      set -euo pipefail
+      cd "$DEPLOY_DIR"
+      sed -i -E 's|^FRONTEND_URL=.*|FRONTEND_URL=http://admin.ai.ismc.ir|' .env
+      echo "  ✅ FRONTEND_URL: $(grep -E '^FRONTEND_URL=' .env)"
+
     # ------------------------------------------------------------------ 4) build & up
     - |
       set -euo pipefail
