@@ -82,7 +82,8 @@ jobs:
 
       - name: Build
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:8000/api
+          # مقصد فوروارد /api — در BUILD بسته می‌شود؛ CI فقط build می‌کند.
+          API_PROXY_URL: http://localhost:8000/api
         run: npm run build
 
   site-frontend:

@@ -5,8 +5,10 @@ RUN npm ci
 
 FROM node:22-slim AS builder
 WORKDIR /app
-ARG NEXT_PUBLIC_API_URL=http://localhost:8000/api
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# مقصد فوروارد /api — در BUILD بسته می‌شود (JS خروجی). پیش‌فرض همان
+# مقصد درست داخل شبکهٔ compose است؛ با compose/`--build-arg` قابل تغییر.
+ARG API_PROXY_URL=http://nginx:8000/api
+ENV API_PROXY_URL=$API_PROXY_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

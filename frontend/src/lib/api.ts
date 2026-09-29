@@ -9,8 +9,12 @@ function showToast(type: "error" | "success", message: string) {
   );
 }
 
+// همهٔ فراخوانی‌ها relative به origin فعلی صفحه می‌روند (مثلا
+// http://admin.ai.ismc.ir/api/contents). مسیر /api در سمت سرور با rewrite
+// در next.config.ts به بک‌اند داخلی فوروارد می‌شود؛ بنابراین هیچ آدرس IP
+// داخلی در JS مرورگر bake نمی‌شود و از هر دامنه‌ای یکسان کار می‌کند.
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api",
+  baseURL: "/api",
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",

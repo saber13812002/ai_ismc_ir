@@ -85,7 +85,9 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000/api}
+        # مقصد فوروارد /api در سمت سرور — در BUILD بسته می‌شود (بسته‌شده در JS).
+        # پیش‌فرض http://nginx:8000/api همان مقصد درست داخل شبکهٔ compose است.
+        API_PROXY_URL: ${API_PROXY_URL:-http://nginx:8000/api}
     container_name: cms_frontend
     restart: unless-stopped
     depends_on:
@@ -93,7 +95,6 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     environment:
-      NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000/api}
       PORT: "3000"
       NODE_ENV: production
     networks:
