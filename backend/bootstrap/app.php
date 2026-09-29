@@ -30,6 +30,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // و خطاهای 419 (CSRF) یا 500 بدهند.
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
+            // استیک API فقط JSON دارد؛ middleware احراز هویت باید 401 بدهد نه
+            // ریدایرکت به route('login') که در این پروژه وجود ندارد (500 می‌دهد).
+            'auth' => \App\Http\Middleware\EnsureAuthenticatedJson::class,
         ]);
 
         // هدرهای امنیتی روی همه درخواست‌ها
@@ -40,6 +43,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->throttleApi('api');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // احراز هویت ناموفق در API → 401 JSON (نه 500 و نه ریدایرکت)
+        $exceptions->renderable(function (\Illuminate\Auth\AuthenticationException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => 'برای دسترسی به این منبع ابتدا وارد شوید.',
+                ], 401);
+            }
+        });
+
         // Custom API exceptions render their own response
         $exceptions->renderable(function (ApiException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
