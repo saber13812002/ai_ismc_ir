@@ -48,6 +48,8 @@ services:
       FRONTEND_PORT: ${FRONTEND_PORT:-3000}
       SITE_URL: ${SITE_URL:-http://localhost:3001}
       SITE_PORT: ${SITE_PORT:-3001}
+      # Originهای اضافی CORS (کاما-جدا) — اختیاری؛ برای دامنه‌های موقت/مجازی
+      CORS_EXTRA_ORIGINS: ${CORS_EXTRA_ORIGINS:-}
       SERVER_PORT: ${BACKEND_PORT:-8000}
       NEXT_REVALIDATE_URL: http://site:3001/api/revalidate
       NEXT_REVALIDATE_SECRET: ${REVALIDATE_SECRET:-shahrbano_revalidate_secret_2026}

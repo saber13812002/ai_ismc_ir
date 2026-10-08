@@ -129,6 +129,7 @@ sudo systemctl restart gitlab-runner
 | Job منتظر ماند (pending) | یعنی runnerِ online با tag `server52` نیست: `Settings → CI/CD → Runners` |
 | deploy fail | در job → `Trace` لاگ کامل است + artifact `deploy-failure.log` (logs همهٔ compose) |
 | smoke test سایت Fail شد | بیلد Next.js ممکن است ۱-۲ دقیقه طول بکشد؛ smoke test تا ۲ دقیقه retry می‌کند — اگر باز هم شکست خورد، `docker compose logs site` |
-| CORS 403 روی دامنهٔ واقعی | مقادیر `SITE_URL`/`ADMIN_URL`/`PUBLIC_API_URL` دقیقاً باید با Origin مرورگر یکی باشند (http/https + domain + port) |
+| CORS 403 روی دامنهٔ واقعی | مقادیر `SITE_URL`/`ADMIN_URL`/`PUBLIC_API_URL` دقیقاً باید با Origin مرورگر یکی باشند (http/https + domain + port). `FRONTEND_URL` هم به‌طور خودکار از `ADMIN_URL` در deploy sync می‌شود |
+| guard: «bundle دامنه حاوی آدرس داخلی» | یعنی JS سرو‌شده از دامنه IP داخلی/`localhost:8000` دارد → مرورگرها CORS می‌گیرند. معمولا‌ً cache کهنهٔ HTML (reverse-proxy/CDN روی :80) یا build قدیمی است؛ `docker compose ps` را چک کنید و cache را flush کنید |
 | خطای `APP_KEY` در trace | Variable `APP_KEY` در GitLab تعریف نشده یا `Protected` آن با نوع pipeline یکی نیست |
 | دسترسی داکر | `sudo usermod -aG docker gitlab-runner` + `sudo systemctl restart gitlab-runner` |

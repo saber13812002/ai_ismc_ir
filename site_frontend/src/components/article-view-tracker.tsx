@@ -2,7 +2,10 @@
 
 import { useEffect } from "react";
 
-const publicApiUrl = process.env.NEXT_PUBLIC_SITE_API_URL?.replace(/\/$/, "");
+// همیشه relative به origin فعلی صفحه (/api/v1) — در سمت سرور با rewrite
+// next.config.ts به API داخلی فوروارد می‌شود. هیچ آدرس bake‌شده‌ای در JS
+// مرورگر نباشد تا از هر دامنه‌ای یکسان کار کند (مثل پنل ادمین).
+const publicApiUrl = "/api/v1";
 
 export function ArticleViewTracker({ slug }: { slug: string }) {
   useEffect(() => {

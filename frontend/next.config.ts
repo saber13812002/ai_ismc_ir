@@ -29,6 +29,27 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async headers() {
+    // در Next 16 وقتی چند rule یک request را match کنند، rule آخر برنده است؛
+    // به همین دلیل rule عمومی اول و rule خاص static بعد از آن می‌آید.
+    return [
+      // HTML/JSON صفحات: هرگز cache نشود. هر deploy HTML جدید chunkهای جدید
+      // reference می‌کند؛ اگر HTML کهنه cache شود، مرورگر با JS قبلی
+      // (ممکن است شامل آدرس bake‌شدهٔ API باشد) کار می‌کند → CORS خطای
+      // «دوباره برگشته». assetها hash دارند و immutable می‌مانند.
+      {
+        source: "/:path*",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+      // Assetهای content-addressedِ Next قابل cache بلندمدت هستند (hash در نام فایل).
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

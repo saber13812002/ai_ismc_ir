@@ -97,7 +97,11 @@ docker compose exec backend php artisan admin:create --email=a@b.c --password=Pa
 docker compose restart frontend site
 docker compose down               # خاموش (داده‌ها می‌مانند)
 docker compose down -v            # ⚠️ خاموش + پاک‌سازی همه داده‌ها
+bash scripts/healthcheck.sh       # چک سلامتِ همه اجزا (docker/neo4j/llm/gradio/دیسک) — خروجی ✅/❌ + خلاصه
 ```
+
+> برای چک سلامت با مقادیر اختصاصی: `NEO4J_PASSWORD=... LITELLM_URL=http://127.0.0.1:4000 bash scripts/healthcheck.sh`
+> (لیست کامل envها در بالای `scripts/healthcheck.sh`)
 
 Backup سریع دیتابیس:
 ```bash
@@ -117,6 +121,10 @@ docker compose exec -T mysql mysqldump -uroot -p"$(grep DB_PASSWORD .env | cut -
 | تغییرات `.env` اعمال نمی‌شود | `docker compose up -d` (بازسازی کانتینر لازم است) — `restart` کافی نیست |
 | سایت کند/پاسخ نمی‌دهد | بیلد Next.js ممکن است طول بکشد؛ `docker compose logs site` |
 | می‌خواهم پورت‌ها را عوض کنم | `BACKEND_PORT/FRONTEND_PORT/SITE_PORT` در `.env` + باز کردن فایروال + به‌روزرسانی `*_URL`ها |
+| CORS error روی دامنه (مثلا `admin.ai.ismc.ir`) | ۱) `FRONTEND_URL` در `.env` باید **دقیقا** برابر origin مرورگر باشد (http/https + domain + port)؛ ۲) بعد از تغییر `.env` حتماً `docker compose up -d backend` (نه restart)؛ ۳) همهٔ زیردامنه‌های `ai.ismc.ir` به‌صورت خودکار whitelist شده‌اند (`backend/config/cors.php`) — اگر بازم خطا بود، origin را در `CORS_EXTRA_ORIGINS` (کاما-جدا) اضافه و `up -d` کنید |
+| بعد از حل، دوباره CORS برگشت | معمولاً HTML/JS **کهنهٔ cache** است. از v این نسخه HTML صفحات `Cache-Control: no-cache` دارد؛ اگر بازم تکرار شد: ۱) `curl -I http://admin.../login` → باید `cache-control: no-cache` باشد (اگر `s-maxage=31536000` دیدی یعنی build قدیمی سرو می‌شود → `docker compose build frontend` + `up -d`)؛ ۲) hard refresh مرورگر (Ctrl+Shift+R)؛ ۳) اگر reverse-proxy/CDN جلوی :80 هست، cache آن را flush کنید. CI هم بعد از هر deploy خودکار bundle دامنه را از نظر IP داخلی چک می‌کند (guard) و در صورت آلودگی pipeline می‌افتد |
+| هدر امنیتی تکراری (مثلا `X-Frame-Options: DENY, SAMEORIGIN`) | از نسخهٔ جدید فقط middleware لاراول هدرها را ست می‌کند؛ اگر هنوز تکراری دیدی، کانتینر frontend/nginx را `build` مجدد بگیرید |
+| سایت عمومی: view/comment/reaction ثبت نمی‌شود (ولی بقیه سالم است) | نسخهٔ قدیمی `NEXT_PUBLIC_SITE_API_URL` (default `localhost:8000`) را در JS مرورگر bake کرده بود؛ با نسخهٔ جدید همه‌جا relative `/api/v1` است — کافیست `site` را `build` مجدد بگیرید و `up -d` |
 
 ---
 

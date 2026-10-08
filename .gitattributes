@@ -1,0 +1,7 @@
+# اسکریپت‌های shell باید همیشه LF باشند تا روی سرور لینوکس کار کنند
+*.sh text eol=lf
+deploy/deploy.sh text eol=lf
+scripts/setup-runner.sh text eol=lf
+scripts/setup-gitlab-runner.sh text eol=lf
+backend/entrypoint.sh text eol=lf
+backend/serve.sh text eol=lf

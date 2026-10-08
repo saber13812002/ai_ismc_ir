@@ -73,7 +73,7 @@ export function EditorialReactions({ slug, initialReactions }: EditorialReaction
     });
 
     try {
-      const apiBase = process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1";
+      const apiBase = "/api/v1";
       const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/react`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

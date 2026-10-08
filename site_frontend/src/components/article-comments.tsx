@@ -66,7 +66,7 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
     setIsLoading(true);
     setIsError(false);
     try {
-      const apiBase = (process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1").replace(/\/$/, "");
+      const apiBase = "/api/v1";
       const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`);
       if (res.ok) {
         const json = await res.json();
@@ -119,7 +119,7 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
     setIsSubmitting(true);
 
     try {
-      const apiBase = (process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1").replace(/\/$/, "");
+      const apiBase = "/api/v1";
       const finalBody = replyToName
         ? `[در پاسخ به ${replyToName}]\n${body.trim()}`
         : body.trim();

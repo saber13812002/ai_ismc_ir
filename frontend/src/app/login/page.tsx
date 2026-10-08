@@ -1,6 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+
+// صفحهٔ ورود را هرگز statically cache نکن (HTML با s-maxage یک‌ساله سرو می‌شد؛
+// HTML کهنه chunkهای JS قدیمی را reference می‌کند و بعد از deploy، مرورگر
+// تا cache خالی شود با build قبلی — و هرچه در آن bake شده — کار می‌کند).
+export const dynamic = "force-dynamic";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useAuth } from "@/lib/auth-context";
