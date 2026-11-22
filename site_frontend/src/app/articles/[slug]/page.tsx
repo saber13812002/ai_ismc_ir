@@ -36,7 +36,7 @@ async function getArticlePageData(slug: string) {
 export default async function ArticleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const [{ data: article }, { data: shell }] = await getArticlePageData(slug);
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://shahrbano.ir";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || "https://ai.ismc.ir";
 
   const jsonLd = {
     "@context": "https://schema.org",

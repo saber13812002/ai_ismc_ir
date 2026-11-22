@@ -36,7 +36,12 @@ export default async function HomePage() {
             <p className="eyebrow">رسانه متخصصین و کنشگران هوش مصنوعی ایران</p>
             <h1 id="home-intro-title">{hero?.title || <>روایت‌های شما برای همبستگی اعضای باشگاه برای پیشرفت <span className="hero-marker relative inline-block isolate before:absolute before:-bottom-1 before:right-0 before:-z-10 before:h-3 before:w-full before:rounded-sm before:bg-[color-mix(in_srgb,var(--color-accent)_22%,transparent)] before:content-['']">هوش مصنوعی</span> در ایران.</>}</h1>
             <p>{hero?.subtitle || "ایده‌ها، تجربه‌ها و داستان‌هایی که پیشرفت‌های تازه می‌سازند."}</p>
-            {hero?.button_label && hero.button_url && <Link className="button home-intro__button" href={hero.button_url}>{hero.button_label}</Link>}
+            <div className="home-intro__actions">
+              <Link className="home-intro__cta home-intro__cta--primary" href={hero?.button_label && hero.button_url ? hero.button_url : "/services/"}>
+                <span>{hero?.button_label || "کشف خدمات هوش مصنوعی"}</span><span aria-hidden="true">↗</span>
+              </Link>
+              <Link className="home-intro__cta home-intro__cta--secondary" href="/articles">مطالعه مقالات</Link>
+            </div>
           </div>
 
           <HeroDiscoveryHub articles={stories} hero={hero} />
