@@ -33,6 +33,11 @@ class UpdateContentRequest extends FormRequest
             'canonical_url' => 'nullable|string|max:255',
             'og_image' => 'nullable|string|max:255',
             'schema_markup' => 'nullable|array',
+            // تیک‌های باکس نبض امروز: true → now، false → null
+            'short_read_at' => 'nullable|boolean',
+            'deep_read_at' => 'nullable|boolean',
+            'audio_at' => 'nullable|boolean',
+            'featured_at' => 'nullable|boolean',
         ];
     }
 

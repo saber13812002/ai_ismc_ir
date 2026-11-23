@@ -57,9 +57,33 @@ export type Article = {
   cover_image?: string | null;
   published_at?: string | null;
   reading_time?: string | null;
+  /** timestamp تیک «کوتاه‌خوان» در باکس نبض امروز */
+  short_read_at?: string | null;
+  /** timestamp تیک «روایت عمیق» در باکس نبض امروز */
+  deep_read_at?: string | null;
+  /** timestamp تیک «شنیدنی» در باکس نبض امروز */
+  audio_at?: string | null;
+  /** timestamp تیک «پیشنهاد روز» در باکس نبض امروز */
+  featured_at?: string | null;
   author?: Author | null;
   category?: Category | null;
   reactions?: ArticleReactions;
+};
+
+/**
+ * بلوک «نبض امروز» — صفحهٔ اصلی
+ * برای هر تب: آخرین پستی که ادمین تیک خورده (بزرگترین timestamp).
+ * اگر پستی تیک نخورده باشد، جدیدترین پست (فال‌بک سمت API).
+ * اگر هیچ پست منتشرشده‌ای نباشد، article = null.
+ */
+export type PulseArticle = Article | null;
+
+export type PulseBlock = {
+  has_content: boolean;
+  short: PulseArticle;
+  deep: PulseArticle;
+  audio: PulseArticle;
+  featured: PulseArticle;
 };
 
 export type SiteSettings = {
@@ -89,7 +113,11 @@ export type HomePayload = {
   categories: Category[];
   menus: MenuItem[];
   settings: SiteSettings | null;
-  home?: { hero_content?: HeroContent | null; featured_categories?: Category[] };
+  home?: {
+    hero_content?: HeroContent | null;
+    featured_categories?: Category[];
+    pulse?: PulseBlock | null;
+  };
 };
 
 export type CategoryArchivePayload = {

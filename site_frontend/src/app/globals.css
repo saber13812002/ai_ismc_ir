@@ -379,6 +379,42 @@ a { color: inherit; }
 .hero-hub__card-action:hover .hero-hub__action-spark {
   color: #ffffff;
 }
+
+/* حالت خالی باکس نبض امروز — وقتی هیچ پستی در آن تب نیست */
+.hero-hub__empty {
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-subtle);
+  border-radius: 0.9rem;
+  padding: 1.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  min-height: 11.5rem;
+  justify-content: center;
+}
+
+.hero-hub__empty-icon {
+  font-size: 1.4rem;
+  color: var(--color-accent);
+  opacity: 0.7;
+}
+
+.hero-hub__empty-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.hero-hub__empty-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.8;
+  margin: 0;
+  max-width: 24ch;
+}
 .eyebrow { color: var(--color-accent); font-size: .74rem; font-weight: 800; letter-spacing: .13em; margin: 0 0 .8rem; }
 .home-intro h1, .section-heading h2, .empty-page h1 { color: var(--text-primary); font-size: clamp(2.25rem, 5vw, 5.15rem); font-weight: 900; letter-spacing: -.075em; line-height: 1.2; margin: 0; max-width: 15ch; }
 .home-intro h1, .section-heading h2, .empty-page h1 { color: var(--text-primary); font-size: clamp(2.25rem, 5vw, 5.15rem); font-weight: 900; margin: 0; }

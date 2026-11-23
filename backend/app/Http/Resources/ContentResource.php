@@ -20,6 +20,11 @@ class ContentResource extends JsonResource
             'type' => $this->type,
             'rejection_reason' => $this->rejection_reason,
             'published_at' => $this->published_at,
+            // timestamp تیک‌های باکس «نبض امروز»
+            'short_read_at' => $this->short_read_at,
+            'deep_read_at' => $this->deep_read_at,
+            'audio_at' => $this->audio_at,
+            'featured_at' => $this->featured_at,
             'meta_title' => $this->meta_title,
             'meta_description' => $this->meta_description,
             'canonical_url' => $this->canonical_url,

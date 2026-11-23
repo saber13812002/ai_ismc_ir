@@ -27,6 +27,7 @@ export default async function HomePage() {
   const [leadStory, ...secondaryStories] = stories;
   const hero = data.home?.hero_content;
   const featuredCategories = data.home?.featured_categories ?? [];
+  const pulse = data.home?.pulse ?? null;
 
   return (
     <SiteShell categories={data.categories} menus={data.menus} settings={data.settings}>
@@ -39,7 +40,7 @@ export default async function HomePage() {
             {hero?.button_label && hero.button_url && <Link className="button home-intro__button" href={hero.button_url}>{hero.button_label}</Link>}
           </div>
 
-          <HeroDiscoveryHub articles={stories} hero={hero} />
+          <HeroDiscoveryHub pulse={pulse} hero={hero} />
         </section>
 
         {leadStory ? <section className="hero-grid" aria-label="داستان‌های منتخب"><ArticleCard article={leadStory} priority variant="hero" /><div className="hero-grid__secondary">{secondaryStories.slice(0, 4).map((article) => <ArticleCard article={article} key={article.id} variant="compact" />)}<blockquote className="hero-quote">«یک روایت دقیق، گاهی آغازِ دیدنِ جهان از زاویه‌ای تازه است.»<cite>تحریریهٔ مرکز مدیریت</cite></blockquote></div></section> : <section className="empty-state" aria-labelledby="empty-title"><span aria-hidden="true">✦</span><h2 id="empty-title">داستانی برای نمایش نداریم</h2><p>اولین محتوای تحریریه به‌زودی اینجا منتشر می‌شود.</p></section>}

@@ -24,6 +24,10 @@ class Content extends Model
         'category_id',
         'rejection_reason',
         'published_at',
+        'short_read_at',
+        'deep_read_at',
+        'audio_at',
+        'featured_at',
         'meta_title',
         'meta_description',
         'canonical_url',
@@ -33,10 +37,26 @@ class Content extends Model
         'reading_time',
     ];
 
+    /**
+     * فیلدهای «نبض امروز» — هر کدام timestamp انتخاب توسط ادمین
+     *
+     * @var array<int, array{tab: string, label: string}>
+     */
+    public const PULSE_FIELDS = [
+        'short_read_at' => ['tab' => 'short', 'label' => 'کوتاه‌خوان'],
+        'deep_read_at' => ['tab' => 'deep', 'label' => 'روایت عمیق'],
+        'audio_at' => ['tab' => 'audio', 'label' => 'شنیدنی'],
+        'featured_at' => ['tab' => 'featured', 'label' => 'پیشنهاد روز'],
+    ];
+
     protected function casts(): array
     {
         return [
             'published_at' => 'datetime',
+            'short_read_at' => 'datetime',
+            'deep_read_at' => 'datetime',
+            'audio_at' => 'datetime',
+            'featured_at' => 'datetime',
             'schema_markup' => 'array',
         ];
     }

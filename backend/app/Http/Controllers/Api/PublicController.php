@@ -167,6 +167,11 @@ class PublicController extends Controller
 
         $featured = $featuredList->values();
 
+        // باکس «نبض امروز»: برای هر تب، آخرین پستی که ادمین تیک خورده
+        // (بزرگترین timestamp)؛ اگر پستی تیک نخورده باشد، جدیدترین پست؛
+        // اگر اصلاً پست منتشرشده‌ای نباشد، article = null
+        $pulse = $this->buildPulseBlock($contents, $request);
+
         return response()->json([
             'data' => [
                 'contents' => ContentResource::collection($contents)->resolve($request),
@@ -177,9 +182,47 @@ class PublicController extends Controller
                 'home' => [
                     'hero_content' => $settings->hero_content,
                     'featured_categories' => CategoryResource::collection($featuredCategories)->resolve($request),
+                    'pulse' => $pulse,
                 ],
             ],
         ]);
+    }
+
+    /**
+     * ساخت بلوک «نبض امروز» برای چهار تب
+     *
+     * - هر تب: آخرین پست منتشرشده‌ای که تیک آن تب روی آن زده شده
+     *   (پست با بزرگترین timestamp مربوطه — یعنی آخرین انتخاب ادمین)
+     * - اگر پستی تیک نخورده باشد: جدیدترین پست منتشرشده (فال‌بک)
+     * - اگر هیچ پست منتشرشده‌ای نباشد: article = null و has_content = false
+     */
+    private function buildPulseBlock($contents, Request $request): array
+    {
+        $firstArticle = $contents->first();
+
+        $pulse = ['has_content' => $firstArticle !== null];
+
+        foreach (Content::PULSE_FIELDS as $field => $meta) {
+            $article = $firstArticle;
+
+            $tagged = Content::published()
+                ->with(['author', 'category'])
+                ->where('type', '!=', 'صفحه')
+                ->whereNotNull('published_at')
+                ->whereNotNull($field)
+                ->orderByDesc($field)
+                ->first();
+
+            if ($tagged) {
+                $article = $tagged;
+            }
+
+            $pulse[$meta['tab']] = $article
+                ? (new ContentResource($article))->resolve($request)
+                : null;
+        }
+
+        return $pulse;
     }
 
     public function categoryArchiveV1(Request $request, string $slug): JsonResponse

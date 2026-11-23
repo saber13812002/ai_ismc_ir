@@ -26,6 +26,8 @@ export default function SettingsPage() {
       button_url: "",
       lead_category_id: "" as string | number,
       secondary_category_id: "" as string | number,
+      pulse_title: "",
+      pulse_tag: "",
     },
     featured_category_ids: [] as number[],
   });
@@ -49,6 +51,8 @@ export default function SettingsPage() {
             button_url: s.hero_content?.button_url || "",
             lead_category_id: s.hero_content?.lead_category_id || "",
             secondary_category_id: s.hero_content?.secondary_category_id || "",
+            pulse_title: s.hero_content?.pulse_title || "",
+            pulse_tag: s.hero_content?.pulse_tag || "",
           },
           featured_category_ids: s.featured_category_ids || [],
         });
@@ -121,6 +125,16 @@ export default function SettingsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label className="block text-sm font-medium text-gray-700 mb-1.5">متن دکمه</label><input value={form.hero_content.button_label} onChange={(e) => setForm({ ...form, hero_content: { ...form.hero_content, button_label: e.target.value } })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" /></div>
             <div><label className="block text-sm font-medium text-gray-700 mb-1.5">لینک دکمه</label><input dir="ltr" value={form.hero_content.button_url} onChange={(e) => setForm({ ...form, hero_content: { ...form.hero_content, button_url: e.target.value } })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="/categories" /></div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">تیتر باکس «نبض امروز»</label>
+              <input value={form.hero_content.pulse_title} onChange={(e) => setForm({ ...form, hero_content: { ...form.hero_content, pulse_title: e.target.value } })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="نبض امروز مرکز مدیریت" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">برچسب باکس «نبض امروز»</label>
+              <input dir="ltr" value={form.hero_content.pulse_tag} onChange={(e) => setForm({ ...form, hero_content: { ...form.hero_content, pulse_tag: e.target.value } })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="#انتخاب_آگاهانه" />
+            </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

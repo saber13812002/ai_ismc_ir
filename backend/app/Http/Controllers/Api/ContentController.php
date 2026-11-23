@@ -14,6 +14,17 @@ use Illuminate\Http\Request;
 
 class ContentController extends Controller
 {
+    /**
+     * فیلدهای تیک «نبض امروز» — مقدار boolean از فرم ادمین
+     * به timestamp (true → now) یا null (false) تبدیل می‌شود
+     */
+    private const PULSE_FIELDS = [
+        'short_read_at',
+        'deep_read_at',
+        'audio_at',
+        'featured_at',
+    ];
+
     public function __construct(
         private ContentService $contentService
     ) {}
@@ -36,6 +47,8 @@ class ContentController extends Controller
             'title', 'slug', 'body', 'excerpt', 'cover_image',
             'status', 'type', 'category_id',
         ]);
+
+        $this->mergePulseFields($data, $request);
 
         return new ContentResource(
             $this->contentService->create(
@@ -60,6 +73,8 @@ class ContentController extends Controller
             'status', 'type', 'category_id', 'rejection_reason', 'change_note',
         ]);
 
+        $this->mergePulseFields($data, $request);
+
         return new ContentResource(
             $this->contentService->update(
                 $content,
@@ -68,6 +83,24 @@ class ContentController extends Controller
                 $request->tags
             )
         );
+    }
+
+    /**
+     * تبدیل تیک‌های نبض امروز به timestamp
+     * true → now() (زمان آخرین انتخاب توسط ادمین)
+     * false → null (برداشتن تیک)
+     *
+     * فقط در صورتی اعمال می‌شود که کلید در درخواست وجود داشته باشد؛
+     * این‌طوری کلاینت‌های قدیمی که این فیلدها را نمی‌فرستند،
+     * بدون قصد timestamp‌ها را خالی نمی‌کنند.
+     */
+    private function mergePulseFields(array &$data, Request $request): void
+    {
+        foreach (self::PULSE_FIELDS as $field) {
+            if ($request->has($field)) {
+                $data[$field] = $request->boolean($field) ? now() : null;
+            }
+        }
     }
 
     public function destroy(int $content): JsonResponse

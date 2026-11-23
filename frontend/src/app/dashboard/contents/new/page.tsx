@@ -21,6 +21,14 @@ interface Tag {
   name: string;
 }
 
+/** گزینه‌های تیک باکس «نبض امروز» — صفحهٔ اصلی سایت */
+const pulseOptions: { field: "short_read_at" | "deep_read_at" | "audio_at" | "featured_at"; label: string; hint: string }[] = [
+  { field: "short_read_at", label: "کوتاه‌خوان ☕", hint: "پست کوتاهِ زیر ۴ دقیقه" },
+  { field: "deep_read_at", label: "روایت عمیق 📖", hint: "پست بلندِ بالای ۵ دقیقه" },
+  { field: "audio_at", label: "شنیدنی 🎧", hint: "پادکست و محتواهای صوتی" },
+  { field: "featured_at", label: "پیشنهاد روز ✦", hint: "انتخاب ویژهٔ تحریریه" },
+];
+
 export default function NewContentPage() {
   const router = useRouter();
   const { hasRole } = useAuth();
@@ -47,6 +55,13 @@ export default function NewContentPage() {
     canonical_url: "",
   });
 
+  const [pulse, setPulse] = useState<Record<string, boolean>>({
+    short_read_at: false,
+    deep_read_at: false,
+    audio_at: false,
+    featured_at: false,
+  });
+
   useEffect(() => {
     api.get("/categories", { params: { per_page: 100 } }).then((res) => {
       setCategories(res.data.data);
@@ -61,6 +76,7 @@ export default function NewContentPage() {
     try {
       const data = {
         ...form,
+        ...pulse,
         category_id: form.category_id || null,
       };
       const res = await api.post("/contents", data);
@@ -194,6 +210,46 @@ export default function NewContentPage() {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
+        )}
+
+        {/* باکس نبض امروز — انتخاب تب‌های صفحهٔ اصلی */}
+        {form.type !== 'صفحه' && (
+          <fieldset className="border border-blue-100 dark:border-blue-900 rounded-lg p-4 bg-blue-50/50 dark:bg-blue-950/20 space-y-3">
+            <legend className="px-2 text-sm font-bold text-blue-800 dark:text-blue-300">
+              ✦ نبض امروز (باکس صفحهٔ اصلی)
+            </legend>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              هر پست می‌تواند عضو یکی یا چند تب باشد. در هر تب، پستی که <em>آخرین بار</em> تیک خورده
+              و ذخیره شده نمایش داده می‌شود (زمان ذخیره به‌عنوان timestamp ثبت می‌شود).
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {pulseOptions.map((opt) => (
+                <label
+                  key={opt.field}
+                  className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                    pulse[opt.field]
+                      ? "border-blue-400 bg-blue-100/60 dark:bg-blue-900/30"
+                      : "border-gray-200 dark:border-gray-700 hover:border-blue-300"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={pulse[opt.field]}
+                    onChange={(e) => setPulse({ ...pulse, [opt.field]: e.target.checked })}
+                    className="mt-0.5 w-4 h-4 text-blue-600 rounded border-gray-300"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {opt.label}
+                    </span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                      {opt.hint}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         )}
 
         <div>
