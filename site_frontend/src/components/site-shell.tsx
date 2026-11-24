@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Category, MenuItem, SiteSettings } from "@/lib/site-types";
@@ -15,10 +16,31 @@ type SiteShellProps = {
 export function SiteShell({ children, categories, menus, settings }: SiteShellProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
   const siteName = settings?.site_name || "مرکز مدیریت";
   const logo = settings?.logo;
   const footerText = settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`;
   const quickLinks = menus.filter((item) => item.type !== "external").slice(0, 3);
+
+  const normalizePath = (value: string) => {
+    let path = value;
+    if (/^https?:\/\//i.test(path)) {
+      try {
+        path = new URL(path).pathname;
+      } catch {
+        path = "/";
+      }
+    }
+    if (path.length > 1) path = path.replace(/\/+$/, "");
+    return path === "" ? "/" : path;
+  };
+
+  const isMenuActive = (url: string) => {
+    const target = normalizePath(url);
+    const current = normalizePath(pathname);
+    if (target === "/") return current === "/";
+    return current === target || current.startsWith(`${target}/`);
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setIsOpen(false);
@@ -46,7 +68,14 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
             <span>{siteName}</span>
           </Link>
           <nav className="site-nav site-nav--desktop" aria-label="ناوبری اصلی">
-            {menus.map((item) => <Link href={item.url} key={item.id}>{item.title}</Link>)}
+            {menus.map((item) => {
+              const active = isMenuActive(item.url);
+              return (
+                <Link href={item.url} key={item.id} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined}>
+                  {item.title}
+                </Link>
+              );
+            })}
           </nav>
           <div className="site-header__actions">
             <form action="/search" className="site-search" role="search">
@@ -66,7 +95,14 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
           </div>
         </div>
         <nav className={`site-nav site-nav--mobile ${isOpen ? "is-open" : ""}`} id="mobile-navigation" aria-label="ناوبری موبایل">
-          {menus.map((item) => <Link href={item.url} key={item.id} onClick={() => setIsOpen(false)}>{item.title}</Link>)}
+          {menus.map((item) => {
+            const active = isMenuActive(item.url);
+            return (
+              <Link href={item.url} key={item.id} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined} onClick={() => setIsOpen(false)}>
+                {item.title}
+              </Link>
+            );
+          })}
           <Link href="/bookmarks" onClick={() => setIsOpen(false)}>🔖 نشان‌شده‌ها</Link>
         </nav>
       </header>

@@ -91,16 +91,14 @@ body {
   background: color-mix(in srgb, var(--color-accent) 12%, var(--bg-surface));
   border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
 }
-/* The "Services" navigation item is a persistent call to action, not a false active-page marker. */
-.site-nav a[href$="/services/"],
-.site-nav a[href$="/services"] {
+/* Gold glow marks the current page only — the active nav item, not a persistent CTA. */
+.site-nav a.is-active {
   color: var(--color-accent);
   border-color: color-mix(in srgb, var(--color-accent) 38%, transparent);
   background: color-mix(in srgb, var(--color-accent) 9%, var(--bg-surface));
   box-shadow: 0 0 20px color-mix(in srgb, var(--color-accent) 7%, transparent);
 }
-.site-nav a[href$="/services/"]:hover,
-.site-nav a[href$="/services"]:hover {
+.site-nav a.is-active:hover {
   background: color-mix(in srgb, var(--color-accent) 18%, var(--bg-surface));
 }
 .site-header__actions { gap: .55rem; }
