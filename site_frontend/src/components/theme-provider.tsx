@@ -4,7 +4,7 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 
 export function ThemeProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <NextThemesProvider attribute="data-theme" defaultTheme="system" disableTransitionOnChange enableSystem>
+    <NextThemesProvider attribute="data-theme" defaultTheme="dark" disableTransitionOnChange enableSystem>
       {children}
     </NextThemesProvider>
   );

@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { GirihBackdrop } from "@/components/ui/GirihBackdrop";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
+import "./ismc-refresh.css";
 
 const pinar = localFont({
   src: [

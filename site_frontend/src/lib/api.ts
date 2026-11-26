@@ -1,3 +1,5 @@
+import { normalizePublicMediaPayload } from "@/lib/public-media";
+
 export type PaginationMeta = {
   current_page: number;
   last_page: number;
@@ -46,5 +48,6 @@ export async function getApi<T>(
   });
 
   if (!response.ok) throw new Error(`Site API request failed: ${response.status}`);
-  return response.json() as Promise<ApiEnvelope<T>>;
+  const payload = (await response.json()) as ApiEnvelope<T>;
+  return normalizePublicMediaPayload(payload);
 }

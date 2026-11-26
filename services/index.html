@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="description" content="مجموعه خدمات هوش مصنوعی ISMC؛ از فاین‌تیون و بنچمارک مدل‌ها تا پردازش صوت، تصویر، بازیابی دانش و API." />
+  <title>خدمات هوش مصنوعی | ISMC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m19 12-14 0m6 6-6-6 6-6"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.1 15.4A8.9 8.9 0 0 1 8.6 3.9 8.8 8.8 0 1 0 20.1 15.4Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5L3 8l9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V14h4v6H4Zm6 0V9h4v11h-4Zm6 0V4h4v16h-4Z"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12v0m3-4v8m3-12v16m3-9v2m3-11v20m3-16v12m3-9v6m2-3v0"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M9 21H5a2 2 0 0 1-2-2v-4M6 12h12"/></symbol>
+    <symbol id="i-file-search" viewBox="0 0 24 24"><path d="M13 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h8M13 2l5 5h-5V2ZM7 12h8M7 16h4"/><circle cx="17" cy="17" r="3.3"/><path d="m19.5 19.5 2.3 2.3"/></symbol>
+    <symbol id="i-boxes" viewBox="0 0 24 24"><path d="m7 3 5 3-5 3-5-3 5-3Zm10 0 5 3-5 3-5-3 5-3ZM7 12l5 3-5 3-5-3 5-3Zm10 0 5 3-5 3-5-3 5-3ZM7 9v3m10-3v3m-5-6v9"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18H6a4 4 0 0 1-.5-8A7 7 0 0 1 19 11a3.5 3.5 0 0 1-1 7H7Z"/><path d="m10 13-2 2 2 2m4-4 2 2-2 2"/></symbol>
+    <symbol id="i-headset" viewBox="0 0 24 24"><path d="M3 13v-1a9 9 0 0 1 18 0v1M3 13h4v7H5a2 2 0 0 1-2-2v-5Zm18 0h-4v7h2a2 2 0 0 0 2-2v-5Zm-4 7c0 2-2 2-4 2h-1"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M3 21h18M5 21V5l7-2v18m0-13 7-2v15M8 8v1m0 3v1m0 3v1m7-6v1m0 3v1"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 13h7l-1 9 10-12h-7V2Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 5-7 7 7 7m8-14 7 7-7 7m-3-17-2 20"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v.1"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z"/></symbol>
+  </svg>
+
+  <div class="page-texture" aria-hidden="true"></div>
+  <a href="#main-content" class="skip-link">رفتن به محتوای اصلی</a>
+
+  <header class="site-header" id="top">
+    <nav class="nav container" aria-label="ناوبری اصلی">
+      <a class="brand" href="https://ai.ismc.ir/" aria-label="ISMC — صفحه اصلی">
+        <span class="brand-mark">س</span>
+        <span class="brand-copy"><strong>سامانه مدیریت محتوا</strong><small>ISMC <span>AI SERVICES</span></small></span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="https://ai.ismc.ir/">صفحه اصلی</a>
+        <a href="#services" class="active" aria-current="page">خدمات</a>
+        <a href="#" data-pending="مسیر صفحه مقالات پس از اتصال به سایت اصلی تنظیم می‌شود.">مقالات</a>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-button header-search" id="headerSearch" aria-label="جست‌وجو در خدمات" title="جست‌وجو در خدمات"><svg class="icon"><use href="#i-search"/></svg></button>
+        <button type="button" class="icon-button theme-toggle" id="themeToggle" aria-label="تغییر حالت روشنایی" title="تغییر حالت روشنایی"><svg class="icon theme-moon"><use href="#i-moon"/></svg><svg class="icon theme-sun"><use href="#i-sun"/></svg></button>
+        <button type="button" class="icon-button menu-toggle" id="menuToggle" aria-controls="navLinks" aria-expanded="false" aria-label="باز کردن منو"><svg class="icon"><use href="#i-menu"/></svg></button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-layout">
+        <div class="hero-copy animate-reveal">
+          <div class="eyebrow"><span class="eyebrow-spark"><svg class="icon icon-xs"><use href="#i-spark"/></svg></span> مرکز خدمات هوش مصنوعی <b>ISMC</b></div>
+          <h1 id="hero-title">خدمات هوش مصنوعی برای <span>توسعه، ارزیابی و استقرار</span></h1>
+          <p class="hero-lead">از تولید و آماده‌سازی داده تا تنظیم دقیق مدل‌ها، ارزیابی عملکرد و استفاده از راهکارهای هوشمند؛ همه خدمات تخصصی را در یک مسیر یکپارچه کشف کنید.</p>
+          <div class="hero-cta">
+            <a class="button button-gold" href="#services"><svg class="icon icon-sm"><use href="#i-arrow"/></svg> مشاهده خدمات</a>
+            <a class="button button-outline" href="#workflow">چطور شروع کنیم؟ <svg class="icon icon-sm"><use href="#i-arrow-up"/></svg></a>
+          </div>
+          <div class="hero-tags"><span><svg class="icon icon-sm"><use href="#i-layers"/></svg> ۸ خدمت معرفی‌شده</span><span><svg class="icon icon-sm"><use href="#i-building"/></svg> راهکارهای سازمانی</span><span class="ltr"><svg class="icon icon-sm"><use href="#i-code"/></svg> API & AI</span></div>
+        </div>
+        <div class="hero-visual animate-reveal" aria-label="نمای سه‌بعدی از پردازنده هوش مصنوعی و خدمات اطراف آن">
+          <span class="visual-aura"></span><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span>
+          <span class="orbit-dot orbit-dot-one"></span><span class="orbit-dot orbit-dot-two"></span>
+          <img src="./assets/ai-core.png" alt="تصویر مفهومی تراشه هوش مصنوعی با نور طلایی و ابزارهای پیرامون" width="402" height="361" fetchpriority="high" />
+          <div class="hero-visual-sign visual-sign-top">AI <span>powered</span></div>
+          <div class="hero-visual-sign visual-sign-bottom"><span class="live-indicator"></span>  Intelligence Engine</div>
+        </div>
+      </div>
+      <div class="container hero-scroll"><span class="hero-line"></span><a href="#services" aria-label="رفتن به فهرست خدمات"><svg class="icon icon-sm"><use href="#i-mouse"/></svg> برای مشاهده خدمات پایین بروید</a><span class="hero-line"></span></div>
+    </section>
+
+    <section class="services-section section" id="services" aria-labelledby="services-title">
+      <div class="container">
+        <div class="section-heading animate-reveal">
+          <span class="section-label"><span></span> خدمات ما <span></span></span>
+          <h2 id="services-title">مجموعه خدمات هوش مصنوعی <em>ISMC</em></h2>
+          <p>ابزارهای تخصصی برای توسعه، پردازش، ارزیابی و بهره‌برداری از هوش مصنوعی در پروژه‌های پژوهشی و سازمانی.</p>
+        </div>
+        <div class="service-toolbar animate-reveal">
+          <div class="service-filters" id="serviceFilters" role="group" aria-label="دسته‌بندی خدمات">
+            <button type="button" class="filter is-selected" data-filter="all" aria-pressed="true">همه خدمات</button>
+            <button type="button" class="filter" data-filter="model" aria-pressed="false">توسعه و ارزیابی</button>
+            <button type="button" class="filter" data-filter="media" aria-pressed="false">پردازش صوت و تصویر</button>
+            <button type="button" class="filter" data-filter="platform" aria-pressed="false">دانش و زیرساخت</button>
+          </div>
+          <label class="search-field"><svg class="icon icon-sm"><use href="#i-search"/></svg><input type="search" id="serviceSearch" autocomplete="off" placeholder="جست‌وجو در خدمات..." aria-label="جست‌وجو در خدمات"/><kbd>/</kbd></label>
+        </div>
+        <div class="result-caption"><span id="resultCaption" role="status" aria-live="polite">۸ خدمت در این مجموعه</span><span class="result-decoration" aria-hidden="true"></span></div>
+        <div id="serviceGrid" class="services-grid"></div>
+        <div id="emptyState" class="empty-state" hidden><svg class="icon"><use href="#i-search"/></svg><h3>سرویسی پیدا نشد</h3><p>عبارت جست‌وجو یا دسته‌بندی را تغییر بدهید.</p><button class="button button-outline" id="resetFilters" type="button">نمایش همه خدمات</button></div>
+      </div>
+    </section>
+
+    <section class="advantages-section section" id="advantages" aria-labelledby="advantages-title">
+      <div class="container">
+        <div class="section-heading animate-reveal">
+          <span class="section-label"><span></span> چرا ISMC؟ <span></span></span>
+          <h2 id="advantages-title">طراحی‌شده برای نیازهای واقعی</h2>
+          <p>از جریان کار پژوهشگر تا یکپارچه‌سازی سرویس‌های هوش مصنوعی در سامانه‌های سازمانی.</p>
+        </div>
+        <div class="advantages-grid">
+          <article class="advantage animate-reveal"><span class="advantage-icon"><svg class="icon"><use href="#i-zap"/></svg></span><h3>شروع آسان‌تر</h3><p>ورود متمرکز به ابزارهای مختلف از یک مسیر مشخص.</p></article>
+          <article class="advantage animate-reveal"><span class="advantage-icon"><svg class="icon"><use href="#i-layers"/></svg></span><h3>چرخه کامل هوش مصنوعی</h3><p>از آماده‌سازی داده تا ارزیابی و بهره‌برداری از مدل.</p></article>
+          <article class="advantage animate-reveal"><span class="advantage-icon"><svg class="icon"><use href="#i-building"/></svg></span><h3>کاربردهای سازمانی</h3><p>معرفی راهکارهای قابل استفاده در پروژه‌های تخصصی.</p></article>
+          <article class="advantage animate-reveal"><span class="advantage-icon"><svg class="icon"><use href="#i-headset"/></svg></span><h3>مسیر روشن دسترسی</h3><p>مشاهده توضیحات هر سرویس و مسیر ورود یا درخواست دسترسی.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="workflow-section section" id="workflow" aria-labelledby="workflow-title">
+      <div class="container workflow-panel animate-reveal">
+        <div class="workflow-copy"><span class="section-label left-label">مسیر استفاده</span><h2 id="workflow-title">از انتخاب سرویس تا <span>شروع کار</span></h2><p>سرویس موردنظر را پیدا کنید، قابلیت‌هایش را بررسی کنید و از طریق لینک اختصاصی یا مسیر دسترسی اعلام‌شده وارد شوید.</p><a href="#services" class="inline-link">مرور سرویس‌ها <svg class="icon icon-sm"><use href="#i-arrow"/></svg></a></div>
+        <ol class="workflow-steps"><li><span>۰۱</span><div><h3>جست‌وجو و انتخاب</h3><p>با فیلترها سرویس مناسب را پیدا کنید.</p></div></li><li><span>۰۲</span><div><h3>بررسی جزئیات</h3><p>کاربردها و قابلیت‌ها را در کارت سرویس ببینید.</p></div></li><li><span>۰۳</span><div><h3>ورود یا درخواست دسترسی</h3><p>از مسیر تأییدشده سرویس استفاده کنید.</p></div></li></ol>
+      </div>
+    </section>
+
+    <section class="container closing-section" aria-labelledby="closing-title">
+      <div class="closing-panel animate-reveal"><div class="closing-glow" aria-hidden="true"></div><div class="closing-copy"><span class="section-label left-label">همراه مسیر نوآوری</span><h2 id="closing-title">آینده را با ابزارهای هوشمند بسازید.</h2><p>همه خدمات این مجموعه در یک نمای واحد؛ سرویس‌های جدید نیز می‌توانند به همین صفحه اضافه شوند.</p></div><a class="button button-gold" href="#services">کاوش خدمات <svg class="icon icon-sm"><use href="#i-arrow"/></svg></a></div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="footer"><div class="container footer-grid"><div class="footer-intro"><a class="footer-brand" href="https://ai.ismc.ir/"><span class="brand-mark">س</span><strong>سامانه مدیریت محتوا</strong></a><p>مرکز معرفی خدمات و زیرساخت‌های هوش مصنوعی ISMC؛ بستری برای کشف راهکارهای تخصصی و ابزارهای کاربردی.</p></div><div><h3>دسترسی سریع</h3><a href="https://ai.ismc.ir/">صفحه اصلی</a><a href="#services">خدمات هوش مصنوعی</a><a href="#advantages">درباره خدمات</a></div><div><h3>دسته‌بندی‌ها</h3><a href="#services" data-jump-filter="model">مدل و داده</a><a href="#services" data-jump-filter="media">صوت و تصویر</a><a href="#services" data-jump-filter="platform">زیرساخت و دانش</a></div><div><h3>اطلاعات</h3><a href="#workflow">راهنمای شروع</a><a href="#" data-pending="لینک ارتباط با پشتیبانی پس از تأیید آدرس اضافه می‌شود.">ارتباط با ما</a><a href="#" data-pending="آدرس مستندات پس از انتشار اضافه می‌شود.">مستندات سرویس‌ها</a></div></div><div class="container footer-bottom"><span>مرکز خدمات هوش مصنوعی ISMC</span><span dir="ltr">ISMC AI SERVICES · 2026</span></div></footer>
+
+  <div class="modal-backdrop" id="serviceModal" hidden><section class="service-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDescription" tabindex="-1"><button class="modal-close icon-button" id="closeModal" type="button" aria-label="بستن جزئیات"><svg class="icon"><use href="#i-close"/></svg></button><div class="modal-visual"><span class="modal-icon" id="modalIcon"></span><span class="modal-en" id="modalEnglish"></span></div><div class="modal-inner"><span class="modal-category" id="modalCategory"></span><h2 id="modalTitle"></h2><p id="modalDescription"></p><h3>موارد استفاده</h3><ul id="modalFeatures"></ul><div class="modal-foot"><a id="modalGo" class="button button-gold" href="#" target="_blank" rel="noopener noreferrer" hidden>ورود به سرویس <svg class="icon icon-sm"><use href="#i-arrow-up"/></svg></a><div id="modalNotice" class="modal-notice"></div></div></div></section></div>
+  <div class="toast" role="status" aria-live="polite" id="toast" hidden></div>
+</body>
+</html>
