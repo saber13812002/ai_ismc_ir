@@ -231,55 +231,55 @@ deploy:
       done
       [ "$fail" -eq 0 ] || exit 1
 
-   # ------------------------------------------------------------------ 7b) guard: بازگشت IP داخلی به bundle
-   # بعد از هر deploy، از دامنهٔ واقعی پنل (ADMIN_URL) HTML صفحهٔ ورود را
-   # می‌گیریم، chunkهای JS آن را می‌خوانیم و اگر IP داخلی (مثل 172.20.x) یا
-   # آدرس مطلق API در JS bake شده باشد، pipeline FAIL می‌شود. این دقیقاً
-   # همان حالتی است که قبلاً «بعد از حل، دوباره برگشته» بود: HTML قدیمی
-   # (cache) chunk قدیمی با آدرس bake‌شده را reference می‌کند و مرورگر CORS
-   # می‌گیرد. بدون DOM در سرور، این ساده‌ترین و مطمئن‌ترین چک ممکن است.
-   - |
-     set -uo pipefail
-     cd "$DEPLOY_DIR"
-     admin_url="$(grep -E '^ADMIN_URL=' .env | head -n1 | cut -d= -f2- || true)"
-     case "$admin_url" in
-       ""|change_me*|localhost*|127.0.0.1*)
-         echo "⏭  guard: ADMIN_URL دامنهٔ واقعی نیست؛ چک رد شد."
-         exit 0
-         ;;
-     esac
-     # HTML صفحهٔ ورود (no-cache تا از cache رفرش نگیریم)
-     html="$(curl -sf --max-time 20 -H 'Cache-Control: no-cache' "$admin_url/login" || true)"
-     if [ -z "$html" ]; then
-       echo "⚠️  guard: HTML /login دریافت نشد؛ چک رد شد."
-       exit 0
-     fi
-     chunks="$(printf '%s' "$html" | grep -oE '/_next/static/chunks/[^"'\'' ]+\.js' | sort -u || true)"
-     if [ -z "$chunks" ]; then
-       echo "⚠️  guard: chunkی در HTML پیدا نشد؛ چک رد شد."
-       exit 0
-     fi
-     found=0
-     while IFS= read -r c; do
-       body="$(curl -sf --max-time 20 "$admin_url$c" || true)"
-       [ -z "$body" ] && continue
-       # IP داخلی یا آدرس مطلق API bake‌شده در JS؟
-       if printf '%s' "$body" | grep -qE '172\.(16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31)\.[0-9.]+|http://(localhost|127\.0\.0\.1):8000|http://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+/api'; then
-         echo "❌ guard: IP داخلی/آدرس مطلق API در chunk bake شده: $c"
-         found=1
-       fi
-     done <<EOF
-     $chunks
-     EOF
-     if [ "$found" -ne 0 ]; then
-       echo "❌ guard شکست خورد: bundle دامنه حاوی آدرس داخلی است → مرورگرها CORS خواهند گرفت."
-       echo "   احتمال ۱: HTML قدیمی cache شده (Cache-Control / reverse-proxy cache). "
-       echo "   احتمال ۲: build قدیمی سرو می‌شود. بررسی: docker compose ps + cache nginx :80."
-       exit 1
-     fi
-     echo "✅ guard: bundle دامنه تمیز است (بدون IP داخلی)."
+    # ------------------------------------------------------------------ 7b) guard: بازگشت IP داخلی به bundle
+    # بعد از هر deploy، از دامنهٔ واقعی پنل (ADMIN_URL) HTML صفحهٔ ورود را
+    # می‌گیریم، chunkهای JS آن را می‌خوانیم و اگر IP داخلی (مثل 172.20.x) یا
+    # آدرس مطلق API در JS bake شده باشد، pipeline FAIL می‌شود. این دقیقاً
+    # همان حالتی است که قبلاً «بعد از حل، دوباره برگشته» بود: HTML قدیمی
+    # (cache) chunk قدیمی با آدرس bake‌شده را reference می‌کند و مرورگر CORS
+    # می‌گیرد. بدون DOM در سرور، این ساده‌ترین و مطمئن‌ترین چک ممکن است.
+    - |
+      set -uo pipefail
+      cd "$DEPLOY_DIR"
+      admin_url="$(grep -E '^ADMIN_URL=' .env | head -n1 | cut -d= -f2- || true)"
+      case "$admin_url" in
+        ""|change_me*|localhost*|127.0.0.1*)
+          echo "⏭  guard: ADMIN_URL دامنهٔ واقعی نیست؛ چک رد شد."
+          exit 0
+          ;;
+      esac
+      # HTML صفحهٔ ورود (no-cache تا از cache رفرش نگیریم)
+      html="$(curl -sf --max-time 20 -H 'Cache-Control: no-cache' "$admin_url/login" || true)"
+      if [ -z "$html" ]; then
+        echo "⚠️  guard: HTML /login دریافت نشد؛ چک رد شد."
+        exit 0
+      fi
+      chunks="$(printf '%s' "$html" | grep -oE '/_next/static/chunks/[^"'\'' ]+\.js' | sort -u || true)"
+      if [ -z "$chunks" ]; then
+        echo "⚠️  guard: chunkی در HTML پیدا نشد؛ چک رد شد."
+        exit 0
+      fi
+      found=0
+      while IFS= read -r c; do
+        body="$(curl -sf --max-time 20 "$admin_url$c" || true)"
+        [ -z "$body" ] && continue
+        # IP داخلی یا آدرس مطلق API bake‌شده در JS؟
+        if printf '%s' "$body" | grep -qE '172\.(16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31)\.[0-9.]+|http://(localhost|127\.0\.0\.1):8000|http://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+/api'; then
+          echo "❌ guard: IP داخلی/آدرس مطلق API در chunk bake شده: $c"
+          found=1
+        fi
+      done <<EOF
+      $chunks
+      EOF
+      if [ "$found" -ne 0 ]; then
+        echo "❌ guard شکست خورد: bundle دامنه حاوی آدرس داخلی است → مرورگرها CORS خواهند گرفت."
+        echo "   احتمال ۱: HTML قدیمی cache شده (Cache-Control / reverse-proxy cache). "
+        echo "   احتمال ۲: build قدیمی سرو می‌شود. بررسی: docker compose ps + cache nginx :80."
+        exit 1
+      fi
+      echo "✅ guard: bundle دامنه تمیز است (بدون IP داخلی)."
 
-   # ------------------------------------------------------------------ final status
+    # ------------------------------------------------------------------ final status
     - |
       set -uo pipefail
       cd "$DEPLOY_DIR"
