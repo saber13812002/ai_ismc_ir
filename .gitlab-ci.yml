@@ -50,7 +50,9 @@ deploy:
       # (در commitهای قدیمی .env track بوده و checkout ممکن است آن را بازنویسی/حذف کند)
       if [ -f .env ]; then cp .env /tmp/.env.deploy-backup; fi
       git fetch origin main
-      git checkout -f origin/main
+      # HEAD را روی branch محلی main نگه می‌داریم تا deploy بعدی شفاف باشد
+      # (checkout مستقیم origin/main باعث detached HEAD و «Already up to date» در git pull دستی می‌شد)
+      git checkout -B main origin/main
       if [ -f /tmp/.env.deploy-backup ]; then
         cp /tmp/.env.deploy-backup .env
         rm -f /tmp/.env.deploy-backup
