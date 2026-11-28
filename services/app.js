@@ -112,7 +112,7 @@ function renderServices(){
   el('emptyState').hidden = matches.length !== 0;
   el('serviceGrid').innerHTML = matches.map((s,index) => `
     <article class="service-card animate-reveal" style="transition-delay:${Math.min(index%4,3)*55}ms">
-      <div class="card-top"><span class="card-category">${escapeHTML(s.category)}</span><span class="card-num">${String(index+1).padStart(2,'0')}</span></div>
+      <div class="card-top"><span class="card-category">${escapeHTML(s.category)}</span></div>
       <div class="card-art"><span class="art-ring"></span>${icon(s.icon)}</div>
       <h3 class="card-title">${escapeHTML(s.title)}</h3>
       <div class="card-en" dir="ltr">${escapeHTML(s.en)}</div>
