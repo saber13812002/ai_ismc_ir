@@ -9,7 +9,7 @@ const SERVICE_LINKS = {
   asr: '', // Set this only after verifying the real ASR landing URL
   ocr: '',
   rag: '',
-  llmhub: '',
+  llmhub: 'https://llmhub.ai.ismc.ir/',
   dataset: '',
   gateway: ''
 };
