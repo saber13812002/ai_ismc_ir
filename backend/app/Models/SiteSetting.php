@@ -12,6 +12,7 @@ class SiteSetting extends Model
         'facebook_url', 'instagram_url', 'telegram_url',
         'footer_text', 'primary_color',
         'hero_content', 'featured_category_ids',
+        'custom_css', 'custom_js',
     ];
 
     protected function casts(): array

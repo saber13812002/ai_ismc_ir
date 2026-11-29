@@ -3,19 +3,42 @@
 import { useState, useEffect } from "react";
 import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
+import { useAuth } from "@/lib/auth-context";
 import CoverImageUploader from "@/components/CoverImageUploader";
 
 export default function SettingsPage() {
+  const { hasRole } = useAuth();
+  const isSuperAdmin = hasRole("مدیر");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [categories, setCategories] = useState<Array<{ id: number; name: string }>>([]);
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    site_name: string;
+    logo: string | null;
+    default_cover_image: string | null;
+    description: string;
+    keywords: string;
+    footer_text: string;
+    hero_content: {
+      title: string;
+      subtitle: string;
+      button_label: string;
+      button_url: string;
+      lead_category_id: string | number;
+      secondary_category_id: string | number;
+      pulse_title: string;
+      pulse_tag: string;
+    };
+    featured_category_ids: number[];
+    custom_css?: string | null;
+    custom_js?: string | null;
+  }>({
     site_name: "",
-    logo: null as string | null,
-    default_cover_image: null as string | null,
+    logo: null,
+    default_cover_image: null,
     description: "",
     keywords: "",
     footer_text: "",
@@ -24,12 +47,14 @@ export default function SettingsPage() {
       subtitle: "",
       button_label: "",
       button_url: "",
-      lead_category_id: "" as string | number,
-      secondary_category_id: "" as string | number,
+      lead_category_id: "",
+      secondary_category_id: "",
       pulse_title: "",
       pulse_tag: "",
     },
-    featured_category_ids: [] as number[],
+    featured_category_ids: [],
+    custom_css: "",
+    custom_js: "",
   });
 
   useEffect(() => {
@@ -55,6 +80,8 @@ export default function SettingsPage() {
             pulse_tag: s.hero_content?.pulse_tag || "",
           },
           featured_category_ids: s.featured_category_ids || [],
+          custom_css: s.custom_css || "",
+          custom_js: s.custom_js || "",
         });
       })
       .catch((err) => setError(getErrorMessage(err)))
@@ -68,7 +95,16 @@ export default function SettingsPage() {
     setSuccess("");
 
     try {
-      await api.put("/settings", form);
+      const payload = { ...form };
+      // مقادیر خالی یا فقط whitespace را قبل از ارسال تمیز می‌کنیم
+      if (isSuperAdmin) {
+        payload.custom_css = (form.custom_css ?? "").trim() === "" ? null : form.custom_css;
+        payload.custom_js = (form.custom_js ?? "").trim() === "" ? null : form.custom_js;
+      } else {
+        delete payload.custom_css;
+        delete payload.custom_js;
+      }
+      await api.put("/settings", payload);
       setSuccess("تنظیمات با موفقیت ذخیره شد.");
     } catch (err) {
       setError(getErrorMessage(err));
@@ -224,6 +260,47 @@ export default function SettingsPage() {
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
+
+        {isSuperAdmin && (
+          <fieldset className="border-t border-gray-100 pt-6 space-y-4">
+            <div>
+              <legend className="text-base font-bold text-gray-800">کدهای اختصاصی (فقط سوپرادمین)</legend>
+              <p className="mt-1 text-xs text-gray-400">
+                این کدها در تمام صفحات سایت عمومی تزریق می‌شوند. کدهای تحلیلی مانند Google Analytics، Microsoft Clarity یا Hotjar را می‌توانید اینجا قرار دهید.
+              </p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="custom_css">Custom CSS</label>
+              <textarea
+                id="custom_css"
+                rows={6}
+                dir="ltr"
+                spellCheck={false}
+                value={form.custom_css ?? ""}
+                onChange={(e) => setForm({ ...form, custom_css: e.target.value })}
+                placeholder="body { direction: rtl; }"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <p className="mt-1 text-xs text-gray-400">داخل تگ head، بعد از استایل‌های اصلی سایت رندر می‌شود.</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="custom_js">Custom JS</label>
+              <textarea
+                id="custom_js"
+                rows={6}
+                dir="ltr"
+                spellCheck={false}
+                value={form.custom_js ?? ""}
+                onChange={(e) => setForm({ ...form, custom_js: e.target.value })}
+                placeholder="<script async src='https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX'></script>"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <p className="mt-1 text-xs text-gray-400">
+                به‌صورت خام (raw HTML) انتهای body رندر می‌شود — مناسب Google Analytics، Microsoft Clarity، Hotjar و اسکریپت‌های مشابه.
+              </p>
+            </div>
+          </fieldset>
+        )}
 
         <div className="flex gap-3">
           <button

@@ -96,6 +96,10 @@ export type SiteSettings = {
   footer_text?: string | null;
   hero_content?: HeroContent | null;
   featured_category_ids?: number[];
+  /** کد CSS اختصاصی سوپرادمین — تزریق در head */
+  custom_css?: string | null;
+  /** کد JS اختصاصی سوپرادمین — تزریق خام (raw) انتهای body */
+  custom_js?: string | null;
 };
 
 export type HeroContent = {

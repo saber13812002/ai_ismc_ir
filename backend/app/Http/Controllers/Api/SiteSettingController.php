@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ForbiddenException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SiteSettingResource;
 use App\Models\SiteSetting;
 use App\Services\FrontendRevalidationService;
+use App\Support\AccessControl;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +22,15 @@ class SiteSettingController extends Controller
 
     public function update(Request $request): SiteSettingResource
     {
+        // فیلدهای custom_css و custom_js فقط مخصوص سوپرادمین (مدیر سیستم) هستند
+        if (
+            $request->has('custom_css') || $request->has('custom_js')
+        ) {
+            if (!$request->user()?->hasRole(AccessControl::ROLE_ADMIN)) {
+                throw new ForbiddenException('ویرایش کد CSS/JS اختصاصی فقط برای سوپرادمین مجاز است.');
+            }
+        }
+
         $settings = SiteSetting::getSettings();
 
         $data = $request->validate([
@@ -46,7 +57,16 @@ class SiteSettingController extends Controller
             'hero_content.pulse_tag' => 'nullable|string|max:100',
             'featured_category_ids' => 'nullable|array|max:6',
             'featured_category_ids.*' => 'integer|exists:categories,id',
+            'custom_css' => 'nullable|string|max:20000',
+            'custom_js' => 'nullable|string|max:50000',
         ]);
+
+        // مقادیر خالی یا فقط whitespace را به null تبدیل می‌کنیم
+        foreach (['custom_css', 'custom_js'] as $field) {
+            if (array_key_exists($field, $data) && is_string($data[$field]) && trim($data[$field]) === '') {
+                $data[$field] = null;
+            }
+        }
 
         $settings->update($data);
         Cache::forget('public:settings');

@@ -27,6 +27,8 @@ class SiteSettingResource extends JsonResource
             'primary_color' => $this->primary_color,
             'hero_content' => $this->hero_content,
             'featured_category_ids' => $this->featured_category_ids ?? [],
+            'custom_css' => $this->custom_css,
+            'custom_js' => $this->custom_js,
             'updated_at' => $this->updated_at,
         ];
     }

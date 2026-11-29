@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Category, MenuItem, SiteSettings } from "@/lib/site-types";
 
@@ -21,6 +21,18 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
   const logo = settings?.logo;
   const footerText = settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`;
   const quickLinks = menus.filter((item) => item.type !== "external").slice(0, 3);
+  const customCss = settings?.custom_css ?? "";
+  const customJs = settings?.custom_js ?? "";
+  const hasCustomCss = customCss.trim() !== "";
+  const hasCustomJs = customJs.trim() !== "";
+  const customStyleElement = useMemo(
+    () => (hasCustomCss ? <style dangerouslySetInnerHTML={{ __html: customCss }} /> : null),
+    [hasCustomCss, customCss],
+  );
+  const customScriptElement = useMemo(
+    () => (hasCustomJs ? <script dangerouslySetInnerHTML={{ __html: customJs }} /> : null),
+    [hasCustomJs, customJs],
+  );
 
   const normalizePath = (value: string) => {
     let path = value;
@@ -57,6 +69,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
 
   return (
     <div className="site-frame">
+      {customStyleElement}
       <header className="site-header" ref={menuRef}>
         <div className="shell-container site-header__inner">
           <Link className="site-brand" href="/" onClick={() => setIsOpen(false)}>
@@ -117,6 +130,8 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
         </div>
         <div className="shell-container site-footer__bottom">{footerText}</div>
       </footer>
+
+      {customScriptElement}
     </div>
   );
 }
