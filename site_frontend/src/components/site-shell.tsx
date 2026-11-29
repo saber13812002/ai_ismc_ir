@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CustomScripts } from "@/components/custom-scripts";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Category, MenuItem, SiteSettings } from "@/lib/site-types";
 
@@ -28,10 +29,6 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
   const customStyleElement = useMemo(
     () => (hasCustomCss ? <style dangerouslySetInnerHTML={{ __html: customCss }} /> : null),
     [hasCustomCss, customCss],
-  );
-  const customScriptElement = useMemo(
-    () => (hasCustomJs ? <script dangerouslySetInnerHTML={{ __html: customJs }} /> : null),
-    [hasCustomJs, customJs],
   );
 
   const normalizePath = (value: string) => {
@@ -131,7 +128,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
         <div className="shell-container site-footer__bottom">{footerText}</div>
       </footer>
 
-      {customScriptElement}
+      {hasCustomJs ? <CustomScripts customJs={customJs} /> : null}
     </div>
   );
 }
