@@ -9,6 +9,7 @@ use App\Models\SiteSetting;
 use App\Services\FrontendRevalidationService;
 use App\Support\AccessControl;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -32,6 +33,11 @@ class SiteSettingController extends Controller
         }
 
         $settings = SiteSetting::getSettings();
+        Log::info('SiteSetting update: starting', [
+            'settings_id' => $settings->id,
+            'user_id' => $request->user()?->id,
+            'input_keys' => array_keys($request->input()),
+        ]);
 
         $data = $request->validate([
             'site_name' => 'nullable|string|max:255',
@@ -53,6 +59,8 @@ class SiteSettingController extends Controller
             'hero_content.subtitle' => 'nullable|string|max:1000',
             'hero_content.button_label' => 'nullable|string|max:100',
             'hero_content.button_url' => 'nullable|string|max:500',
+            'hero_content.lead_category_id' => 'nullable|integer|exists:categories,id',
+            'hero_content.secondary_category_id' => 'nullable|integer|exists:categories,id',
             'hero_content.pulse_title' => 'nullable|string|max:100',
             'hero_content.pulse_tag' => 'nullable|string|max:100',
             'featured_category_ids' => 'nullable|array|max:6',
@@ -65,18 +73,31 @@ class SiteSettingController extends Controller
             'services_body' => 'nullable|string',
         ]);
 
+        Log::info('SiteSetting update: validated data', [
+            'settings_id' => $settings->id,
+            'data_keys' => array_keys($data),
+            'data' => $data,
+        ]);
+
         // مقادیر خالی یا فقط whitespace را به null تبدیل می‌کنیم
-        foreach (['custom_css', 'custom_js'] as $field) {
+        foreach (['custom_css', 'custom_js', 'services_body'] as $field) {
             if (array_key_exists($field, $data) && is_string($data[$field]) && trim($data[$field]) === '') {
                 $data[$field] = null;
             }
         }
 
-        $settings->update($data);
+        $result = $settings->update($data);
+        Log::info('SiteSetting update: result', [
+            'settings_id' => $settings->id,
+            'result' => $result,
+            'was_changed' => $settings->wasChanged(),
+            'changed' => $settings->getChanges(),
+        ]);
+
         Cache::forget('public:settings');
         Cache::forget('public:home');
         $this->revalidation->revalidate(['/']);
 
-        return new SiteSettingResource($settings);
+        return new SiteSettingResource($settings->fresh());
     }
 }

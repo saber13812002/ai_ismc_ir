@@ -10,20 +10,23 @@ class SiteSettingSeeder extends Seeder
 {
     public function run(): void
     {
-        // تنظیمات پیش‌فرض سایت
-        SiteSetting::create([
-            'site_name' => 'سامانه مدیریت محتوا',
-            'description' => 'سامانه مدیریت محتوا و مقالات فارسی',
-            'footer_text' => '© ۱۴۰۳ سامانه مدیریت محتوا. تمامی حقوق محفوظ است.',
-            'primary_color' => '#2563eb',
-            'hero_content' => [
-                'title' => 'رسانه مدیریت محتوا و مقالات تحریریه‌ای',
-                'subtitle' => 'ایده‌ها، تجربه‌ها و داستان‌هایی که پیشرفت‌های تازه می‌سازند.',
-                'button_label' => 'مشاهده مقالات',
-                'button_url' => '/articles',
-            ],
-            'featured_category_ids' => [1, 2, 4],
-        ]);
+        // تنظیمات پیش‌فرض سایت — updateOrCreate برای جلوگیری از ساخت ردیف تکراری
+        SiteSetting::updateOrCreate(
+            ['id' => 1],
+            [
+                'site_name' => 'سامانه مدیریت محتوا',
+                'description' => 'سامانه مدیریت محتوا و مقالات فارسی',
+                'footer_text' => '© ۱۴۰۳ سامانه مدیریت محتوا. تمامی حقوق محفوظ است.',
+                'primary_color' => '#2563eb',
+                'hero_content' => [
+                    'title' => 'رسانه مدیریت محتوا و مقالات تحریریه‌ای',
+                    'subtitle' => 'ایده‌ها، تجربه‌ها و داستان‌هایی که پیشرفت‌های تازه می‌سازند.',
+                    'button_label' => 'مشاهده مقالات',
+                    'button_url' => '/articles',
+                ],
+                'featured_category_ids' => [1, 2, 4],
+            ]
+        );
 
         // منوی اصلی
         MenuItem::create([

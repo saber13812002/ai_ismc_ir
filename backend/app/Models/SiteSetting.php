@@ -29,8 +29,25 @@ class SiteSetting extends Model
      */
     public static function getSettings(): self
     {
-        return self::first() ?? self::create([
-            'site_name' => 'سامانه مدیریت محتوا',
-        ]);
+        $settings = self::orderBy('id')->first();
+
+        if (!$settings) {
+            $settings = self::create([
+                'site_name' => 'سامانه مدیریت محتوا',
+            ]);
+        }
+
+        // پاکسازی دفاعی: اگر چند ردیف وجود دارد (مثلاً از seed تکراری)،
+        // فقط اولین ردیف را نگه می‌داریم تا از ناهماهنگی read/write جلوگیری شود.
+        $extra = self::where('id', '!=', $settings->id)->get();
+        if ($extra->isNotEmpty()) {
+            \Illuminate\Support\Facades\Log::warning('SiteSetting: multiple rows found, cleaning up.', [
+                'keep_id' => $settings->id,
+                'remove_ids' => $extra->pluck('id')->all(),
+            ]);
+            $extra->each->delete();
+        }
+
+        return $settings;
     }
 }
