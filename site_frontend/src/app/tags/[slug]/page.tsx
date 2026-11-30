@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArchivePage } from "@/components/archive-page";
 import { SiteShell } from "@/components/site-shell";
 import { encodePathSegment, getApi } from "@/lib/api";
+import { FALLBACK_SITE_NAME } from "@/lib/site-brand";
 import type { HomePayload, TagArchivePayload } from "@/lib/site-types";
 
 export const revalidate = 60;
@@ -18,17 +19,27 @@ async function getTagData(slug: string) {
   }
 }
 
+async function getSiteName(): Promise<string> {
+  try {
+    const { data } = await getApi<HomePayload>("/home", { revalidate });
+    return data.settings?.site_name?.trim() || FALLBACK_SITE_NAME;
+  } catch {
+    return FALLBACK_SITE_NAME;
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  const siteName = await getSiteName();
 
   try {
     const { data } = await getApi<TagArchivePayload>(`/tags/${encodePathSegment(slug)}`, { revalidate });
     return {
-      title: `${data.tag.name} | مرکز مدیریت`,
-      description: data.tag.description || `خواندنی‌های مرتبط با ${data.tag.name} در مرکز مدیریت`,
+      title: `${data.tag.name} | ${siteName}`,
+      description: data.tag.description || `خواندنی‌های مرتبط با ${data.tag.name} در ${siteName}`,
     };
   } catch {
-    return { title: "برچسب | مرکز مدیریت" };
+    return { title: `برچسب | ${siteName}` };
   }
 }
 

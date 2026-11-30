@@ -4,6 +4,7 @@ import { FeaturedCategoryCard } from "@/components/featured-category-card";
 import { SiteShell } from "@/components/site-shell";
 import { HeroDiscoveryHub } from "@/components/hero-discovery-hub";
 import { getApi } from "@/lib/api";
+import { resolveSiteName } from "@/lib/site-brand";
 import type { HomePayload } from "@/lib/site-types";
 
 export const revalidate = 60;
@@ -28,6 +29,7 @@ export default async function HomePage() {
   const hero = data.home?.hero_content;
   const featuredCategories = data.home?.featured_categories ?? [];
   const pulse = data.home?.pulse ?? null;
+  const siteName = resolveSiteName(data.settings);
 
   return (
     <SiteShell categories={data.categories} menus={data.menus} settings={data.settings}>
@@ -45,13 +47,13 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <HeroDiscoveryHub pulse={pulse} hero={hero} />
+          <HeroDiscoveryHub pulse={pulse} hero={hero} siteName={siteName} />
         </section>
 
-        {leadStory ? <section className="hero-grid" aria-label="داستان‌های منتخب"><ArticleCard article={leadStory} priority variant="hero" /><div className="hero-grid__secondary">{secondaryStories.slice(0, 4).map((article) => <ArticleCard article={article} key={article.id} variant="compact" />)}<blockquote className="hero-quote">«یک روایت دقیق، گاهی آغازِ دیدنِ جهان از زاویه‌ای تازه است.»<cite>تحریریهٔ مرکز مدیریت</cite></blockquote></div></section> : <section className="empty-state" aria-labelledby="empty-title"><span aria-hidden="true">✦</span><h2 id="empty-title">داستانی برای نمایش نداریم</h2><p>اولین محتوای تحریریه به‌زودی اینجا منتشر می‌شود.</p></section>}
-        {featuredCategories.length > 0 && <section className="featured-categories" aria-labelledby="featured-categories-title"><div className="section-heading"><div><p className="eyebrow">انتخاب تحریریه</p><h2 id="featured-categories-title">موضوعات ویژه</h2></div></div><div className="featured-category-grid">{featuredCategories.map((category) => <FeaturedCategoryCard category={category} key={category.id} />)}</div></section>}
+        {leadStory ? <section className="hero-grid" aria-label="داستان‌های منتخب"><ArticleCard article={leadStory} priority variant="hero" siteName={siteName} /><div className="hero-grid__secondary">{secondaryStories.slice(0, 4).map((article) => <ArticleCard article={article} key={article.id} variant="compact" siteName={siteName} />)}<blockquote className="hero-quote">«یک روایت دقیق، گاهی آغازِ دیدنِ جهان از زاویه‌ای تازه است.»<cite>تحریریهٔ {siteName}</cite></blockquote></div></section> : <section className="empty-state" aria-labelledby="empty-title"><span aria-hidden="true">✦</span><h2 id="empty-title">داستانی برای نمایش نداریم</h2><p>اولین محتوای تحریریه به‌زودی اینجا منتشر می‌شود.</p></section>}
+        {featuredCategories.length > 0 && <section className="featured-categories" aria-labelledby="featured-categories-title"><div className="section-heading"><div><p className="eyebrow">انتخاب تحریریه</p><h2 id="featured-categories-title">موضوعات ویژه</h2></div></div><div className="featured-category-grid">{featuredCategories.map((category) => <FeaturedCategoryCard category={category} key={category.id} siteName={siteName} />)}</div></section>}
         <section className="category-section" aria-labelledby="categories-title"><div className="section-heading"><div><p className="eyebrow">مسیرهای خواندن</p><h2 id="categories-title">موضوعات را دنبال کنید</h2></div></div><div className="category-grid">{data.categories.slice(0, 6).map((category) => <Link className="card category-card" href={`/categories/${category.slug}`} key={category.id}><span>۰{category.id}</span><h3>{category.name}</h3><p>{category.description || "مجموعه‌ای از خواندنی‌های منتخب"}</p></Link>)}</div></section>
-        {data.contents.length > 0 && <section className="latest-section" aria-labelledby="latest-title"><div className="section-heading"><div><p className="eyebrow">تازه‌ترین‌ها</p><h2 id="latest-title">برای خواندن امروز</h2></div></div><div className="article-grid">{data.contents.map((article) => <ArticleCard article={article} key={article.id} variant="standard" />)}</div></section>}
+        {data.contents.length > 0 && <section className="latest-section" aria-labelledby="latest-title"><div className="section-heading"><div><p className="eyebrow">تازه‌ترین‌ها</p><h2 id="latest-title">برای خواندن امروز</h2></div></div><div className="article-grid">{data.contents.map((article) => <ArticleCard article={article} key={article.id} variant="standard" siteName={siteName} />)}</div></section>}
       </div>
     </SiteShell>
   );

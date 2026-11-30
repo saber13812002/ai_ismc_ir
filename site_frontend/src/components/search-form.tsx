@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-export function SearchForm({ initialQuery }: { initialQuery: string }) {
+export function SearchForm({ initialQuery, siteName }: { initialQuery: string; siteName?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -23,7 +23,7 @@ export function SearchForm({ initialQuery }: { initialQuery: string }) {
 
   return (
     <form className="editorial-search-form" onSubmit={submitSearch} role="search">
-      <label className="sr-only" htmlFor="editorial-search-input">جست‌وجو در مرکز مدیریت</label>
+      <label className="sr-only" htmlFor="editorial-search-input">جست‌وجو در {siteName || "مطالب"}</label>
       <span aria-hidden="true" className="editorial-search-form__icon">⌕</span>
       <input
         autoComplete="off"

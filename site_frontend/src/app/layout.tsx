@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { GirihBackdrop } from "@/components/ui/GirihBackdrop";
 import { ThemeProvider } from "@/components/theme-provider";
+import { getApi } from "@/lib/api";
+import type { HomePayload } from "@/lib/site-types";
+import { FALLBACK_SITE_NAME } from "@/lib/site-brand";
 import "./globals.css";
 import "./ismc-refresh.css";
 
@@ -26,17 +29,30 @@ const iranYekan = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "مرکز مدیریت",
-    template: "%s | مرکز مدیریت",
-  },
-  description: "رسانهٔ تحریریه‌ای معاصر برای زنان امروز",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  let siteName = FALLBACK_SITE_NAME;
+  let description = "رسانهٔ تحریریه‌ای معاصر";
+
+  try {
+    const { data } = await getApi<HomePayload>("/home", { revalidate: 60 });
+    siteName = data.settings?.site_name?.trim() || siteName;
+    description = data.settings?.description?.trim() || description;
+  } catch {
+    // Fallback values are used when the API is unreachable.
+  }
+
+  return {
+    title: {
+      default: siteName,
+      template: `%s | ${siteName}`,
+    },
+    description,
+  };
+}
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-      <html lang="fa" dir="rtl" suppressHydrationWarning className={`${pinar.variable} ${iranYekan.variable}`}>
+    <html lang="fa" dir="rtl" suppressHydrationWarning className={`${pinar.variable} ${iranYekan.variable}`}>
       <body className="font-sans">
         <ThemeProvider>
           <GirihBackdrop />

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArchivePage } from "@/components/archive-page";
 import { SiteShell } from "@/components/site-shell";
 import { encodePathSegment, getApi } from "@/lib/api";
+import { FALLBACK_SITE_NAME } from "@/lib/site-brand";
 import type { CategoryArchivePayload, HomePayload } from "@/lib/site-types";
 
 export const revalidate = 60;
@@ -18,17 +19,27 @@ async function getCategoryData(slug: string) {
   }
 }
 
+async function getSiteName(): Promise<string> {
+  try {
+    const { data } = await getApi<HomePayload>("/home", { revalidate });
+    return data.settings?.site_name?.trim() || FALLBACK_SITE_NAME;
+  } catch {
+    return FALLBACK_SITE_NAME;
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  const siteName = await getSiteName();
 
   try {
     const { data } = await getApi<CategoryArchivePayload>(`/categories/${encodePathSegment(slug)}`, { revalidate });
     return {
-      title: `${data.category.name} | مرکز مدیریت`,
-      description: data.category.description || `خواندنی‌های دسته‌بندی ${data.category.name} در مرکز مدیریت`,
+      title: `${data.category.name} | ${siteName}`,
+      description: data.category.description || `خواندنی‌های دسته‌بندی ${data.category.name} در ${siteName}`,
     };
   } catch {
-    return { title: "دسته‌بندی | مرکز مدیریت" };
+    return { title: `دسته‌بندی | ${siteName}` };
   }
 }
 

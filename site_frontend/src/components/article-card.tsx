@@ -8,6 +8,7 @@ type ArticleCardProps = {
   article: Article;
   variant?: "hero" | "standard" | "compact";
   priority?: boolean;
+  siteName?: string;
 };
 
 function formatDate(value?: string | null) {
@@ -15,7 +16,7 @@ function formatDate(value?: string | null) {
   return new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(value));
 }
 
-export function ArticleCard({ article, variant = "standard", priority = false }: ArticleCardProps) {
+export function ArticleCard({ article, variant = "standard", priority = false, siteName }: ArticleCardProps) {
   const href = `/articles/${encodeURIComponent(article.slug)}`;
 
   return (
@@ -33,7 +34,7 @@ export function ArticleCard({ article, variant = "standard", priority = false }:
               unoptimized
             />
           ) : (
-            <div className="article-card__placeholder" aria-hidden="true"><span>مرکز مدیریت</span></div>
+            <div className="article-card__placeholder" aria-hidden="true"><span>{siteName || "مرکز مدیریت"}</span></div>
           )}
         </div>
         <div className="article-card__body">

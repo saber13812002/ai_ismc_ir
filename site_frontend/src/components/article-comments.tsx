@@ -6,6 +6,7 @@ import type { Comment } from "@/lib/site-types";
 
 interface ArticleCommentsProps {
   slug: string;
+  siteName?: string;
 }
 
 function formatDate(value?: string | null): string {
@@ -46,7 +47,7 @@ function getAvatarColorClass(name: string): string {
   return AVATAR_COLORS[index];
 }
 
-export function ArticleComments({ slug }: ArticleCommentsProps) {
+export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [count, setCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -342,6 +343,7 @@ export function ArticleComments({ slug }: ArticleCommentsProps) {
                 key={comment.id}
                 comment={comment}
                 onReply={handleStartReply}
+                siteName={siteName}
               />
             ))}
           </div>
@@ -355,9 +357,10 @@ interface CommentCardProps {
   comment: Comment;
   onReply: (id: number, name: string) => void;
   isReply?: boolean;
+  siteName?: string;
 }
 
-function CommentCard({ comment, onReply, isReply = false }: CommentCardProps) {
+function CommentCard({ comment, onReply, isReply = false, siteName }: CommentCardProps) {
   const [likes, setLikes] = useState<number>(0);
   const [hasLiked, setHasLiked] = useState<boolean>(false);
 
@@ -411,7 +414,7 @@ function CommentCard({ comment, onReply, isReply = false }: CommentCardProps) {
               <span className="article-comment-card__author">{comment.name}</span>
               {isEditorial && (
                 <span className="article-comment-card__editorial-badge">
-                  تحریریهٔ مرکز مدیریت
+                  تحریریهٔ {siteName || "مرکز مدیریت"}
                 </span>
               )}
             </div>

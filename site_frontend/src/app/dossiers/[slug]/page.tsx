@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/article-card";
 import { SiteShell } from "@/components/site-shell";
 import { encodePathSegment, getApi } from "@/lib/api";
+import { FALLBACK_SITE_NAME } from "@/lib/site-brand";
 import type { DossierPayload, HomePayload } from "@/lib/site-types";
 
 export const revalidate = 60;
@@ -20,20 +21,30 @@ async function getDossierData(slug: string) {
   }
 }
 
+async function getSiteName(): Promise<string> {
+  try {
+    const { data } = await getApi<HomePayload>("/home", { revalidate: 60 });
+    return data.settings?.site_name?.trim() || FALLBACK_SITE_NAME;
+  } catch {
+    return FALLBACK_SITE_NAME;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const siteName = await getSiteName();
   try {
     const res = await getApi<DossierPayload>(`/dossiers/${encodePathSegment(slug)}`, {
       revalidate: 60,
     });
     const dossier = res.data.dossier;
     return {
-      title: `${dossier.title} | پروندهٔ ویژه مرکز مدیریت`,
-      description: dossier.description || "پروندهٔ ویژه تحریریه مرکز مدیریت",
+      title: `${dossier.title} | پروندهٔ ویژه ${siteName}`,
+      description: dossier.description || `پروندهٔ ویژه تحریریه ${siteName}`,
       openGraph: {
         title: dossier.title,
         description: dossier.description || undefined,
@@ -42,7 +53,7 @@ export async function generateMetadata({
     };
   } catch {
     return {
-      title: "پروندهٔ ویژه | مرکز مدیریت",
+      title: `پروندهٔ ویژه | ${siteName}`,
     };
   }
 }
@@ -122,7 +133,7 @@ export default async function DossierDetailPage({
           ) : (
             <div className="article-grid">
               {contents.map((article) => (
-                <ArticleCard key={article.id} article={article} />
+                <ArticleCard key={article.id} article={article} siteName={shell.settings?.site_name} />
               ))}
             </div>
           )}

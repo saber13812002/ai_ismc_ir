@@ -2,6 +2,7 @@ import { ArticleCard } from "@/components/article-card";
 import { SearchForm } from "@/components/search-form";
 import { SiteShell } from "@/components/site-shell";
 import { getApi } from "@/lib/api";
+import { resolveSiteName } from "@/lib/site-brand";
 import type { HomePayload, SearchPayload } from "@/lib/site-types";
 
 export const revalidate = 60;
@@ -15,15 +16,16 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     query ? getApi<SearchPayload>("/search", { revalidate, searchParams: { q: query } }) : Promise.resolve(null),
   ]);
   const articles = searchResult?.data.contents ?? [];
+  const siteName = resolveSiteName(shell.settings);
 
   return (
     <SiteShell categories={shell.categories} menus={shell.menus} settings={shell.settings}>
       <main className="shell-container search-page">
         <header className="search-page__header">
-          <p className="eyebrow">جست‌وجوی مرکز مدیریت</p>
+          <p className="eyebrow">جست‌وجوی {siteName}</p>
           <h1>در میان روایت‌ها جست‌وجو کنید</h1>
           <p>نام موضوع، تجربه یا پرسش خود را وارد کنید تا به خواندنی‌های مرتبط برسید.</p>
-          <SearchForm initialQuery={query} key={query} />
+          <SearchForm initialQuery={query} key={query} siteName={siteName} />
         </header>
 
         {query ? (

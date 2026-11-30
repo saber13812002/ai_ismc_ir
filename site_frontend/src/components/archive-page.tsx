@@ -6,9 +6,10 @@ type ArchivePageProps = {
   title: string;
   description?: string | null;
   articles: Article[];
+  siteName?: string;
 };
 
-export function ArchivePage({ eyebrow, title, description, articles }: ArchivePageProps) {
+export function ArchivePage({ eyebrow, title, description, articles, siteName }: ArchivePageProps) {
   return (
     <main className="shell-container archive-page">
       <header className="archive-header">
@@ -20,7 +21,7 @@ export function ArchivePage({ eyebrow, title, description, articles }: ArchivePa
       {articles.length ? (
         <section className="archive-results" aria-label={`مطالب ${title}`}>
           <div className="article-grid">
-            {articles.map((article) => <ArticleCard article={article} key={article.id} variant="standard" />)}
+            {articles.map((article) => <ArticleCard article={article} key={article.id} variant="standard" siteName={siteName} />)}
           </div>
         </section>
       ) : (

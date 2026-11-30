@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 
-export function NewsletterBox() {
+export function NewsletterBox({ siteName }: { siteName?: string }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+
+  const name = siteName || "تحریریه";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +37,7 @@ export function NewsletterBox() {
       <div className="newsletter-box__card bg-girih-subtle">
         <div className="newsletter-box__content">
           <span className="newsletter-box__eyebrow">نشریهٔ هفتگی</span>
-          <h3 className="newsletter-box__title">همراهی با تحریریهٔ مرکز مدیریت</h3>
+          <h3 className="newsletter-box__title">همراهی با {name}</h3>
           <p className="newsletter-box__description">
             گزیده‌ای از روایات عمیق، تحلیل‌های اجتماعی و تأملات فرهنگی را هر هفته مستقیماً در صندوق پیام خود دریافت کنید.
           </p>
@@ -52,7 +54,7 @@ export function NewsletterBox() {
                 <span className="newsletter-box__success-icon" aria-hidden="true">
                   ✓
                 </span>
-                <span>پیوستن شما به جمع خوانندگان مرکز مدیریت با موفقیت ثبت شد. سپاس از همراهی شما!</span>
+                <span>پیوستن شما به جمع خوانندگان {name} با موفقیت ثبت شد. سپاس از همراهی شما!</span>
               </motion.div>
             ) : (
               <motion.form

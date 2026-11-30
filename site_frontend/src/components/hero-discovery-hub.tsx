@@ -61,12 +61,13 @@ interface HeroDiscoveryHubProps {
     pulse_title?: string;
     pulse_tag?: string;
   } | null;
+  siteName?: string;
 }
 
-export function HeroDiscoveryHub({ pulse, hero }: HeroDiscoveryHubProps) {
+export function HeroDiscoveryHub({ pulse, hero, siteName }: HeroDiscoveryHubProps) {
   const [activeMode, setActiveMode] = useState<FilterMode>("featured");
 
-  const pulseTitle = hero?.pulse_title || "نبض امروز مرکز مدیریت";
+  const pulseTitle = hero?.pulse_title || "نبض امروز " + (siteName || "مرکز مدیریت");
   const pulseTag = hero?.pulse_tag || "#انتخاب_آگاهانه";
 
   // هر تب مستقیماً از دادهٔ سمت سرور می‌گیرد (آخرین تیک ادمین)
@@ -103,7 +104,7 @@ export function HeroDiscoveryHub({ pulse, hero }: HeroDiscoveryHubProps) {
     formatted = {
       title: selectedArticle.title,
       excerpt: selectedArticle.excerpt || "محتوای برگزیده تحریریه برای مطالعه امروز شما.",
-      author: selectedArticle.author?.name || "تحریریه مرکز مدیریت",
+      author: selectedArticle.author?.name || "تحریریه " + (siteName || "مرکز مدیریت"),
       time: readTimeLabel,
       category: selectedArticle.category?.name || "روایت روز",
       slug: `/articles/${selectedArticle.slug}`,

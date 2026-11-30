@@ -12,6 +12,7 @@ import { QuoteShareTooltip } from "@/components/QuoteShareTooltip";
 import { TextSizeControl } from "@/components/TextSizeControl";
 import { SiteShell } from "@/components/site-shell";
 import { encodePathSegment, getApi } from "@/lib/api";
+import { resolveSiteName } from "@/lib/site-brand";
 import type { Article, HomePayload } from "@/lib/site-types";
 import { estimateReadingTime } from "@/lib/reading-time";
 
@@ -37,6 +38,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
   const { slug } = await params;
   const [{ data: article }, { data: shell }] = await getArticlePageData(slug);
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || "https://ai.ismc.ir";
+  const siteName = resolveSiteName(shell.settings);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -47,11 +49,11 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
     datePublished: article.published_at || new Date().toISOString(),
     author: {
       "@type": "Person",
-      name: article.author?.name || "تحریریه مرکز مدیریت",
+      name: article.author?.name || `تحریریه ${siteName}`,
     },
     publisher: {
       "@type": "Organization",
-      name: shell.settings?.site_name || "مرکز مدیریت",
+      name: siteName,
       logo: {
         "@type": "ImageObject",
         url: `${baseUrl}/logo.png`,
@@ -73,7 +75,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
         <ReadingProgress />
         <header className="article-page__header">
           <div className="article-page__eyebrow">
-            {article.category ? <Link className="chip article-card__category" href={`/categories/${article.category.slug}`}>{article.category.name}</Link> : <span>تحریریهٔ مرکز مدیریت</span>}
+            {article.category ? <Link className="chip article-card__category" href={`/categories/${article.category.slug}`}>{article.category.name}</Link> : <span>تحریریهٔ {siteName}</span>}
             <span aria-hidden="true">/</span>
             <span>خواندنی‌ها</span>
           </div>
@@ -101,8 +103,8 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           />
         </ArticleImageLightbox>
         <EditorialReactions initialReactions={article.reactions} slug={article.slug} />
-        <NewsletterBox />
-        <ArticleComments slug={article.slug} />
+        <NewsletterBox siteName={siteName} />
+        <ArticleComments slug={article.slug} siteName={siteName} />
         <QuoteShareTooltip />
         <ArticleViewTracker slug={article.slug} />
       </article>

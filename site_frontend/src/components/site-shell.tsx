@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CustomScripts } from "@/components/custom-scripts";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Category, MenuItem, SiteSettings } from "@/lib/site-types";
+import { resolveSiteName } from "@/lib/site-brand";
 
 type SiteShellProps = {
   children: React.ReactNode;
@@ -18,7 +19,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const siteName = settings?.site_name || "مرکز مدیریت";
+  const siteName = resolveSiteName(settings);
   const logo = settings?.logo;
   const footerText = settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`;
   const quickLinks = menus.filter((item) => item.type !== "external").slice(0, 3);
