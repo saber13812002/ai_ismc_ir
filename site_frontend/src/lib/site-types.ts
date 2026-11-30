@@ -98,6 +98,14 @@ export type SiteSettings = {
   featured_category_ids?: number[];
   /** کد CSS اختصاصی سوپرادمین — تزریق در head */
   custom_css?: string | null;
+  /** عنوان صفحه خدمات */
+  services_title?: string | null;
+  /** زیرعنوان صفحه خدمات */
+  services_subtitle?: string | null;
+  /** آیکون/تصویر صفحه خدمات */
+  services_icon?: string | null;
+  /** متن کامل (HTML) صفحه خدمات */
+  services_body?: string | null;
   /** کد JS اختصاصی سوپرادمین — تزریق خام (raw) انتهای body */
   custom_js?: string | null;
 };

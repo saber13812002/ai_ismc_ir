@@ -13,6 +13,7 @@ class SiteSetting extends Model
         'footer_text', 'primary_color',
         'hero_content', 'featured_category_ids',
         'custom_css', 'custom_js',
+        'services_title', 'services_subtitle', 'services_icon', 'services_body',
     ];
 
     protected function casts(): array

@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { useAuth } from "@/lib/auth-context";
 import CoverImageUploader from "@/components/CoverImageUploader";
+import TextEditor from "@/components/TextEditor";
 
 export default function SettingsPage() {
   const { hasRole } = useAuth();
@@ -35,6 +36,10 @@ export default function SettingsPage() {
     featured_category_ids: number[];
     custom_css?: string | null;
     custom_js?: string | null;
+    services_title: string;
+    services_subtitle: string;
+    services_icon: string | null;
+    services_body: string;
   }>({
     site_name: "",
     logo: null,
@@ -55,6 +60,10 @@ export default function SettingsPage() {
     featured_category_ids: [],
     custom_css: "",
     custom_js: "",
+    services_title: "",
+    services_subtitle: "",
+    services_icon: null,
+    services_body: "",
   });
 
   useEffect(() => {
@@ -82,6 +91,10 @@ export default function SettingsPage() {
           featured_category_ids: s.featured_category_ids || [],
           custom_css: s.custom_css || "",
           custom_js: s.custom_js || "",
+          services_title: s.services_title || "",
+          services_subtitle: s.services_subtitle || "",
+          services_icon: s.services_icon || null,
+          services_body: s.services_body || "",
         });
       })
       .catch((err) => setError(getErrorMessage(err)))
@@ -206,6 +219,49 @@ export default function SettingsPage() {
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
             <p className="mt-1 text-xs text-gray-400">با نگه‌داشتن Ctrl/Cmd می‌توانید چند دسته را انتخاب کنید.</p>
+          </div>
+        </fieldset>
+
+        <fieldset className="border-t border-gray-100 pt-6 space-y-4">
+          <div>
+            <legend className="text-base font-bold text-gray-800">تنظیمات صفحه خدمات</legend>
+            <p className="mt-1 text-xs text-gray-400">عنوان، زیرعنوان، آیکون و متن کامل صفحه «خدمات» در سایت عمومی.</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">عنوان خدمات</label>
+            <input
+              value={form.services_title}
+              onChange={(e) => setForm({ ...form, services_title: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="خدمات هوش مصنوعی"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">زیرعنوان / توضیح</label>
+            <textarea
+              rows={2}
+              value={form.services_subtitle}
+              onChange={(e) => setForm({ ...form, services_subtitle: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="مجموعه‌ای از خدمات هوش مصنوعی برای کسب‌وکار شما"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">آیکون صفحه خدمات</label>
+            <p className="text-xs text-gray-400 mb-2">تصویر یا آیکونی که در بالای صفحه خدمات نمایش داده می‌شود.</p>
+            <CoverImageUploader
+              value={form.services_icon}
+              onChange={(url) => setForm({ ...form, services_icon: url })}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">متن صفحه خدمات</label>
+            <p className="text-xs text-gray-400 mb-2">محتوای کامل صفحه خدمات (HTML).</p>
+            <TextEditor
+              value={form.services_body}
+              onChange={(value) => setForm({ ...form, services_body: value })}
+              placeholder="متن کامل صفحه خدمات را اینجا بنویسید..."
+            />
           </div>
         </fieldset>
 

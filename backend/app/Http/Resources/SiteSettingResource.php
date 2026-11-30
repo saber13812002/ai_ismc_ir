@@ -29,6 +29,10 @@ class SiteSettingResource extends JsonResource
             'featured_category_ids' => $this->featured_category_ids ?? [],
             'custom_css' => $this->custom_css,
             'custom_js' => $this->custom_js,
+            'services_title' => $this->services_title,
+            'services_subtitle' => $this->services_subtitle,
+            'services_icon' => $this->services_icon,
+            'services_body' => $this->services_body,
             'updated_at' => $this->updated_at,
         ];
     }
