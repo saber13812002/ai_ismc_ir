@@ -59,6 +59,10 @@ class SiteSettingController extends Controller
             'featured_category_ids.*' => 'integer|exists:categories,id',
             'custom_css' => 'nullable|string|max:20000',
             'custom_js' => 'nullable|string|max:50000',
+            'services_title' => 'nullable|string|max:500',
+            'services_subtitle' => 'nullable|string|max:500',
+            'services_icon' => 'nullable|string|max:500',
+            'services_body' => 'nullable|string',
         ]);
 
         // مقادیر خالی یا فقط whitespace را به null تبدیل می‌کنیم
