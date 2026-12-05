@@ -1,23 +1,19 @@
 <!--
-  ============================================================
-  LEGACY / DEPRECATED — NOT SERVED IN PRODUCTION
-  ============================================================
-  This standalone prototype page is NOT the live /services/ page.
+  ISMC SERVICES - PRODUCTION STATIC PAGE
 
-  - It is not mounted, copied, or referenced by any container in
-    docker-compose.yml, by backend/nginx/default.conf, by
-    .gitlab-ci.yml, or by deploy/deploy.sh.
-  - The production /services/ route is served by the Next.js app in
-    site_frontend/ (see site_frontend/src/app/services/page.tsx),
-    which renders branding/title/icon/body dynamically from the
-    site_settings API (no hardcoding).
+  Verified deployment on AI-TOOLS:
+  Nginx serves /services/ directly from:
+  /www/wwwroot/ai.ismc.ir/services/
 
-  The hardcoded strings below (brand mark "س", "سامانه مدیریت محتوا",
-  "ISMC AI SERVICES") are inert — they never reach end users.
+  Routing is configured outside Docker in:
+  /www/server/panel/vhost/nginx/extension/
+  ai.ismc.ir/services-static.conf
 
-  Keep this file only for reference/prototype. If the prototype is
-  no longer needed, the entire services/ directory can be deleted.
-  ============================================================
+  The Next.js services route also exists but is
+  bypassed by the active Nginx location.
+
+  Do not remove this directory without migrating
+  the active production route.
 -->
 <!doctype html>
 <html lang="fa" dir="rtl">
@@ -31,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
-  <script defer src="./app.js"></script>
+  <script defer src="./app.js?v=f5ea9764d605"></script>
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">

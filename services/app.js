@@ -8,7 +8,7 @@ const SERVICE_LINKS = {
   benchmark: '',
   asr: '', // Set this only after verifying the real ASR landing URL
   ocr: '',
-  rag: '',
+  rag: 'https://ai.ismc.ir/ragbench/',
   llmhub: 'https://llmhub.ai.ismc.ir/',
   dataset: '',
   gateway: ''
@@ -40,10 +40,22 @@ const SERVICES = [
     uses:['تبدیل سند اسکن‌شده به متن','آماده‌سازی محتوای استخراج‌شده برای جست‌وجو','پردازش متن در گردش‌کارهای دیجیتال']
   },
   {
-    id:'rag', title:'جست‌وجو و بازیابی دانش', en:'RAG · KNOWLEDGE RETRIEVAL', category:'بازیابی دانش', filter:'platform', icon:'file-search',
-    description:'ترکیب جست‌وجوی معنایی با مدل‌های زبانی برای پاسخ‌گویی مبتنی بر اسناد و دانش اختصاصی.',
-    details:'معرفی زیرساخت‌های بازیابی و تولید پاسخ بر پایه منابع؛ مناسب برای اتصال مدل‌های زبانی به محتوای مرجع.',
-    uses:['جست‌وجوی معنایی در منابع اختصاصی','تولید پاسخ با اتکا به اسناد مرجع','ساخت دستیارهای مبتنی بر پایگاه دانش']
+    id:'rag',
+    title:'سامانه ارزیابی و بنچمارک RAG',
+    en:'RAG BENCHMARK PLATFORM',
+    category:'بازیابی و ارزیابی دانش',
+    filter:'platform',
+    icon:'file-search',
+    description:'آزمایش، ارزیابی و مقایسه معماری‌های بازیابی دانش و تولید پاسخ مبتنی بر اسناد.',
+    details:'بستر تخصصی ارزیابی عملکرد سامانه‌های RAG با استفاده از مجموعه‌داده‌های اختصاصی، معیارهای ارزیابی و گزارش‌های تحلیلی.',
+    uses:[
+      'ساخت و مدیریت مجموعه‌داده‌های ارزیابی',
+      'تولید هوشمند سؤال از اسناد',
+      'آزمایش معماری‌های مختلف RAG',
+      'ارزیابی دقت و کیفیت پاسخ‌ها',
+      'مقایسه عملکرد معماری‌ها',
+      'تحلیل نتایج و گزارش‌های گرافیکی'
+    ]
   },
   {
     id:'llmhub', title:'مرکز مدل‌های زبانی', en:'LLMHUB · MODEL WORKSPACE', category:'دسترسی به مدل‌ها', filter:'platform', icon:'boxes',
@@ -146,9 +158,11 @@ function showService(id){
     el('modalGo').href = url;
     el('modalGo').target = '_blank';
     el('modalGo').rel = 'noopener noreferrer';
+    el('modalNotice').dir = 'ltr';
     el('modalNotice').textContent = url;
   } else {
     el('modalGo').removeAttribute('href');
+    el('modalNotice').dir = 'rtl';
     el('modalNotice').innerHTML = icon('info')+'آدرس دسترسی هنوز ثبت نشده است؛ پس از تأیید توسط تیم فنی اضافه می‌شود.';
   }
   el('serviceModal').hidden = false;
