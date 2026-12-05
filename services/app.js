@@ -9,7 +9,7 @@ const SERVICE_LINKS = {
   asr: '', // Set this only after verifying the real ASR landing URL
   ocr: '',
   rag: '',
-  llmhub: '',
+  llmhub: 'https://llmhub.ai.ismc.ir/',
   dataset: '',
   gateway: ''
 };
@@ -144,7 +144,9 @@ function showService(id){
   el('modalGo').hidden = !url;
   if(url) {
     el('modalGo').href = url;
-    el('modalNotice').textContent = 'آدرس سرویس پیش از انتشار عمومی بررسی شود.';
+    el('modalGo').target = '_blank';
+    el('modalGo').rel = 'noopener noreferrer';
+    el('modalNotice').textContent = url;
   } else {
     el('modalGo').removeAttribute('href');
     el('modalNotice').innerHTML = icon('info')+'آدرس دسترسی هنوز ثبت نشده است؛ پس از تأیید توسط تیم فنی اضافه می‌شود.';
