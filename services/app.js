@@ -7,7 +7,7 @@ const SERVICE_LINKS = {
   finetune: '',
   benchmark: '',
   asr: 'https://ai.ismc.ir/asr/', // Set this only after verifying the real ASR landing URL
-  ocr: '',
+  ocr: 'https://ai.ismc.ir/ocr/',
   rag: 'https://ai.ismc.ir/ragbench/',
   llmhub: 'https://llmhub.ai.ismc.ir/',
   dataset: '',
