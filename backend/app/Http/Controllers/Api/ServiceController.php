@@ -13,10 +13,45 @@ use Illuminate\Http\Request;
 class ServiceController extends Controller
 {
     /**
-     * Display a listing of active services.
+     * Display a listing of services.
+     *
+     * When authenticated (admin panel), returns a paginated response with
+     * meta information and supports search/category filters.
+     * For public requests, returns the flat ordered list.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        if ($request->user()) {
+            $query = Service::query();
+
+            if ($search = $request->query('search')) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                        ->orWhere('en_title', 'like', "%{$search}%")
+                        ->orWhere('slug', 'like', "%{$search}%");
+                });
+            }
+
+            if ($category = $request->query('category')) {
+                $query->where('category', $category);
+            }
+
+            $perPage = min((int) $request->query('per_page', 15), 50);
+            $services = $query->orderBy('sort_order')->paginate($perPage);
+
+            return response()->json([
+                'data' => ServiceResource::collection($services),
+                'meta' => [
+                    'current_page' => $services->currentPage(),
+                    'last_page' => $services->lastPage(),
+                    'per_page' => $services->perPage(),
+                    'total' => $services->total(),
+                    'from' => $services->firstItem() ?? 0,
+                    'to' => $services->lastItem() ?? 0,
+                ],
+            ]);
+        }
+
         $services = Service::active()
             ->ordered()
             ->get();
@@ -40,11 +75,12 @@ class ServiceController extends Controller
     }
 
     /**
-     * Display the specified service.
+     * Display the specified service (by numeric ID or slug).
      */
     public function show(string $slug): JsonResponse
     {
-        $service = Service::where('slug', $slug)->firstOrFail();
+        $column = ctype_digit($slug) ? 'id' : 'slug';
+        $service = Service::where($column, $slug)->firstOrFail();
 
         return response()->json([
             'data' => new ServiceResource($service),

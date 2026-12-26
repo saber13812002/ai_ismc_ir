@@ -165,8 +165,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // مدیریت بخش‌های خدمات - فقط مدیر
     Route::middleware('role:مدیر')->group(function () {
         Route::get('service-sections', [ServiceSectionController::class, 'index']);
+        Route::post('service-sections', [ServiceSectionController::class, 'store']);
         Route::get('service-sections/{id}', [ServiceSectionController::class, 'show']);
         Route::put('service-sections/{id}', [ServiceSectionController::class, 'update']);
         Route::patch('service-sections/{id}', [ServiceSectionController::class, 'update']);
+        Route::delete('service-sections/{id}', [ServiceSectionController::class, 'destroy']);
     });
 });
