@@ -9,6 +9,9 @@ WORKDIR /app
 # مقصد درست داخل شبکهٔ compose است؛ با compose/`--build-arg` قابل تغییر.
 ARG API_PROXY_URL=http://nginx:8000/api
 ENV API_PROXY_URL=$API_PROXY_URL
+# آدرس عمومی سایت برای پیش‌نمایش مدیا (مثلاً https://ai.ismc.ir)
+ARG NEXT_PUBLIC_SITE_URL=https://ai.ismc.ir
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

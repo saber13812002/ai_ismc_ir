@@ -22,7 +22,8 @@ interface Content {
   excerpt: string;
   type: string;
   status: string;
-  category_id: number | null;
+  category_id?: number | null;
+  category?: { id: number; name: string } | null;
   rejection_reason: string | null;
   cover_image: string | null;
   meta_title?: string | null;
@@ -100,7 +101,7 @@ export default function EditContentPage() {
         excerpt: content.excerpt || "",
         type: content.type,
         status: content.status,
-        category_id: content.category_id?.toString() || "",
+        category_id: (content.category?.id ?? content.category_id)?.toString() || "",
         tags: content.tags?.map((t: Tag) => t.id) || [],
         rejection_reason: content.rejection_reason,
         cover_image: content.cover_image || null,

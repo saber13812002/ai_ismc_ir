@@ -3,11 +3,26 @@
  *
  * The backend stores URLs using the internal Docker hostname
  * (e.g. http://nginx:8000/storage/covers/...).  These are not reachable
- * from the browser.  Nginx on the admin panel proxies /storage/ to the
- * backend storage, so we convert any private-host /storage/ URL to a
- * relative path.  This value is also sent back to the API so that
- * future loads don't need re-conversion.
+ * from the browser.  We convert any private-host /storage/ URL to a
+ * relative path so it can be resolved against the correct origin.
+ *
+ * For previews, the public site origin (NEXT_PUBLIC_SITE_URL) is used
+ * because storage files are served from the public site domain, not
+ * the admin panel domain.
  */
+
+/** Public site origin for media previews. Falls back to window.location.origin. */
+export function getSiteOrigin(): string {
+  // NEXT_PUBLIC_SITE_URL is inlined at build time by Next.js
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  }
+  // Fallback for development or when env var is not set
+  if (typeof window !== "undefined") {
+    return window.location.origin;
+  }
+  return "https://ai.ismc.ir";
+}
 
 const PRIVATE_MEDIA_HOSTS = new Set([
   "nginx",
@@ -44,18 +59,20 @@ export function toRelativeMediaUrl(value: string): string {
 }
 
 /**
- * Build a full public URL for previewing a media item on a specific origin.
- * e.g. toPreviewUrl("/storage/covers/abc/image.webp", "https://admin.ai.ismc.ir")
- *   → "https://admin.ai.ismc.ir/storage/covers/abc/image.webp"
+ * Build a full public URL for previewing a media item.
+ * Uses the public site origin (NEXT_PUBLIC_SITE_URL) so images load
+ * correctly from the public domain, not the admin panel domain.
  *
- * Relative URLs are resolved against the given origin.
- * Absolute URLs are returned unchanged.
+ * e.g. toPreviewUrl("/storage/covers/abc/image.webp")
+ *   → "https://ai.ismc.ir/storage/covers/abc/image.webp"
+ *
+ * Relative URLs are resolved against the site origin.
+ * Absolute URLs with non-private hosts are returned unchanged.
  */
-export function toPreviewUrl(
-  value: string | null,
-  origin: string
-): string | null {
+export function toPreviewUrl(value: string | null): string | null {
   if (!value) return null;
+
+  const siteOrigin = getSiteOrigin();
 
   // Already a full absolute URL (non-private host) — use as-is
   if (value.startsWith("http://") || value.startsWith("https://")) {
@@ -64,16 +81,16 @@ export function toPreviewUrl(
       if (!PRIVATE_MEDIA_HOSTS.has(parsed.hostname.toLowerCase())) {
         return value;
       }
-      // Private host — extract relative path and resolve against origin
-      return `${origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      // Private host — extract relative path and resolve against site origin
+      return `${siteOrigin}${parsed.pathname}${parsed.search}${parsed.hash}`;
     } catch {
       return value;
     }
   }
 
-  // Already relative
+  // Already relative — resolve against site origin
   if (value.startsWith("/")) {
-    return `${origin}${value}`;
+    return `${siteOrigin}${value}`;
   }
 
   return value;

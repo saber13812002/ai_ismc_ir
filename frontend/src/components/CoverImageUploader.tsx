@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { useDialog } from "@/components/DialogProvider";
@@ -70,7 +70,7 @@ export default function CoverImageUploader({ value, onChange }: CoverImageUpload
         <div className="w-40 h-28 rounded-lg border border-dashed border-gray-300 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={toPreviewUrl(value, window.location.origin) || value} alt="پیش‌نمایش کاور" className="w-full h-full object-cover" />
+            <img src={toPreviewUrl(value) || value} alt="پیش‌نمایش کاور" className="w-full h-full object-cover" />
           ) : (
             <span className="text-gray-400 text-xs text-center px-2">
               تصویری انتخاب نشده
