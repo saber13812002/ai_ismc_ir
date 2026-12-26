@@ -103,9 +103,9 @@
 }
 
 .services-page .svc-button-outline {
-  background: rgba(255, 255, 255, 0.72);
-  border-color: rgba(var(--svc-gold-rgb), 0.4);
-  color: var(--svc-deep-gold);
+  background: rgba(24, 27, 34, 0.55);
+  border-color: rgba(var(--svc-gold-rgb), 0.36);
+  color: var(--svc-text);
 }
 
 .services-page .svc-button-outline:hover {
@@ -126,7 +126,7 @@
 }
 
 .services-page .svc-section-label {
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold);
   font-size: 11px;
   font-weight: 700;
   display: inline-flex;
@@ -154,8 +154,8 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--svc-deep-gold);
-  box-shadow: 0 0 10px var(--svc-deep-gold);
+  background: var(--svc-gold);
+  box-shadow: 0 0 10px var(--svc-gold);
 }
 
 .services-page .svc-section-heading h2 {
@@ -170,7 +170,7 @@
 
 .services-page .svc-section-heading h2 em {
   font-style: normal;
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold-bright);
   font-family: system-ui, sans-serif;
   font-weight: 700;
   font-size: 0.9em;
@@ -191,8 +191,8 @@
   overflow: hidden;
   border-bottom: 1px solid var(--border-subtle);
   background:
-    radial-gradient(ellipse 49% 80% at 31% 55%, rgba(181, 116, 42, 0.09), transparent 79%),
-    linear-gradient(180deg, rgba(251, 249, 245, 0.4), rgba(243, 239, 234, 0.55));
+    radial-gradient(ellipse 49% 80% at 31% 55%, rgba(181, 116, 42, 0.075), transparent 79%),
+    linear-gradient(180deg, rgba(19, 23, 30, 0.15), rgba(11, 14, 20, 0.35));
 }
 
 .services-page .svc-hero::before {
@@ -200,7 +200,7 @@
   inset: 0;
   position: absolute;
   pointer-events: none;
-  background: linear-gradient(105deg, transparent 10%, rgba(198, 145, 73, 0.05) 50%, transparent 90%);
+  background: linear-gradient(105deg, transparent 10%, rgba(198, 145, 73, 0.03) 50%, transparent 90%);
 }
 
 .services-page .svc-hero-layout {
@@ -223,10 +223,10 @@
   align-items: center;
   gap: 10px;
   padding: 7px 14px;
-  background: rgba(var(--svc-gold-rgb), 0.1);
-  border: 1px solid rgba(var(--svc-gold-rgb), 0.4);
+  background: rgba(var(--svc-gold-rgb), 0.07);
+  border: 1px solid rgba(var(--svc-gold-rgb), 0.25);
   border-radius: 100px;
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold-bright);
   font-size: 11px;
   font-weight: 700;
 }
@@ -239,7 +239,7 @@
 .services-page .svc-eyebrow-spark {
   display: grid;
   place-items: center;
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold-bright);
 }
 
 .services-page .svc-hero h1 {
@@ -254,14 +254,14 @@
 }
 
 .services-page .svc-hero h1 span {
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold-bright);
   display: block;
-  text-shadow: 0 0 43px rgba(var(--svc-gold-rgb), 0.14);
+  text-shadow: 0 0 43px rgba(var(--svc-gold-rgb), 0.08);
 }
 
 .services-page .svc-hero-lead {
   font-size: 14px;
-  color: var(--text-muted);
+  color: var(--svc-body);
   line-height: 2.35;
   max-width: 580px;
   margin: 0;
@@ -286,10 +286,10 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid var(--border-subtle);
+  background: rgba(20, 24, 33, 0.72);
+  border: 1px solid rgba(139, 149, 177, 0.18);
   border-radius: 30px;
-  color: var(--text-muted);
+  color: #aeb6c5;
   padding: 5px 14px;
   font-size: 10px;
   font-weight: 500;
@@ -297,7 +297,7 @@
 }
 
 .services-page .svc-hero-tags span svg {
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold);
 }
 
 .services-page .svc-hero-tags .ltr {
@@ -439,16 +439,16 @@
   display: flex;
   gap: 9px;
   align-items: center;
-  color: var(--text-muted);
+  color: #9699a1;
   text-decoration: none;
 }
 
 .services-page .svc-hero-scroll a:hover {
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold-bright);
 }
 
 .services-page .svc-hero-scroll .icon {
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold);
 }
 
 .services-page .svc-hero-line {
@@ -495,10 +495,10 @@
 }
 
 .services-page .svc-filter {
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(146, 155, 176, 0.18);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.82);
-  color: var(--text-muted);
+  background: rgba(24, 29, 39, 0.71);
+  color: #aab2c1;
   min-height: 41px;
   padding: 7px 17px;
   font-size: 11px;
@@ -509,14 +509,14 @@
 }
 
 .services-page .svc-filter:hover {
-  border-color: rgba(var(--svc-gold-rgb), 0.55);
-  color: var(--text-primary);
+  border-color: rgba(var(--svc-gold-rgb), 0.45);
+  color: var(--svc-text);
 }
 
 .services-page .svc-filter.is-selected {
-  color: #8a5f22;
-  border-color: rgba(var(--svc-gold-rgb), 0.65);
-  background: rgba(var(--svc-gold-rgb), 0.16);
+  color: #f0cd8f;
+  border-color: rgba(var(--svc-gold-rgb), 0.5);
+  background: rgba(var(--svc-gold-rgb), 0.12);
 }
 
 .services-page .svc-search {
@@ -528,19 +528,19 @@
   max-width: 320px;
   flex: 1;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid var(--border-subtle);
+  background: rgba(24, 29, 39, 0.75);
+  border: 1px solid rgba(146, 155, 176, 0.2);
   padding: 0 11px;
-  color: var(--text-muted);
+  color: #969eac;
 }
 
 .services-page .svc-search:focus-within {
-  border-color: var(--svc-deep-gold);
+  border-color: var(--svc-gold);
   box-shadow: 0 0 0 3px rgba(var(--svc-gold-rgb), 0.18);
 }
 
 .services-page .svc-search .icon {
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold);
 }
 
 .services-page .svc-search input {
@@ -556,14 +556,14 @@
 }
 
 .services-page .svc-search input::placeholder {
-  color: #a8a29e;
+  color: #818b9b;
 }
 
 .services-page .svc-search kbd {
   min-width: 18px;
   line-height: 20px;
   text-align: center;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(142, 152, 180, 0.25);
   border-radius: 4px;
   font-size: 10px;
   direction: ltr;
@@ -576,7 +576,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  color: var(--text-muted);
+  color: #7e899b;
   font-size: 11px;
 }
 
@@ -807,7 +807,7 @@
 }
 
 .services-page .svc-empty > .icon {
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold);
   width: 42px;
   height: 42px;
   margin: auto;
@@ -842,20 +842,20 @@
 }
 
 .services-page .svc-advantage {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: rgba(22, 26, 36, 0.81);
+  border: 1px solid rgba(143, 154, 176, 0.18);
   border-radius: 15px;
   min-height: 193px;
   text-align: center;
   padding: 23px 17px;
   transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
-  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.03);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
 .services-page .svc-advantage:hover {
   transform: translateY(-5px);
-  border-color: rgba(var(--svc-gold-rgb), 0.55);
-  box-shadow: 0 12px 30px rgba(28, 25, 23, 0.07);
+  border-color: rgba(var(--svc-gold-rgb), 0.35);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
 }
 
 .services-page .svc-advantage-icon {
@@ -864,7 +864,8 @@
   display: grid;
   place-items: center;
   margin: auto;
-  color: var(--svc-deep-gold);
+  color: var(--svc-gold-bright);
+  filter: drop-shadow(0 0 10px rgba(var(--svc-gold-rgb), 0.2));
 }
 
 .services-page .svc-advantage-icon .icon {
@@ -1332,6 +1333,221 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* ============================================================
+   Light theme variant — mirrors the legacy page's
+   html[data-theme="light"] rules, scoped to .services-page.
+   Follows the site theme toggle (data-theme on <html>).
+   ============================================================ */
+
+/* --- Page & section base --- */
+html[data-theme="light"] .services-page {
+  --svc-text: #25252a;
+  --svc-body: #555c68;
+  --svc-muted: #717781;
+  --svc-line: #d8cbb8;
+}
+
+/* --- Hero --- */
+html[data-theme="light"] .services-page .svc-hero {
+  background: radial-gradient(ellipse 49% 80% at 31% 55%, rgba(181, 116, 42, 0.12), transparent 79%);
+}
+html[data-theme="light"] .services-page .svc-hero h1 span {
+  color: var(--svc-deep-gold);
+}
+html[data-theme="light"] .services-page .svc-section-heading h2 em {
+  color: #a77935;
+}
+html[data-theme="light"] .services-page .svc-eyebrow {
+  background: rgba(var(--svc-gold-rgb), 0.12);
+  border-color: rgba(var(--svc-gold-rgb), 0.45);
+  color: var(--svc-deep-gold);
+}
+html[data-theme="light"] .services-page .svc-hero-tags span {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+html[data-theme="light"] .services-page .svc-hero-visual-sign {
+  background: rgba(33, 36, 44, 0.9);
+}
+
+/* --- Toolbar: filters & search --- */
+html[data-theme="light"] .services-page .svc-filter,
+html[data-theme="light"] .services-page .svc-search,
+html[data-theme="light"] .services-page .svc-hero-tags span {
+  background: rgba(255, 255, 255, 0.8);
+}
+html[data-theme="light"] .services-page .svc-filter.is-selected {
+  color: #8a5f22;
+  border-color: rgba(var(--svc-gold-rgb), 0.5);
+  background: rgba(var(--svc-gold-rgb), 0.12);
+}
+
+/* --- Service cards: cream gradient, dark text --- */
+html[data-theme="light"] .services-page .svc-card {
+  background: linear-gradient(155deg, #fffefb, #f6f0e5);
+  border-color: #d8cbb8;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.6), 0 16px 40px rgba(88, 66, 35, 0.08);
+}
+html[data-theme="light"] .services-page .svc-card:hover,
+html[data-theme="light"] .services-page .svc-card:focus-within {
+  border-color: rgba(var(--svc-gold-rgb), 0.55);
+  box-shadow: 0 23px 48px rgba(88, 66, 35, 0.16), 0 0 32px rgba(var(--svc-gold-rgb), 0.12);
+}
+html[data-theme="light"] .services-page .svc-card-title {
+  color: #22232a;
+}
+html[data-theme="light"] .services-page .svc-card-desc {
+  color: #69717d;
+}
+html[data-theme="light"] .services-page .svc-card-en {
+  color: #82808a;
+}
+html[data-theme="light"] .services-page .svc-card-num {
+  color: #9a948a;
+}
+html[data-theme="light"] .services-page .svc-card-category {
+  color: var(--svc-deep-gold);
+  border-color: rgba(var(--svc-gold-rgb), 0.35);
+  background: rgba(var(--svc-gold-rgb), 0.1);
+}
+html[data-theme="light"] .services-page .svc-card-footer {
+  border-top-color: rgba(131, 120, 100, 0.18);
+}
+html[data-theme="light"] .services-page .svc-card-action {
+  color: #8a5f22;
+}
+html[data-theme="light"] .services-page .svc-card-arrow {
+  color: #9a948a;
+}
+html[data-theme="light"] .services-page .svc-card-art .icon {
+  stroke: var(--svc-deep-gold);
+  filter: drop-shadow(0 0 8px rgba(var(--svc-gold-rgb), 0.25));
+}
+html[data-theme="light"] .services-page .svc-art-ring {
+  border-color: rgba(var(--svc-gold-rgb), 0.22);
+}
+html[data-theme="light"] .services-page .svc-card:hover .svc-art-ring {
+  border-color: rgba(var(--svc-gold-rgb), 0.45);
+}
+
+/* --- Empty state --- */
+html[data-theme="light"] .services-page .svc-empty {
+  background: var(--bg-surface);
+  border-color: rgba(var(--svc-gold-rgb), 0.45);
+}
+
+/* --- Advantages --- */
+html[data-theme="light"] .services-page .svc-advantage {
+  background: linear-gradient(155deg, #fffefb, #f6f0e5);
+  border-color: #d8cbb8;
+}
+html[data-theme="light"] .services-page .svc-advantage-icon {
+  color: var(--svc-deep-gold);
+}
+
+/* --- Workflow panel: light cream --- */
+html[data-theme="light"] .services-page .svc-workflow-panel {
+  background: linear-gradient(140deg, #fff9ed, #f1eadf);
+  border-color: rgba(var(--svc-gold-rgb), 0.35);
+  box-shadow: 0 24px 60px rgba(88, 66, 35, 0.1);
+}
+html[data-theme="light"] .services-page .svc-workflow-copy .svc-section-label {
+  color: var(--svc-deep-gold);
+}
+html[data-theme="light"] .services-page .svc-workflow-copy h2 {
+  color: var(--text-primary);
+}
+html[data-theme="light"] .services-page .svc-workflow-copy p {
+  color: #69717d;
+}
+html[data-theme="light"] .services-page .svc-inline-link {
+  color: var(--svc-deep-gold);
+}
+html[data-theme="light"] .services-page .svc-workflow-steps li > span {
+  color: var(--svc-deep-gold);
+  border-color: rgba(var(--svc-gold-rgb), 0.55);
+  background: #fffaf1;
+  box-shadow: 0 0 0 5px #f7f1e6, 0 0 22px rgba(var(--svc-gold-rgb), 0.18);
+}
+html[data-theme="light"] .services-page .svc-workflow-steps h3 {
+  color: var(--text-primary);
+}
+html[data-theme="light"] .services-page .svc-workflow-steps p {
+  color: #69717d;
+}
+
+/* --- Closing CTA: warm light gold --- */
+html[data-theme="light"] .services-page .svc-closing-panel {
+  background: linear-gradient(110deg, #f2dec0, #fff8eb 54%, #fffdfa);
+  border-color: rgba(var(--svc-gold-rgb), 0.55);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.7), 0 24px 45px rgba(150, 110, 50, 0.14);
+}
+html[data-theme="light"] .services-page .svc-closing-panel::before,
+html[data-theme="light"] .services-page .svc-closing-panel::after {
+  border-color: rgba(161, 114, 54, 0.2);
+}
+html[data-theme="light"] .services-page .svc-closing-glow {
+  background: rgba(var(--svc-gold-rgb), 0.35);
+}
+html[data-theme="light"] .services-page .svc-closing-copy .svc-section-label {
+  color: var(--svc-deep-gold);
+}
+html[data-theme="light"] .services-page .svc-closing-copy h2 {
+  color: #2a2118;
+}
+html[data-theme="light"] .services-page .svc-closing-copy p {
+  color: #7a6a52;
+}
+
+/* --- Modal --- */
+html[data-theme="light"] .services-page .svc-modal {
+  background: #fffaf2;
+  border-color: rgba(var(--svc-gold-rgb), 0.4);
+}
+html[data-theme="light"] .services-page .svc-modal-close {
+  background: rgba(255, 250, 242, 0.7);
+  border-color: rgba(131, 120, 100, 0.3);
+  color: var(--svc-deep-gold);
+}
+html[data-theme="light"] .services-page .svc-modal-visual {
+  background: radial-gradient(ellipse at center, #f6e1b9, #fff7ea 70%);
+  border-bottom-color: rgba(var(--svc-gold-rgb), 0.3);
+}
+html[data-theme="light"] .services-page .svc-modal-icon .icon {
+  stroke: var(--svc-deep-gold);
+  filter: drop-shadow(0 0 12px rgba(var(--svc-gold-rgb), 0.3));
+}
+html[data-theme="light"] .services-page .svc-modal-en {
+  color: #a17236;
+}
+html[data-theme="light"] .services-page .svc-modal-category {
+  color: var(--svc-deep-gold);
+}
+html[data-theme="light"] .services-page .svc-modal-inner h2 {
+  color: var(--text-primary);
+}
+html[data-theme="light"] .services-page .svc-modal-inner > p {
+  color: #59616b;
+}
+html[data-theme="light"] .services-page .svc-modal-inner h3 {
+  color: var(--text-primary);
+}
+html[data-theme="light"] .services-page .svc-modal-inner li {
+  color: #59616b;
+}
+html[data-theme="light"] .services-page .svc-modal-foot {
+  border-top-color: rgba(131, 120, 100, 0.2);
+}
+html[data-theme="light"] .services-page .svc-modal-notice {
+  color: #6b7280;
+}
+
+/* --- Hero scroll hint --- */
+html[data-theme="light"] .services-page .svc-hero-scroll a:hover {
+  color: var(--svc-deep-gold);
 }
 
 /* ── Responsive ── */
