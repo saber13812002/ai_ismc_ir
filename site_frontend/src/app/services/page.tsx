@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
+import { ServicesIconSprite, isServiceIcon } from "@/components/services-icons";
+import { ServicesExplorer, type ExplorerService } from "@/components/services-explorer";
 import { getApi } from "@/lib/api";
 import type { HomePayload } from "@/lib/site-types";
 import "@/app/services-page.css";
@@ -7,18 +9,7 @@ import "@/app/services-page.css";
 export const revalidate = 300;
 export const dynamic = "force-dynamic";
 
-type ServiceItem = {
-  id: number;
-  title: string;
-  slug: string;
-  description: string;
-  details?: string;
-  category?: string;
-  filter?: string;
-  icon?: string;
-  link?: string | null;
-  uses?: string[];
-};
+type ServiceItem = ExplorerService;
 
 type SectionItem = {
   id: number;
@@ -42,6 +33,21 @@ const FALLBACK_TITLE = "خدمات هوش مصنوعی";
 const FALLBACK_SUBTITLE = "مجموعه‌ای از خدمات هوش مصنوعی برای رشد کسب‌وکار شما";
 
 const API_BASE = process.env.SITE_API_URL || "http://localhost:8000/api/v1";
+
+/**
+ * English subtitles fallback (legacy static page values), keyed by Persian
+ * title. Used when the backend `en_title` column is not populated yet.
+ */
+const EN_TITLE_FALLBACK: Record<string, string> = {
+  "پایپ‌لاین فاین‌تیون": "FINE-TUNING PIPELINE",
+  "پایپ‌لاین بنچمارک": "BENCHMARK PIPELINE",
+  "تبدیل گفتار به متن": "ASR · SPEECH TO TEXT",
+  "استخراج متن از تصویر": "OCR · DOCUMENT INTELLIGENCE",
+  "سامانه ارزیابی و بنچمارک RAG": "RAG BENCHMARK PLATFORM",
+  "مرکز مدل‌های زبانی": "LLMHUB · MODEL WORKSPACE",
+  "پایپ‌لاین تولید داده": "DATASET GENERATION PIPELINE",
+  "دروازه API مدل‌ها": "AI MODEL API GATEWAY",
+};
 
 async function fetchServicesPageData(): Promise<ServicesPageApiResponse | null> {
   try {
@@ -75,6 +81,22 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+function Icon({ name, className = "icon" }: { name?: string; className?: string }) {
+  if (!isServiceIcon(name)) return null;
+  return (
+    <svg aria-hidden="true" className={className}>
+      <use href={`#i-${name}`} />
+    </svg>
+  );
+}
+
+/** Split a title on a separator so the second half renders as a gold span. */
+function splitTitleGold(title: string, separator: string): [string, string] {
+  const idx = title.indexOf(separator);
+  if (idx === -1) return [title, ""];
+  return [title.slice(0, idx).trim(), title.slice(idx + separator.length).trim()];
+}
+
 export default async function ServicesPage() {
   const [data, homeResult] = await Promise.all([
     fetchServicesPageData(),
@@ -82,7 +104,10 @@ export default async function ServicesPage() {
   ]);
 
   const homeData = homeResult?.data;
-  const services = data?.services || [];
+  const services = (data?.services || []).map((s) => ({
+    ...s,
+    en_title: s.en_title || EN_TITLE_FALLBACK[s.title] || null,
+  }));
   const sections = data?.sections || {};
 
   const heroSection = sections.hero?.[0];
@@ -94,161 +119,225 @@ export default async function ServicesPage() {
   const heroSubtitle = heroSection?.subtitle || FALLBACK_SUBTITLE;
   const heroContent = heroSection?.content || {};
 
+  const [heroTitlePrefix, heroTitleGold] = splitTitleGold(heroTitle, "برای");
+
+  const heroButtons: Array<{ href: string; text: string; style?: string }> =
+    heroContent.buttons?.length
+      ? heroContent.buttons
+      : [
+          { text: "مشاهده خدمات", href: "#services", style: "gold" },
+          { text: "چطور شروع کنیم؟", href: "#workflow", style: "outline" },
+        ];
+
+  const heroTags: Array<{ icon?: string; text: string }> = heroContent.tags?.length
+    ? heroContent.tags
+    : [
+        { icon: "layers", text: "۸ خدمت معرفی‌شده" },
+        { icon: "building", text: "راهکارهای سازمانی" },
+        { icon: "code", text: "API & AI" },
+      ];
+
+  const heroImage = heroContent.image || "/services/assets/ai-core.png";
+
   const advantagesItems: Array<{ icon?: string; title: string; description: string }> =
     advantagesSection?.content?.items || [];
 
-  const workflowSteps: Array<{ title: string; number: string; description: string }> =
+  const workflowSteps: Array<{ title: string; number?: string; description: string }> =
     workflowSection?.content?.steps || [];
+
+  const [workflowTitlePrefix, workflowTitleGold] = splitTitleGold(
+    workflowSection?.title || "از انتخاب سرویس تا شروع کار",
+    "تا",
+  );
 
   const ctaContent = ctaSection?.content || {};
 
   return (
-    <SiteShell categories={homeData?.categories || []} menus={homeData?.menus || []} settings={homeData?.settings || null}>
+    <SiteShell
+      categories={homeData?.categories || []}
+      menus={homeData?.menus || []}
+      settings={homeData?.settings || null}
+    >
       <div className="services-page">
-        {/* Hero Section */}
-        <section className="services-hero">
-          <div className="shell-container">
-            <div className="services-hero__content">
-              {heroContent.eyebrow && <p className="eyebrow">{heroContent.eyebrow}</p>}
-              <h1>{heroTitle}</h1>
-              <p className="services-hero__subtitle">{heroSubtitle}</p>
-              {heroContent.image && (
-                <div className="services-hero__visual">
-                  <img src={heroContent.image} alt={heroContent.image_alt || heroTitle} />
-                </div>
-              )}
-              {heroContent.buttons && heroContent.buttons.length > 0 && (
-                <div className="services-hero__actions">
-                  {heroContent.buttons.map((btn: { href: string; text: string; style?: string }, i: number) => (
-                    <a key={i} href={btn.href} className={`button ${btn.style === "gold" ? "primary" : "outline"}`}>
-                      {btn.text}
-                    </a>
-                  ))}
-                </div>
-              )}
+        <ServicesIconSprite />
+
+        {/* ── Hero ── */}
+        <section className="svc-hero" aria-labelledby="svc-hero-title">
+          <div className="shell-container svc-hero-layout">
+            <div className="svc-hero-copy animate-reveal">
+              <div className="svc-eyebrow">
+                <span className="svc-eyebrow-spark">
+                  <Icon name="spark" className="icon icon-xs" />
+                </span>
+                {heroContent.eyebrow || "مرکز خدمات هوش مصنوعی ISMC"}
+              </div>
+              <h1 id="svc-hero-title">
+                {heroTitleGold ? (
+                  <>
+                    {heroTitlePrefix}{" "}
+                    <span>{heroTitleGold}</span>
+                  </>
+                ) : (
+                  heroTitle
+                )}
+              </h1>
+              <p className="svc-hero-lead">{heroSubtitle}</p>
+              <div className="svc-hero-cta">
+                {heroButtons.map((btn, i) => (
+                  <a
+                    key={i}
+                    href={btn.href}
+                    className={`svc-button ${btn.style === "gold" ? "svc-button-gold" : "svc-button-outline"}`}
+                  >
+                    {btn.style === "gold" ? <Icon name="arrow" className="icon icon-sm" /> : null}
+                    {btn.text}
+                    {btn.style !== "gold" ? <Icon name="arrow-up" className="icon icon-sm" /> : null}
+                  </a>
+                ))}
+              </div>
+              <div className="svc-hero-tags">
+                {heroTags.map((tag, i) => (
+                  <span key={i} className={/[A-Za-z]/.test(tag.text) ? "ltr" : undefined}>
+                    <Icon name={tag.icon} className="icon icon-sm" /> {tag.text}
+                  </span>
+                ))}
+              </div>
             </div>
+            <div
+              className="svc-hero-visual animate-reveal"
+              aria-label="نمای سه‌بعدی از پردازنده هوش مصنوعی و خدمات اطراف آن"
+            >
+              <span className="svc-visual-aura" />
+              <span className="svc-orbit svc-orbit-one" />
+              <span className="svc-orbit svc-orbit-two" />
+              <span className="svc-orbit-dot svc-orbit-dot-one" />
+              <span className="svc-orbit-dot svc-orbit-dot-two" />
+              <img
+                src={heroImage}
+                alt={heroContent.image_alt || "تصویر مفهومی تراشه هوش مصنوعی با نور طلایی"}
+                width={402}
+                height={361}
+                fetchPriority="high"
+              />
+              <div className="svc-hero-visual-sign svc-visual-sign-top">
+                AI <span>powered</span>
+              </div>
+              <div className="svc-hero-visual-sign svc-visual-sign-bottom">
+                <span className="svc-live-indicator" /> Intelligence Engine
+              </div>
+            </div>
+          </div>
+          <div className="shell-container svc-hero-scroll">
+            <span className="svc-hero-line" />
+            <a href="#services" aria-label="رفتن به فهرست خدمات">
+              <Icon name="mouse" className="icon icon-sm" /> برای مشاهده خدمات پایین بروید
+            </a>
+            <span className="svc-hero-line" />
           </div>
         </section>
 
-        {/* Services Section */}
-        <section className="services-section">
+        {/* ── Services + filters + search ── */}
+        <section className="svc-section svc-services-section" id="services" aria-labelledby="svc-services-title">
           <div className="shell-container">
-            <div className="section-heading">
-              <h2>خدمات ما</h2>
-              <p>ابزارهای تخصصی برای توسعه، پردازش، ارزیابی و بهره‌برداری از هوش مصنوعی</p>
+            <div className="svc-section-heading animate-reveal">
+              <span className="svc-section-label">
+                <span /> خدمات ما <span />
+              </span>
+              <h2 id="svc-services-title">
+                مجموعه خدمات هوش مصنوعی <em>ISMC</em>
+              </h2>
+              <p>
+                ابزارهای تخصصی برای توسعه، پردازش، ارزیابی و بهره‌برداری از هوش مصنوعی در پروژه‌های
+                پژوهشی و سازمانی.
+              </p>
             </div>
-
-            {/* Filter Buttons */}
-            <div className="services-filters">
-              <button className="filter-btn is-active" data-filter="all">همه خدمات</button>
-              <button className="filter-btn" data-filter="model">توسعه و ارزیابی</button>
-              <button className="filter-btn" data-filter="media">پردازش صوت و تصویر</button>
-              <button className="filter-btn" data-filter="platform">دانش و زیرساخت</button>
-            </div>
-
-            {/* Services Grid */}
-            <div className="services-grid">
-              {services.length > 0 ? (
-                services.map((service) => (
-                  <article key={service.id} className="service-card" data-category={service.filter || service.category}>
-                    <div className="service-card__header">
-                      <span className="service-card__category">{service.category}</span>
-                      {service.icon && (
-                        <div className="service-card__icon">
-                          <span className="icon-placeholder">{service.icon}</span>
-                        </div>
-                      )}
-                    </div>
-                    <h3 className="service-card__title">{service.title}</h3>
-                    <p className="service-card__description">{service.description}</p>
-                    {service.uses && service.uses.length > 0 && (
-                      <ul className="service-card__features">
-                        {service.uses.slice(0, 3).map((feature, idx) => (
-                          <li key={idx}>{feature}</li>
-                        ))}
-                      </ul>
-                    )}
-                    <div className="service-card__footer">
-                      {service.link ? (
-                        <a href={service.link} target="_blank" rel="noopener noreferrer" className="service-card__link">
-                          مشاهده سرویس
-                        </a>
-                      ) : (
-                        <span className="service-card__pending">به‌زودی</span>
-                      )}
-                    </div>
-                  </article>
-                ))
-              ) : (
-                <div className="services-empty">
-                  <p>هیچ خدمتی یافت نشد.</p>
-                </div>
-              )}
-            </div>
+            <ServicesExplorer services={services} />
           </div>
         </section>
 
-        {/* Advantages Section */}
+        {/* ── Advantages ── */}
         {advantagesItems.length > 0 && (
-          <section className="advantages-section">
+          <section className="svc-section svc-advantages-section" id="advantages" aria-labelledby="svc-advantages-title">
             <div className="shell-container">
-              <div className="section-heading">
-                <h2>{advantagesSection?.title || "چرا ما؟"}</h2>
+              <div className="svc-section-heading animate-reveal">
+                <span className="svc-section-label">
+                  <span /> چرا ISMC؟ <span />
+                </span>
+                <h2 id="svc-advantages-title">{advantagesSection?.title || "طراحی‌شده برای نیازهای واقعی"}</h2>
                 {advantagesSection?.subtitle && <p>{advantagesSection.subtitle}</p>}
               </div>
-              <div className="advantages-grid">
+              <div className="svc-advantages-grid">
                 {advantagesItems.map((item, idx) => (
-                  <article key={idx} className="advantage-card">
-                    {item.icon && (
-                      <div className="advantage-card__icon">
-                        <span className="icon-placeholder">{item.icon}</span>
-                      </div>
-                    )}
-                    <h3 className="advantage-card__title">{item.title}</h3>
-                    <p className="advantage-card__description">{item.description}</p>
+                  <article key={idx} className="svc-advantage animate-reveal" style={{ transitionDelay: `${Math.min(idx, 3) * 55}ms` }}>
+                    <span className="svc-advantage-icon">
+                      <Icon name={item.icon} />
+                    </span>
+                    <h3>{item.title}</h3>
+                    <p>{item.description}</p>
                   </article>
-                ))}
+ ))}
               </div>
             </div>
           </section>
         )}
 
-        {/* Workflow Section */}
+        {/* ── Workflow ── */}
         {workflowSteps.length > 0 && (
-          <section className="workflow-section">
-            <div className="shell-container">
-              <div className="section-heading">
-                <h2>{workflowSection?.title || "مسیر استفاده"}</h2>
+          <section className="svc-workflow-section" id="workflow" aria-labelledby="svc-workflow-title">
+            <div className="shell-container svc-workflow-panel animate-reveal">
+              <div className="svc-workflow-copy">
+                <span className="svc-section-label">مسیر استفاده</span>
+                <h2 id="svc-workflow-title">
+                  {workflowTitleGold ? (
+                    <>
+                      {workflowTitlePrefix} <span>{workflowTitleGold}</span>
+                    </>
+                  ) : (
+                    workflowSection?.title || "از انتخاب سرویس تا شروع کار"
+                  )}
+                </h2>
                 {workflowSection?.subtitle && <p>{workflowSection.subtitle}</p>}
-              </div>
-              <div className="workflow-steps">
-                {workflowSteps.map((step, idx) => (
-                  <div key={idx} className="workflow-step">
-                    <div className="workflow-step__number">{step.number || String(idx + 1).padStart(2, "۰")}</div>
-                    <div className="workflow-step__content">
-                      <h3>{step.title}</h3>
-                      <p>{step.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* CTA Section */}
-        {ctaSection && (
-          <section className="cta-section">
-            <div className="shell-container">
-              <div className="cta-panel">
-                <h2>{ctaSection.title}</h2>
-                <p>{ctaSection.subtitle}</p>
-                {ctaContent.button && (
-                  <a href={ctaContent.button.href} className={`button ${ctaContent.button.style === "gold" ? "primary" : ""}`}>
-                    {ctaContent.button.text}
+                {workflowSection?.content?.link?.href && (
+                  <a href={workflowSection.content.link.href} className="svc-inline-link">
+                    {workflowSection.content.link.text || "مرور سرویس‌ها"}{" "}
+                    <Icon name="arrow" className="icon icon-sm" />
                   </a>
                 )}
               </div>
+              <ol className="svc-workflow-steps">
+                {workflowSteps.map((step, idx) => (
+                  <li key={idx}>
+                    <span dir="ltr">{step.number || String(idx + 1).padStart(2, "0")}</span>
+                    <div>
+                      <h3>{step.title}</h3>
+                      <p>{step.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        )}
+
+        {/* ── Closing CTA ── */}
+        {ctaSection && (
+          <section className="shell-container svc-closing-section" aria-labelledby="svc-closing-title">
+            <div className="svc-closing-panel animate-reveal">
+              <div className="svc-closing-glow" aria-hidden="true" />
+              <div className="svc-closing-copy">
+                <span className="svc-section-label">{ctaContent.eyebrow || "همراه مسیر نوآوری"}</span>
+                <h2 id="svc-closing-title">{ctaSection.title}</h2>
+                {ctaSection.subtitle && <p>{ctaSection.subtitle}</p>}
+              </div>
+              {ctaContent.button && (
+                <a
+                  href={ctaContent.button.href || "#services"}
+                  className={`svc-button ${ctaContent.button.style === "gold" ? "svc-button-gold" : "svc-button-outline"}`}
+                >
+                  {ctaContent.button.text || "کاوش خدمات"}{" "}
+                  <Icon name="arrow" className="icon icon-sm" />
+                </a>
+              )}
             </div>
           </section>
         )}

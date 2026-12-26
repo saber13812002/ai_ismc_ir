@@ -18,6 +18,7 @@ class ServiceSeeder extends Seeder
         $services = [
             [
                 'title' => 'پایپ‌لاین فاین‌تیون',
+                'en_title' => 'FINE-TUNING PIPELINE',
                 'description' => 'سفارشی‌سازی و تنظیم دقیق مدل‌های زبانی برای کاربردهای تخصصی و داده‌های اختصاصی.',
                 'details' => 'یک مسیر متمرکز برای مدیریت فرآیند تنظیم دقیق مدل؛ از آماده‌سازی داده و انتخاب تنظیمات تا اجرای آموزش و بررسی خروجی‌ها.',
                 'icon' => 'layers',
@@ -32,6 +33,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'title' => 'پایپ‌لاین بنچمارک',
+                'en_title' => 'BENCHMARK PIPELINE',
                 'description' => 'ارزیابی ساخت‌یافته و مقایسه عملکرد مدل‌ها با معیارها و مجموعه‌آزمون‌های مشخص.',
                 'details' => 'سامانه‌ای برای اجرای ارزیابی‌های قابل تکرار و مشاهده و مقایسه نتایج مدل‌ها در سناریوهای مختلف.',
                 'icon' => 'chart',
@@ -46,6 +48,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'title' => 'تبدیل گفتار به متن',
+                'en_title' => 'ASR SPEECH TO TEXT',
                 'description' => 'تبدیل محتوای صوتی به متن فارسی، مناسب برای استفاده در جریان‌های کاری و پژوهشی.',
                 'details' => 'سرویس تشخیص خودکار گفتار برای تبدیل فایل صوتی و صدای ضبط‌شده به متن؛ ورودی و خروجی دقیق طبق مستندات سرویس تعیین می‌شود.',
                 'icon' => 'wave',
@@ -61,6 +64,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'title' => 'استخراج متن از تصویر',
+                'en_title' => 'OCR DOCUMENT INTELLIGENCE',
                 'description' => 'استخراج متن از تصاویر و اسناد اسکن‌شده برای تبدیل محتوای تصویری به داده قابل پردازش.',
                 'details' => 'بخش OCR برای دریافت تصویر و اسناد و استخراج محتوای متنی آن‌ها طراحی شده است. ویژگی‌های دقیق پس از اتصال سرویس ثبت می‌شوند.',
                 'icon' => 'scan',
@@ -76,6 +80,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'title' => 'سامانه ارزیابی و بنچمارک RAG',
+                'en_title' => 'RAG BENCHMARK PLATFORM',
                 'description' => 'آزمایش، ارزیابی و مقایسه معماری‌های بازیابی دانش و تولید پاسخ مبتنی بر اسناد.',
                 'details' => 'بستر تخصصی ارزیابی عملکرد سامانه‌های RAG با استفاده از مجموعه‌داده‌های اختصاصی، معیارهای ارزیابی و گزارش‌های تحلیلی.',
                 'icon' => 'file-search',
@@ -94,6 +99,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'title' => 'مرکز مدل‌های زبانی',
+                'en_title' => 'LLMHUB MODEL WORKSPACE',
                 'description' => 'فضای یکپارچه برای کار با مدل‌های زبانی و استفاده از امکانات آن‌ها در یک محیط متمرکز.',
                 'details' => 'دروازه مرکزی تعامل با مدل‌های زبان و امکانات مرتبط؛ دسترسی و قابلیت‌ها بر اساس سیاست‌های سامانه اصلی تعیین می‌شود.',
                 'icon' => 'boxes',
@@ -109,6 +115,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'title' => 'پایپ‌لاین تولید داده',
+                'en_title' => 'DATASET GENERATION PIPELINE',
                 'description' => 'آماده‌سازی، تولید و سازمان‌دهی داده‌های موردنیاز برای آموزش، آزمون و توسعه مدل‌ها.',
                 'details' => 'فرآیند تهیه و مدیریت داده برای استفاده در چرخه توسعه و ارزیابی مدل‌های هوش مصنوعی.',
                 'icon' => 'database',
@@ -123,6 +130,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'title' => 'دروازه API مدل‌ها',
+                'en_title' => 'AI MODEL API GATEWAY',
                 'description' => 'مسیر یکپارچه اتصال به مدل‌های هوش مصنوعی برای استفاده در نرم‌افزارها و سامانه‌ها.',
                 'details' => 'معرفی دروازه دسترسی مبتنی بر API به مدل‌ها و سرویس‌ها؛ نشانی API و نحوه احراز هویت از سامانه اصلی دریافت می‌شود.',
                 'icon' => 'cloud',
@@ -141,6 +149,7 @@ class ServiceSeeder extends Seeder
         foreach ($services as $serviceData) {
             Service::create([
                 'title' => $serviceData['title'],
+                'en_title' => $serviceData['en_title'] ?? null,
                 'slug' => PersianSlug::make($serviceData['title']),
                 'description' => $serviceData['description'],
                 'details' => $serviceData['details'],

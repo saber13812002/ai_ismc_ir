@@ -23,6 +23,7 @@ class StoreServiceRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:255'],
+            'en_title' => ['nullable', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'unique:services,slug'],
             'description' => ['required', 'string'],
             'details' => ['required', 'string'],

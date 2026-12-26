@@ -25,6 +25,7 @@ class UpdateServiceRequest extends FormRequest
 
         return [
             'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'en_title' => ['sometimes', 'nullable', 'string', 'max:255'],
             'slug' => ['sometimes', 'required', 'string', 'max:255', 'unique:services,slug,' . $serviceId],
             'description' => ['sometimes', 'required', 'string'],
             'details' => ['sometimes', 'required', 'string'],

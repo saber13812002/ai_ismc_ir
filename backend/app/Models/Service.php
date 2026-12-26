@@ -17,6 +17,7 @@ class Service extends Model
      */
     protected $fillable = [
         'title',
+        'en_title',
         'slug',
         'description',
         'details',

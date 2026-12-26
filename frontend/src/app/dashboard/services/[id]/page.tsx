@@ -10,6 +10,7 @@ import { showToast } from "@/components/Toast";
 interface Service {
   id: number;
   title: string;
+  en_title: string | null;
   slug: string;
   description: string | null;
   icon: string | null;
@@ -36,6 +37,7 @@ export default function EditServicePage() {
 
   const [form, setForm] = useState({
     title: "",
+    en_title: "",
     slug: "",
     description: "",
     icon: "",
@@ -56,6 +58,7 @@ export default function EditServicePage() {
         const service = res.data.data;
         setForm({
           title: service.title,
+          en_title: service.en_title || "",
           slug: service.slug,
           description: service.description || "",
           icon: service.icon || "",
@@ -147,6 +150,22 @@ export default function EditServicePage() {
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
             placeholder="عنوان سرویس"
           />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            Ø¹Ù†ÙˆØ§Ù† Ø§Ù†Ú¯Ù„ÛŒØ³ÛŒ
+          </label>
+          <input
+            type="text"
+            dir="ltr"
+            value={form.en_title}
+            onChange={(e) => setForm({ ...form, en_title: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            placeholder="ENGLISH SUBTITLE"
+          />
+          <p className="text-xs text-gray-400 mt-1">
+            Ø²ÛŒØ±Ø¹Ù†ÙˆØ§Ù† Ø§Ù†Ú¯Ù„ÛŒØ³ÛŒ Ú©Ù‡ Ø²ÛŒØ± Ø¹Ù†ÙˆØ§Ù† ÙØ§Ø±Ø³ÛŒ Ø¯Ø± Ú©Ø§Ø±Øª Ø³Ø±ÙˆÛŒØ³ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯
+          </p>
         </div>
 
         <div>
