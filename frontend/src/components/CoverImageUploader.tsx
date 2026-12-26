@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { useDialog } from "@/components/DialogProvider";
+import { toRelativeMediaUrl, toPreviewUrl } from "@/lib/media-url";
 
 interface CoverImageUploaderProps {
   value: string | null;
@@ -28,7 +29,8 @@ export default function CoverImageUploader({ value, onChange }: CoverImageUpload
       const fd = new FormData();
       fd.append("image", file);
       const res = await api.post("/uploads/cover", fd);
-      onChange(res.data.url);
+      // Store the relative path so it works on both admin and public sites
+      onChange(toRelativeMediaUrl(res.data.url));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -68,7 +70,7 @@ export default function CoverImageUploader({ value, onChange }: CoverImageUpload
         <div className="w-40 h-28 rounded-lg border border-dashed border-gray-300 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="پیش‌نمایش کاور" className="w-full h-full object-cover" />
+            <img src={toPreviewUrl(value, window.location.origin) || value} alt="پیش‌نمایش کاور" className="w-full h-full object-cover" />
           ) : (
             <span className="text-gray-400 text-xs text-center px-2">
               تصویری انتخاب نشده

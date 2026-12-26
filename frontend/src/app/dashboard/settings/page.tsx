@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { useAuth } from "@/lib/auth-context";
 import CoverImageUploader from "@/components/CoverImageUploader";
 import TextEditor from "@/components/TextEditor";
+import { toRelativeMediaUrl } from "@/lib/media-url";
 
 export default function SettingsPage() {
   const { hasRole } = useAuth();
@@ -73,8 +74,8 @@ export default function SettingsPage() {
         setCategories(categoriesResponse.data.data ?? []);
         setForm({
           site_name: s.site_name || "",
-          logo: s.logo || null,
-          default_cover_image: s.default_cover_image || null,
+          logo: s.logo ? toRelativeMediaUrl(s.logo) : null,
+          default_cover_image: s.default_cover_image ? toRelativeMediaUrl(s.default_cover_image) : null,
           description: s.description || "",
           keywords: s.keywords || "",
           footer_text: s.footer_text || "",
@@ -93,7 +94,7 @@ export default function SettingsPage() {
           custom_js: s.custom_js || "",
           services_title: s.services_title || "",
           services_subtitle: s.services_subtitle || "",
-          services_icon: s.services_icon || null,
+          services_icon: s.services_icon ? toRelativeMediaUrl(s.services_icon) : null,
           services_body: s.services_body || "",
         });
       })
