@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CustomScripts } from "@/components/custom-scripts";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Category, MenuItem, SiteSettings } from "@/lib/site-types";
 import { resolveSiteName } from "@/lib/site-brand";
@@ -24,9 +23,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
   const footerText = settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`;
   const quickLinks = menus.filter((item) => item.type !== "external").slice(0, 3);
   const customCss = settings?.custom_css ?? "";
-  const customJs = settings?.custom_js ?? "";
   const hasCustomCss = customCss.trim() !== "";
-  const hasCustomJs = customJs.trim() !== "";
   const customStyleElement = useMemo(
     () => (hasCustomCss ? <style dangerouslySetInnerHTML={{ __html: customCss }} /> : null),
     [hasCustomCss, customCss],
@@ -128,8 +125,6 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
         </div>
         <div className="shell-container site-footer__bottom">{footerText}</div>
       </footer>
-
-      {hasCustomJs ? <CustomScripts customJs={customJs} /> : null}
     </div>
   );
 }
