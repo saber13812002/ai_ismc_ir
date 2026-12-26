@@ -63,7 +63,7 @@ export default function EditServiceSectionPage() {
     }
 
     api
-      .get(`/admin/service-sections/${id}`)
+      .get(`/service-sections/${id}`)
       .then((res) => {
         const section = res.data.data;
         setForm({
@@ -127,10 +127,10 @@ export default function EditServiceSectionPage() {
       };
 
       if (id === "new") {
-        await api.post("/admin/service-sections", payload);
+        await api.post("/service-sections", payload);
         showToast("success", "بخش با موفقیت ایجاد شد.");
       } else {
-        await api.put(`/admin/service-sections/${id}`, payload);
+        await api.put(`/service-sections/${id}`, payload);
         showToast("success", "بخش با موفقیت به‌روزرسانی شد.");
       }
       router.push("/dashboard/service-sections");

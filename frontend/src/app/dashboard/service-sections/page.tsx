@@ -37,7 +37,7 @@ export default function ServiceSectionsPage() {
       const params: any = {};
       if (typeFilter) params.section_type = typeFilter;
 
-      const res = await api.get("/admin/service-sections", { params });
+      const res = await api.get("/service-sections", { params });
       setSections(res.data.data);
     } catch (err) {
       showToast("error", getErrorMessage(err));
@@ -60,7 +60,7 @@ export default function ServiceSectionsPage() {
     if (!ok) return;
 
     try {
-      const res = await api.delete(`/admin/service-sections/${id}`);
+      const res = await api.delete(`/service-sections/${id}`);
       setSections((prev) => prev.filter((item) => item.id !== id));
       showToast("success", res.data?.message || "بخش با موفقیت حذف شد.");
       fetchData();

@@ -51,7 +51,7 @@ export default function EditServicePage() {
     }
 
     api
-      .get(`/admin/services/${id}`)
+      .get(`/services/${id}`)
       .then((res) => {
         const service = res.data.data;
         setForm({
@@ -78,10 +78,10 @@ export default function EditServicePage() {
 
     try {
       if (id === "new") {
-        await api.post("/admin/services", form);
+        await api.post("/services", form);
         showToast("success", "سرویس با موفقیت ایجاد شد.");
       } else {
-        await api.put(`/admin/services/${id}`, form);
+        await api.put(`/services/${id}`, form);
         showToast("success", "سرویس با موفقیت به‌روزرسانی شد.");
       }
       router.push("/dashboard/services");

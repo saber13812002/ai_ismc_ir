@@ -49,6 +49,9 @@ Route::prefix('public')->group(function () {
     Route::get('tags/{slug}', [PublicController::class, 'tagBySlug']);
     Route::get('pages', [PublicController::class, 'publishedPages']);
     Route::get('pages/{slug}', [PublicController::class, 'pageBySlug']);
+    Route::get('services-page-data', [PublicServiceController::class, 'pageData']);
+    Route::get('services', [ServiceController::class, 'index']);
+    Route::get('services/{slug}', [ServiceController::class, 'show']);
     Route::get('contents/{slug}/comments', [PublicCommentController::class, 'index']);
     Route::post('contents/{slug}/comments', [PublicCommentController::class, 'store']);
 });
@@ -67,6 +70,9 @@ Route::prefix('v1')->group(function () {
     Route::get('tags/{slug}', [PublicController::class, 'tagArchiveV1']);
     Route::get('search', [PublicController::class, 'searchV1']);
     Route::get('pages/{slug}', [PublicController::class, 'pageBySlug']);
+    Route::get('services-page-data', [PublicServiceController::class, 'pageData']);
+    Route::get('services', [ServiceController::class, 'index']);
+    Route::get('services/{slug}', [ServiceController::class, 'show']);
 });
 
 // === مسیرهای عمومی خدمات ===

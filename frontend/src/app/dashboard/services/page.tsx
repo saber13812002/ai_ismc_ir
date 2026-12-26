@@ -51,7 +51,7 @@ export default function ServicesPage() {
       if (search) params.search = search;
       if (categoryFilter) params.category = categoryFilter;
 
-      const res = await api.get("/admin/services", { params });
+      const res = await api.get("/services", { params });
       setServices(res.data.data);
       setMeta(res.data.meta);
     } catch (err) {
@@ -75,7 +75,7 @@ export default function ServicesPage() {
     if (!ok) return;
 
     try {
-      const res = await api.delete(`/admin/services/${id}`);
+      const res = await api.delete(`/services/${id}`);
       setServices((prev) => prev.filter((item) => item.id !== id));
       showToast("success", res.data?.message || "سرویس با موفقیت حذف شد.");
       fetchData();
@@ -86,7 +86,7 @@ export default function ServicesPage() {
 
   const handleToggleActive = async (service: Service) => {
     try {
-      const res = await api.put(`/admin/services/${service.id}`, {
+      const res = await api.put(`/services/${service.id}`, {
         is_active: !service.is_active,
       });
       showToast("success", res.data?.message || "وضعیت سرویس به‌روزرسانی شد.");
