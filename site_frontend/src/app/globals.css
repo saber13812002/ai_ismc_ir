@@ -563,7 +563,12 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
 .article-prose.reader-text-size--large { font-size: 1.3rem; }
 .article-page__hero { aspect-ratio: 16 / 9; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: .75rem; margin: clamp(2rem, 5vw, 4rem) auto; max-width: 72rem; overflow: hidden; position: relative; }
 .article-page__hero img { object-fit: cover; }
-.article-prose { color: var(--text-primary); direction: rtl; font-family: var(--font-iran-yekan), sans-serif; font-size: 1.125rem; line-height: 1.9; overflow-wrap: anywhere; }
+.article-prose { color: var(--text-primary); direction: rtl; font-family: var(--font-iran-yekan), sans-serif; font-size: 1.125rem; line-height: 1.9; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+/* Fix for &nbsp; causing mid-word breaks in Persian text */
+.article-prose { white-space: normal; }
+/* Ensure Latin characters (especially Q) render with proper font */
+.article-prose :where(latin-text, .ltr-inline) { font-family: var(--font-iran-yekan), sans-serif; direction: ltr; unicode-bidi: embed; }
+.article-prose q, .article-prose .Q { font-family: var(--font-iran-yekan), sans-serif; }
 .article-prose :where(p, li) { color: var(--text-primary); line-height: 2.05; }
 .article-prose :where(h1, h2, h3, h4) { color: var(--text-primary); line-height: 1.45; }
 .article-prose :where(a) { color: var(--color-accent); }

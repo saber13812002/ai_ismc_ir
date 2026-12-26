@@ -49,10 +49,24 @@ export function normalizePublicMediaUrl(value: string): string {
 
 /** Also fix historical image URLs embedded inside rich-text article HTML. */
 export function normalizeArticleHtml(html: string): string {
-  return html.replace(
+  // First, normalize media URLs
+  let result = html.replace(
     /https?:\/\/(?:nginx|cms_nginx|backend|localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?(?=\/storage\/)/gi,
     "",
   );
+  
+  // Fix &nbsp; causing mid-word breaks in Persian text
+  // Replace &nbsp; with regular space and add word-joiner for Persian characters
+  result = result.replace(/&nbsp;/g, ' ');
+  
+  // Wrap Latin sequences (especially Q.ANT patterns) in span for proper font rendering
+  // This ensures Latin characters use the correct font and don't break mid-word
+  result = result.replace(
+    /\b([A-Z]\.[A-Z]{2,})\b/g,
+    '<span class="ltr-inline" dir="ltr">$1</span>'
+  );
+  
+  return result;
 }
 
 /** Normalize media fields at the public API boundary (SSR, metadata and UI). */

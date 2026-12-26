@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
 import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import TextEditor from "@/components/TextEditor";
@@ -11,6 +12,8 @@ import SerpPreview from "@/components/SerpPreview";
 import SeoAnalyzer from "@/components/SeoAnalyzer";
 import TagInput from "@/components/TagInput";
 import { useAuth } from "@/lib/auth-context";
+import { getSiteOrigin } from "@/lib/media-url";
+import { ExternalLink } from "lucide-react";
 
 interface Category { id: number; name: string; }
 interface Tag { id: number; name: string; }
@@ -400,7 +403,7 @@ export default function EditContentPage() {
           onUpdate={setAttachments}
         />
 
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
           <button
             type="submit"
             disabled={saving}
@@ -408,6 +411,15 @@ export default function EditContentPage() {
           >
             {saving ? "در حال ذخیره..." : "به‌روزرسانی"}
           </button>
+          <a
+            href={`${getSiteOrigin()}/articles/${form.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium inline-flex items-center gap-2"
+          >
+            <ExternalLink className="w-4 h-4" />
+            پیش‌نمایش
+          </a>
           <button
             type="button"
             onClick={() => router.push("/dashboard/contents")}

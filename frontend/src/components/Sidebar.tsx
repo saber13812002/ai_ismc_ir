@@ -19,6 +19,7 @@ import {
   LogOut,
   User,
   Search,
+  ExternalLink,
   type LucideIcon,
 } from "lucide-react";
 
@@ -103,6 +104,17 @@ export default function Sidebar({ onOpenCommandPalette }: SidebarProps) {
             </Link>
           );
         })}
+        {/* View Site Link */}
+        <a
+          href={process.env.NEXT_PUBLIC_SITE_URL || 'https://ai.ismc.ir'}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors mt-2"
+          title="مشاهده سایت"
+        >
+          <ExternalLink className="w-5 h-5 shrink-0" />
+          <span className="hidden md:inline">مشاهده سایت</span>
+        </a>
       </nav>
 
       <div className="p-4 border-t border-gray-200 dark:border-gray-800">

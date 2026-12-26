@@ -177,6 +177,15 @@ export default function CategoriesPage() {
                     <td className="px-4 py-3 text-sm text-gray-500">{toJalali(cat.created_at, "date")}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
+                        <a
+                          href={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://ai.ismc.ir'}/categories/${cat.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 rounded"
+                          title="مشاهده در سایت"
+                        >
+                          پیش‌نمایش
+                        </a>
                         <button onClick={() => openEdit(cat)} className="px-2 py-1 text-xs text-blue-600 hover:bg-blue-50 rounded">ویرایش</button>
                         <button onClick={() => handleDelete(cat.id)} className="px-2 py-1 text-xs text-red-600 hover:bg-red-50 rounded">حذف</button>
                       </div>
