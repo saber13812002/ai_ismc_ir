@@ -20,6 +20,8 @@ import {
   User,
   Search,
   ExternalLink,
+  Briefcase,
+  Layout,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,6 +30,8 @@ const navItems: { href: string; label: string; icon: LucideIcon; roles: string[]
   { href: "/dashboard/contents", label: "مدیریت محتوا", icon: FileText, roles: ["مدیر", "ویراستار", "نویسنده"], shortcut: "Alt+2" },
   { href: "/dashboard/categories", label: "دسته‌بندی‌ها", icon: FolderOpen, roles: ["مدیر", "ویراستار"], shortcut: "Alt+3" },
   { href: "/dashboard/tags", label: "کلیدواژه‌ها", icon: Tags, roles: ["مدیر", "ویراستار"], shortcut: "Alt+4" },
+  { href: "/dashboard/services", label: "خدمات", icon: Briefcase, roles: ["مدیر"], shortcut: "" },
+  { href: "/dashboard/service-sections", label: "بخش‌های سرویس", icon: Layout, roles: ["مدیر"], shortcut: "" },
   { href: "/dashboard/users", label: "مدیریت کاربران", icon: Users, roles: ["مدیر"], shortcut: "Alt+5" },
   { href: "/dashboard/comments", label: "دیدگاه‌ها", icon: MessageSquare, roles: ["مدیر", "ویراستار"], shortcut: "Alt+6" },
   { href: "/dashboard/menus", label: "مدیریت منو", icon: Menu, roles: ["مدیر"], shortcut: "Alt+7" },

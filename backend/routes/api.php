@@ -7,7 +7,10 @@ use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\MenuItemController;
 use App\Http\Controllers\Api\PublicCommentController;
 use App\Http\Controllers\Api\PublicController;
+use App\Http\Controllers\Api\PublicServiceController;
 use App\Http\Controllers\Api\SecuritySettingController;
+use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\ServiceSectionController;
 use App\Http\Controllers\Api\SiteSettingController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\UploadController;
@@ -65,6 +68,15 @@ Route::prefix('v1')->group(function () {
     Route::get('search', [PublicController::class, 'searchV1']);
     Route::get('pages/{slug}', [PublicController::class, 'pageBySlug']);
 });
+
+// === مسیرهای عمومی خدمات ===
+Route::prefix('services')->group(function () {
+    Route::get('/', [ServiceController::class, 'index']);
+    Route::get('/{slug}', [ServiceController::class, 'show']);
+});
+
+//optimized endpoint for SSR - returns both services and sections
+Route::get('services-page-data', [PublicServiceController::class, 'pageData']);
 
 // مسیرهای عمومی مدیریت (برای پنل ادمین)
 Route::get('contents', [ContentController::class, 'index']);
@@ -136,5 +148,19 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:مدیر|ویراستار')->group(function () {
         Route::post('contents/{content}/publish', [ContentController::class, 'publish']);
         Route::post('contents/{content}/reject', [ContentController::class, 'reject']);
+    });
+
+    // مدیریت خدمات - فقط مدیر
+    Route::middleware('role:مدیر')->group(function () {
+        Route::apiResource('services', ServiceController::class);
+        Route::post('services/reorder', [ServiceController::class, 'reorder']);
+    });
+
+    // مدیریت بخش‌های خدمات - فقط مدیر
+    Route::middleware('role:مدیر')->group(function () {
+        Route::get('service-sections', [ServiceSectionController::class, 'index']);
+        Route::get('service-sections/{id}', [ServiceSectionController::class, 'show']);
+        Route::put('service-sections/{id}', [ServiceSectionController::class, 'update']);
+        Route::patch('service-sections/{id}', [ServiceSectionController::class, 'update']);
     });
 });
