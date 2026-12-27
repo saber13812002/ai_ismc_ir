@@ -12,11 +12,29 @@ class CommentResource extends JsonResource
         return [
             'id' => $this->id,
             'content_id' => $this->content_id,
+            'parent_id' => $this->parent_id,
             'name' => $this->name,
             'email' => $this->email,
             'body' => $this->body,
-            'is_approved' => $this->is_approved,
-            'ip_address' => $this->when($request->is('api/*'), $this->ip_address),
+            'status' => $this->status,
+            'is_editorial' => $this->is_editorial,
+            'likes_count' => $this->likes_count,
+            'dislikes_count' => $this->dislikes_count,
+            'ai_moderation_score' => $this->ai_moderation_score,
+            'ai_moderation_action' => $this->ai_moderation_action,
+            'ai_moderation_reason' => $this->ai_moderation_reason,
+            'edited_at' => $this->edited_at?->toIso8601String(),
+            
+            // Backward compatibility: is_approved as computed field
+            'is_approved' => $this->status === 'approved',
+            
+            'ip_address' => $this->when($request->is('api/*') && $request->user()?->hasRole('مدیر'), $this->ip_address),
+            
+            'user' => $this->whenLoaded('user', fn() => new UserResource($this->user)),
+            'editor' => $this->whenLoaded('editor', fn() => new UserResource($this->editor)),
+            
+            'replies' => $this->whenLoaded('replies', fn() => CommentResource::collection($this->replies)),
+            
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

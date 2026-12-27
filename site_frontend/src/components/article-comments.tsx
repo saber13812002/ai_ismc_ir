@@ -121,17 +121,14 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
 
     try {
       const apiBase = "/api/v1";
-      const finalBody = replyToName
-        ? `[در پاسخ به ${replyToName}]\n${body.trim()}`
-        : body.trim();
-
       const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim() || undefined,
-          body: finalBody,
+          body: body.trim(),
+          parent_id: replyToId || undefined,
         }),
       });
 
@@ -344,6 +341,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
                 comment={comment}
                 onReply={handleStartReply}
                 siteName={siteName}
+                slug={slug}
               />
             ))}
           </div>
@@ -358,30 +356,37 @@ interface CommentCardProps {
   onReply: (id: number, name: string) => void;
   isReply?: boolean;
   siteName?: string;
+  slug: string;
 }
 
-function CommentCard({ comment, onReply, isReply = false, siteName }: CommentCardProps) {
-  const [likes, setLikes] = useState<number>(0);
-  const [hasLiked, setHasLiked] = useState<boolean>(false);
+function CommentCard({ comment, onReply, isReply = false, siteName, slug }: CommentCardProps) {
+  const [likes, setLikes] = useState<number>(comment.likes_count ?? 0);
+  const [isLiking, setIsLiking] = useState<boolean>(false);
 
+  // Sync with prop changes (e.g., after re-fetch)
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(`comment_like_${comment.id}`);
-      if (saved) setHasLiked(true);
-    } catch {
-      // ignore
-    }
-  }, [comment.id]);
+    setLikes(comment.likes_count ?? 0);
+  }, [comment.likes_count]);
 
-  const handleLike = () => {
-    if (hasLiked) {
-      setLikes((prev) => Math.max(0, prev - 1));
-      setHasLiked(false);
-      try { localStorage.removeItem(`comment_like_${comment.id}`); } catch {}
-    } else {
-      setLikes((prev) => prev + 1);
-      setHasLiked(true);
-      try { localStorage.setItem(`comment_like_${comment.id}`, "true"); } catch {}
+  const handleLike = async () => {
+    if (isLiking) return;
+    setIsLiking(true);
+    const prevLikes = likes;
+    setLikes((prev) => prev + 1);
+
+    try {
+      const res = await fetch(`/api/v1/articles/${encodeURIComponent(slug)}/comments/${comment.id}/like`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        // Revert on error
+        setLikes(prevLikes);
+      }
+    } catch {
+      // Revert on network error
+      setLikes(prevLikes);
+    } finally {
+      setIsLiking(false);
     }
   };
 
@@ -429,12 +434,11 @@ function CommentCard({ comment, onReply, isReply = false, siteName }: CommentCar
           <button
             type="button"
             onClick={handleLike}
-            className={`article-comment-card__action-btn ${
-              hasLiked ? "article-comment-card__action-btn--liked" : ""
-            }`}
+            disabled={isLiking}
+            className="article-comment-card__action-btn"
             title="میزان بازتاب این دیدگاه"
           >
-            <span aria-hidden="true">{hasLiked ? "❤️" : "🤍"}</span>
+            <span aria-hidden="true">🤍</span>
             {likes > 0 && <span>{new Intl.NumberFormat("fa-IR").format(likes)}</span>}
           </button>
 
@@ -464,6 +468,7 @@ function CommentCard({ comment, onReply, isReply = false, siteName }: CommentCar
               comment={reply}
               onReply={onReply}
               isReply={true}
+              slug={slug}
             />
           ))}
         </div>

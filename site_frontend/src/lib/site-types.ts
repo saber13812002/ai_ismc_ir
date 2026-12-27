@@ -11,6 +11,8 @@ export type Comment = {
   replies?: Comment[];
   /** true اگر این نظر از طرف تیم تحریریه باشد */
   is_editorial?: boolean;
+  /** تعداد لایک‌های این دیدگاه */
+  likes_count?: number;
   created_at: string;
   updated_at?: string;
 };

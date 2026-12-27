@@ -54,6 +54,7 @@ Route::prefix('public')->group(function () {
     Route::get('services/{slug}', [ServiceController::class, 'show']);
     Route::get('contents/{slug}/comments', [PublicCommentController::class, 'index']);
     Route::post('contents/{slug}/comments', [PublicCommentController::class, 'store']);
+    Route::post('contents/{slug}/comments/{commentId}/like', [PublicCommentController::class, 'like']);
 });
 
 // Public v1 contract for external consumers; preserves existing /public routes.
@@ -105,6 +106,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('comments/stats', [CommentController::class, 'stats']);
         Route::post('comments/{id}/approve', [CommentController::class, 'approve']);
         Route::delete('comments/{id}', [CommentController::class, 'reject']);
+        Route::post('comments/{id}/editorial-reply', [CommentController::class, 'createEditorial']);
+        Route::put('comments/{id}', [CommentController::class, 'edit']);
         Route::post('comments/approve-all', [CommentController::class, 'approveAll']);
         Route::post('comments/reject-all', [CommentController::class, 'rejectAll']);
         Route::get('analytics', [PublicController::class, 'analytics']);
