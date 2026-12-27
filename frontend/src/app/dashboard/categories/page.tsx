@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { toJalali } from "@/lib/jalali";
+import { toPreviewUrl } from "@/lib/media-url";
 import Pagination from "@/components/Pagination";
 import { showToast } from "@/components/Toast";
 import { useDialog } from "@/components/DialogProvider";
@@ -162,7 +163,7 @@ export default function CategoriesPage() {
               ) : (
                 categories.map((cat) => (
                   <tr key={cat.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3">{cat.image ? <img alt="" className="h-9 w-12 rounded-md object-cover" src={cat.image} /> : <span className="text-xs text-gray-400">—</span>}</td>
+                    <td className="px-4 py-3">{cat.image ? <img alt="" className="h-9 w-12 rounded-md object-cover" src={toPreviewUrl(cat.image) || cat.image} /> : <span className="text-xs text-gray-400">—</span>}</td>
                     <td className="px-4 py-3 text-sm font-medium text-gray-800">{cat.name}</td>
                     <td className="px-4 py-3 text-sm text-gray-500" dir="ltr">{cat.slug}</td>
                     <td className="px-4 py-3 text-sm text-gray-500">{cat.parent?.name || "—"}</td>
