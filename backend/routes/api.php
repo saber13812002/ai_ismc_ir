@@ -26,6 +26,7 @@ Route::prefix('auth')->group(function () {
     Route::get('google/redirect', [GoogleAuthController::class, 'redirect']);
     Route::get('google/callback', [GoogleAuthController::class, 'callback']);
     Route::post('google/onetap', [GoogleAuthController::class, 'oneTap']);
+    Route::get('google/exchange-code', [GoogleAuthController::class, 'exchangeCode']);
 
     // endpointهای حساس: محدودیت نرخ اختصاصی با پیغام فارسی
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');

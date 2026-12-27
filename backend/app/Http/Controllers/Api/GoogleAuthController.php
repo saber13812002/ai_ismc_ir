@@ -25,9 +25,12 @@ class GoogleAuthController extends Controller
             return response()->json(['error' => 'Google OAuth not configured.'], 500);
         }
 
+        // Explicitly use the callback URL as redirect_uri to avoid redirect loop
+        $callbackUrl = config('services.google.redirect_uri', 'https://ai.ismc.ir/api/auth/google/callback');
+
         $params = [
             'client_id' => $clientId,
-            'redirect_uri' => $redirectUri,
+            'redirect_uri' => $callbackUrl,
             'response_type' => 'code',
             'scope' => 'openid email profile',
             'prompt' => 'select_account',
@@ -42,7 +45,7 @@ class GoogleAuthController extends Controller
     /**
      * Handle OAuth callback from Google.
      */
-    public function callback(Request $request): JsonResponse
+    public function callback(Request $request)
     {
         $code = $request->query('code');
         $state = $request->query('state');
@@ -53,7 +56,7 @@ class GoogleAuthController extends Controller
 
         $clientId = config('services.google.client_id');
         $clientSecret = config('services.google.client_secret');
-        $redirectUri = config('services.google.redirect_uri');
+        $redirectUri = config('services.google.redirect_uri', 'https://ai.ismc.ir/api/auth/google/callback');
 
         // Exchange code for token
         try {
@@ -116,23 +119,56 @@ class GoogleAuthController extends Controller
         // Create Sanctum token
         $token = $user->createToken('google-oauth')->plainTextToken;
 
-        // Decode returnUrl from state
+        // Decode returnUrl from state (before caching)
         $returnUrl = $state ? base64_decode($state) : null;
 
-        // If returnUrl is set, redirect back to site with token
-        if ($returnUrl) {
-            $siteUrl = config('app.site_url', env('SITE_URL', 'http://localhost:3001'));
-            $separator = str_contains($returnUrl, '?') ? '&' : '?';
-            return redirect()->away($returnUrl . $separator . 'token=' . urlencode($token));
-        }
+        // Generate a one-time code to securely exchange the token
+        $authCode = Str::random(32);
 
-        return response()->json([
+        // Store the token in cache with 60 second TTL (single-use)
+        cache()->put("auth:token:{$authCode}", [
+            'returnUrl' => $returnUrl,
             'token' => $token,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
             ],
+        ], 60);
+        $siteUrl = config('app.site_url', env('SITE_URL', 'http://localhost:3001'));
+
+        // Redirect to login page with auth code (not the token itself)
+        $redirectBase = $returnUrl ?: $siteUrl . '/login';
+        $separator = str_contains($redirectBase, '?') ? '&' : '?';
+        
+        return redirect()->away($redirectBase . $separator . 'auth_code=' . $authCode);
+    }
+
+    /**
+     * Exchange one-time auth code for the actual Sanctum token.
+     */
+    public function exchangeCode(Request $request): JsonResponse
+    {
+        $code = $request->query('code');
+
+        if (!$code) {
+            return response()->json(['error' => 'Auth code is required.'], 400);
+        }
+
+        $cacheKey = "auth:token:{$code}";
+        $data = cache()->get($cacheKey);
+
+        if (!$data) {
+            return response()->json(['error' => 'Invalid or expired auth code.'], 401);
+        }
+
+        // Delete the cache key (single-use)
+        cache()->forget($cacheKey);
+
+        return response()->json([
+            'token' => $data['token'],
+            'user' => $data['user'],
+            'returnUrl' => $data['returnUrl'] ?? null,
         ]);
     }
 

@@ -79,8 +79,7 @@ export function GoogleOneTap() {
           client_id: clientId,
           callback: async (response) => {
             try {
-              const apiBase = process.env.NEXT_PUBLIC_SITE_API_URL || "/api/v1";
-              const res = await fetch(`${apiBase}/auth/google/onetap`, {
+              const res = await fetch(`/api/auth/google/onetap`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ credential: response.credential }),

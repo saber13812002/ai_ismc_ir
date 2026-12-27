@@ -50,7 +50,7 @@ services:
       SITE_PORT: ${SITE_PORT:-3001}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-https://ai.ismc.ir/api/auth/google/callback}
       # Originهای اضافی CORS (کاما-جدا) — اختیاری؛ برای دامنه‌های موقت/مجازی
       CORS_EXTRA_ORIGINS: ${CORS_EXTRA_ORIGINS:-}
       SERVER_PORT: ${BACKEND_PORT:-8000}

@@ -1,32 +1,52 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://ai.ismc.ir";
 
 function LoginContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [status, setStatus] = useState<string>("");
 
   useEffect(() => {
-    const token = searchParams.get("token");
+    const authCode = searchParams.get("auth_code");
     const returnUrl = searchParams.get("returnUrl");
 
-    if (token) {
+    if (authCode) {
       setStatus("در حال ورود...");
-      // Store token in localStorage
-      localStorage.setItem("token", token);
-      localStorage.setItem("auth_token", token);
+      
+      // Exchange auth code for token
+      fetch(`${BACKEND_URL}/api/auth/google/exchange-code?code=${encodeURIComponent(authCode)}`)
+        .then((res) => {
+          if (!res.ok) {
+            throw new Error("Exchange failed");
+          }
+          return res.json();
+        })
+        .then((data) => {
+          // Store token in localStorage
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("auth_token", data.token);
 
-      // Redirect to returnUrl or homepage
-      const redirectUrl = returnUrl || "/";
-      setStatus("با موفقیت وارد شدید. در حال انتقال...");
-      setTimeout(() => {
-        window.location.href = redirectUrl;
-      }, 1000);
+          // Redirect to returnUrl (from backend, carried in state) or homepage
+          const redirectUrl = data.returnUrl || returnUrl || "/";
+          setStatus("با موفقیت وارد شدید. در حال انتقال...");
+          
+          // Clean the URL
+          router.replace("/");
+          
+          setTimeout(() => {
+            window.location.href = redirectUrl;
+          }, 1000);
+        })
+        .catch((error) => {
+          console.error("Auth code exchange failed:", error);
+          setStatus("خطا در ورود. لطفاً دوباره تلاش کنید.");
+        });
     }
-  }, [searchParams]);
+  }, [searchParams, router]);
 
   const handleGoogleLogin = () => {
     const returnUrl = searchParams.get("returnUrl") || window.location.href;
