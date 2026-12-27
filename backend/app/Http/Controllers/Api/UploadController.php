@@ -136,4 +136,30 @@ class UploadController extends Controller
             'human_size' => $result['human_size'],
         ], 201);
     }
+
+    /**
+     * آپلود فایل صوتی MP3 برای محتوا
+     */
+    public function storeAudio(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:mp3|max:50000',
+        ], [
+            'file.required' => 'فایل صوتی الزامی است.',
+            'file.mimes' => 'فرمت فایل باید MP3 باشد.',
+            'file.max' => 'حجم فایل نباید بیش از ۵۰ مگابایت باشد.',
+        ]);
+
+        $file = $request->file('file');
+        $filename = time() . '_' . $file->getClientOriginalName();
+        $path = $file->storeAs('audio', $filename, 'public');
+
+        return response()->json([
+            'message' => 'فایل صوتی با موفقیت آپلود شد.',
+            'path' => $path,
+            'url' => url('storage/' . $path),
+            'original_name' => $file->getClientOriginalName(),
+            'file_size' => $file->getSize(),
+        ], 201);
+    }
 }

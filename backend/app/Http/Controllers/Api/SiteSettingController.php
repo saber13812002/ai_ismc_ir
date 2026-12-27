@@ -71,6 +71,11 @@ class SiteSettingController extends Controller
             'services_subtitle' => 'nullable|string|max:500',
             'services_icon' => 'nullable|string|max:500',
             'services_body' => 'nullable|string',
+            'ai_moderation_enabled' => 'nullable|boolean',
+            'ai_moderation_master_prompt' => 'nullable|string|max:5000',
+            'ai_related_articles_prompt' => 'nullable|string|max:5000',
+            'ai_tag_suggestions_prompt' => 'nullable|string|max:5000',
+            'ai_nightly_job_hour' => 'nullable|integer|min:0|max:23',
         ]);
 
         Log::info('SiteSetting update: validated data', [
@@ -80,7 +85,7 @@ class SiteSettingController extends Controller
         ]);
 
         // مقادیر خالی یا فقط whitespace را به null تبدیل می‌کنیم
-        foreach (['custom_css', 'custom_js', 'services_body'] as $field) {
+        foreach (['custom_css', 'custom_js', 'services_body', 'ai_moderation_master_prompt', 'ai_related_articles_prompt', 'ai_tag_suggestions_prompt'] as $field) {
             if (array_key_exists($field, $data) && is_string($data[$field]) && trim($data[$field]) === '') {
                 $data[$field] = null;
             }

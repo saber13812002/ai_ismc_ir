@@ -1601,3 +1601,85 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
     padding-right: 0.75rem;
   }
 }
+
+.share-buttons {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+}
+
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 0.5rem;
+  background: var(--bg-secondary, #f9fafb);
+  color: var(--text-primary, #1f2937);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.share-button:hover {
+  background: var(--bg-tertiary, #f3f4f6);
+  border-color: var(--accent-color, #3b82f6);
+}
+
+.share-button--short {
+  border-color: var(--accent-color, #3b82f6);
+  color: var(--accent-color, #3b82f6);
+}
+
+/* Audio player styles */
+.article-audio-player {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e7e0d8);
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+}
+
+.article-audio-player audio {
+  width: 100%;
+  height: 40px;
+  outline: none;
+}
+
+.article-audio-player audio::-webkit-media-controls-panel {
+  background: var(--bg-primary, #fbf9f5);
+}
+
+.article-audio-player audio::-webkit-media-controls-play-button,
+.article-audio-player audio::-webkit-media-controls-pause-button {
+  background-color: var(--color-accent, #9e4733);
+}
+
+.article-audio-player audio::-webkit-media-controls-current-time-display,
+.article-audio-player audio::-webkit-media-controls-time-remaining-display {
+  color: var(--text-primary, #1c1917);
+}
+
+/* Daily pick section */
+.daily-pick-section {
+  position: relative;
+  margin-bottom: 2rem;
+}
+
+.daily-pick-badge {
+  position: absolute;
+  top: -0.5rem;
+  right: 1rem;
+  background: var(--color-accent, #9e4733);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  z-index: 10;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.1);
+}

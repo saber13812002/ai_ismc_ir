@@ -14,6 +14,8 @@ class SiteSetting extends Model
         'hero_content', 'featured_category_ids',
         'custom_css', 'custom_js',
         'services_title', 'services_subtitle', 'services_icon', 'services_body',
+        'ai_moderation_enabled', 'ai_moderation_master_prompt',
+        'ai_related_articles_prompt', 'ai_tag_suggestions_prompt', 'ai_nightly_job_hour',
     ];
 
     protected function casts(): array

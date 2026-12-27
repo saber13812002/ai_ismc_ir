@@ -9,13 +9,8 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Add new columns first
         Schema::table('comments', function (Blueprint $table) {
-            // Migrate is_approved data to status before dropping column
-            DB::table('comments')->update([
-                'status' => DB::raw("CASE WHEN is_approved = 1 THEN 'approved' ELSE 'pending' END"),
-            ]);
-
-            // Add new columns
             $table->foreignId('parent_id')->nullable()->constrained('comments')->nullOnDelete();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->boolean('is_editorial')->default(false);
@@ -27,6 +22,16 @@ return new class extends Migration
             $table->text('ai_moderation_reason')->nullable();
             $table->timestamp('edited_at')->nullable();
             $table->foreignId('edited_by')->nullable()->constrained('users')->nullOnDelete();
+        });
+
+        // Now migrate is_approved data to status
+        DB::table('comments')->update([
+            'status' => DB::raw("CASE WHEN is_approved = 1 THEN 'approved' ELSE 'pending' END"),
+        ]);
+
+        // Drop old index on is_approved before dropping the column (required for SQLite)
+        Schema::table('comments', function (Blueprint $table) {
+            $table->dropIndex(['content_id', 'is_approved']);
         });
 
         // Drop old is_approved column

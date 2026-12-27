@@ -22,6 +22,9 @@ import {
   ExternalLink,
   Briefcase,
   Layout,
+  Trash2,
+  Brain,
+  Lightbulb,
   type LucideIcon,
 } from "lucide-react";
 
@@ -37,6 +40,9 @@ const navItems: { href: string; label: string; icon: LucideIcon; roles: string[]
   { href: "/dashboard/menus", label: "مدیریت منو", icon: Menu, roles: ["مدیر"], shortcut: "Alt+7" },
   { href: "/dashboard/settings", label: "تنظیمات سایت", icon: Settings, roles: ["مدیر"], shortcut: "Alt+8" },
   { href: "/dashboard/security", label: "تنظیمات امنیتی", icon: Shield, roles: ["مدیر"], shortcut: "Alt+9" },
+  { href: "/dashboard/ai-settings", label: "تنظیمات هوش مصنوعی", icon: Brain, roles: ["مدیر"], shortcut: "" },
+  { href: "/dashboard/content-suggestions", label: "پیشنهادهای محتوا", icon: Lightbulb, roles: ["مدیر", "ویراستار"], shortcut: "" },
+  { href: "/dashboard/recycle-bin", label: "سطل بازیافت", icon: Trash2, roles: ["مدیر", "ویراستار"], shortcut: "" },
   { href: "/dashboard/profile", label: "پروفایل", icon: User, roles: ["مدیر", "ویراستار", "نویسنده"], shortcut: "" },
 ];
 

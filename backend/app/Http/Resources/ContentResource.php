@@ -25,6 +25,8 @@ class ContentResource extends JsonResource
             'deep_read_at' => $this->deep_read_at,
             'audio_at' => $this->audio_at,
             'featured_at' => $this->featured_at,
+            'audio_file_path' => $this->audio_file_path,
+            'has_audio' => $this->has_audio,
             'meta_title' => $this->meta_title,
             'meta_description' => $this->meta_description,
             'canonical_url' => $this->canonical_url,

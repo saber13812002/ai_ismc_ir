@@ -6,7 +6,7 @@ import { SiteShell } from "@/components/site-shell";
 import { HeroDiscoveryHub } from "@/components/hero-discovery-hub";
 import { getApi } from "@/lib/api";
 import { resolveSiteName } from "@/lib/site-brand";
-import type { HomePayload } from "@/lib/site-types";
+import type { Article, HomePayload } from "@/lib/site-types";
 
 export const revalidate = 60;
 export const dynamic = "force-dynamic";
@@ -22,9 +22,16 @@ const emptyHomePayload: HomePayload = {
 export default async function HomePage() {
   // Keep the public landing page available while the content API is being
   // configured. Other content routes still report an explicit API error.
-  const data = await getApi<HomePayload>("/home", { revalidate })
-    .then((response) => response.data)
-    .catch(() => emptyHomePayload);
+  const [data, dailyPickResponse] = await Promise.all([
+    getApi<HomePayload>("/home", { revalidate })
+      .then((response) => response.data)
+      .catch(() => emptyHomePayload),
+    getApi<{ data: Article | null }>("/public/daily-pick", { revalidate })
+      .then((response) => response.data)
+      .catch(() => ({ data: null })),
+  ]);
+  
+  const dailyPick = dailyPickResponse.data;
   const stories = data.featured.length ? data.featured : data.contents;
   const [leadStory, ...secondaryStories] = stories;
   const hero = data.home?.hero_content;
@@ -35,6 +42,13 @@ export default async function HomePage() {
   return (
     <SiteShell categories={data.categories} menus={data.menus} settings={data.settings}>
       <div className="shell-container home-page">
+        {dailyPick && (
+          <section className="daily-pick-section" aria-labelledby="daily-pick-title">
+            <div className="daily-pick-badge">پیشنهاد روز</div>
+            <ArticleCard article={dailyPick} priority variant="hero" siteName={siteName} />
+          </section>
+        )}
+        
         <section className="home-hero-layout" aria-labelledby="home-intro-title">
           <div className="home-intro">
             <p className="eyebrow">رسانه متخصصین و کنشگران هوش مصنوعی ایران</p>

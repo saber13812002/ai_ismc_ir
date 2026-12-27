@@ -26,7 +26,7 @@ export function encodePathSegment(value: string) {
 /** Server-side fetch helper with ISR. Route-level code may override revalidate. */
 export async function getApi<T>(
   path: string,
-  options: { revalidate?: number; searchParams?: Record<string, string | number | undefined> } = {},
+  options: { revalidate?: number; searchParams?: Record<string, string | number | undefined>; headers?: Record<string, string> } = {},
 ): Promise<ApiEnvelope<T>> {
   if (!apiBaseUrl) {
     throw new Error("SITE_API_URL is not configured. Set it to the public API base URL, including /api/v1.");
@@ -38,13 +38,18 @@ export async function getApi<T>(
     if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
   }
 
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...options.headers,
+  };
+
   const response = await fetch(url, {
     // Avoid retaining a previous 404 response while Laravel routes are edited
     // locally. Production keeps ISR and is refreshed by the revalidation hook.
     ...(process.env.NODE_ENV === "development"
       ? { cache: "no-store" as const }
       : { next: { revalidate: options.revalidate ?? 60 } }),
-    headers: { Accept: "application/json" },
+    headers,
   });
 
   if (!response.ok) throw new Error(`Site API request failed: ${response.status}`);

@@ -33,6 +33,8 @@ class SiteSettingResource extends JsonResource
             'services_subtitle' => $this->services_subtitle,
             'services_icon' => $this->services_icon,
             'services_body' => $this->services_body,
+            'ai_moderation_enabled' => $this->ai_moderation_enabled,
+            'ai_moderation_master_prompt' => $this->ai_moderation_master_prompt,
             'updated_at' => $this->updated_at,
         ];
     }

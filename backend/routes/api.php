@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\AiProviderController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\ContentController;
+use App\Http\Controllers\Api\ContentSuggestionController;
 use App\Http\Controllers\Api\MenuItemController;
 use App\Http\Controllers\Api\PublicCommentController;
 use App\Http\Controllers\Api\PublicController;
@@ -36,6 +38,11 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+// === مسیر پیش‌نمایش (فقط برای کاربران احراز هویت‌شده) ===
+Route::prefix('preview')->middleware('auth:sanctum')->group(function () {
+    Route::get('contents/{slug}', [PublicController::class, 'preview']);
+});
+
 // === مسیرهای عمومی (بدون احراز هویت) ===
 // سایت عمومی - فقط محتواهای منتشر شده
 Route::prefix('public')->group(function () {
@@ -53,8 +60,11 @@ Route::prefix('public')->group(function () {
     Route::get('services', [ServiceController::class, 'index']);
     Route::get('services/{slug}', [ServiceController::class, 'show']);
     Route::get('contents/{slug}/comments', [PublicCommentController::class, 'index']);
-    Route::post('contents/{slug}/comments', [PublicCommentController::class, 'store']);
+    Route::post('contents/{slug}/comments', [PublicCommentController::class, 'store'])->middleware('auth:sanctum');
     Route::post('contents/{slug}/comments/{commentId}/like', [PublicCommentController::class, 'like']);
+    Route::get('short-link/{id}', [PublicController::class, 'shortLink']);
+    Route::get('daily-pick', [PublicController::class, 'dailyPick']);
+    Route::get('contents/{slug}/related-articles', [PublicController::class, 'relatedArticles']);
 });
 
 // Public v1 contract for external consumers; preserves existing /public routes.
@@ -65,7 +75,7 @@ Route::prefix('v1')->group(function () {
     Route::post('articles/{slug}/view', [PublicController::class, 'trackView']);
     Route::post('articles/{slug}/react', [PublicController::class, 'react']);
     Route::get('articles/{slug}/comments', [PublicCommentController::class, 'index']);
-    Route::post('articles/{slug}/comments', [PublicCommentController::class, 'store']);
+    Route::post('articles/{slug}/comments', [PublicCommentController::class, 'store'])->middleware('auth:sanctum');
     Route::get('categories/{slug}', [PublicController::class, 'categoryArchiveV1']);
     Route::get('dossiers/{slug}', [PublicController::class, 'dossierBySlug']);
     Route::get('tags/{slug}', [PublicController::class, 'tagArchiveV1']);
@@ -87,6 +97,7 @@ Route::get('services-page-data', [PublicServiceController::class, 'pageData']);
 
 // مسیرهای عمومی مدیریت (برای پنل ادمین)
 Route::get('contents', [ContentController::class, 'index']);
+Route::get('contents/suggest-slug', [ContentController::class, 'suggestSlug'])->middleware('auth:sanctum');
 Route::get('contents/{content}', [ContentController::class, 'show']);
 Route::get('categories', [CategoryController::class, 'index']);
 Route::get('categories/{category}', [CategoryController::class, 'show']);
@@ -141,6 +152,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('uploads/attachment', [UploadController::class, 'storeAttachment'])->middleware('throttle:upload');
         Route::delete('uploads/attachment', [UploadController::class, 'destroyAttachment']);
         Route::post('uploads/media', [UploadController::class, 'storeMedia'])->middleware('throttle:upload');
+        Route::post('uploads/audio', [UploadController::class, 'storeAudio'])->middleware('throttle:upload');
     });
 
     // مدیریت محتوا - مدیر/ویراستار/نویسنده
@@ -151,12 +163,21 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('contents/{content}', [ContentController::class, 'destroy']);
         Route::post('contents/{content}/submit', [ContentController::class, 'submitForReview']);
         Route::get('contents/{content}/versions', [ContentController::class, 'versions']);
+        Route::post('contents/{content}/unpublish', [ContentController::class, 'unpublish']);
+    });
+
+    // سطل بازیافت - فقط مدیر/ویراستار
+    Route::middleware('role:مدیر|ویراستار')->group(function () {
+        Route::get('contents/trashed', [ContentController::class, 'trashed']);
+        Route::post('contents/{content}/restore', [ContentController::class, 'restore']);
+        Route::delete('contents/{content}/force-delete', [ContentController::class, 'forceDelete']);
     });
 
     // بررسی و انتشار محتوا - فقط مدیر/ویراستار
     Route::middleware('role:مدیر|ویراستار')->group(function () {
         Route::post('contents/{content}/publish', [ContentController::class, 'publish']);
         Route::post('contents/{content}/reject', [ContentController::class, 'reject']);
+        Route::post('contents/{content}/daily-pick', [ContentController::class, 'setDailyPick']);
     });
 
     // مدیریت خدمات - فقط مدیر
@@ -173,5 +194,23 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('service-sections/{id}', [ServiceSectionController::class, 'update']);
         Route::patch('service-sections/{id}', [ServiceSectionController::class, 'update']);
         Route::delete('service-sections/{id}', [ServiceSectionController::class, 'destroy']);
+    });
+
+    // مدیریت ارائه‌دهندگان هوش مصنوعی - فقط مدیر
+    Route::middleware('role:مدیر')->group(function () {
+        Route::get('ai-providers', [AiProviderController::class, 'index']);
+        Route::post('ai-providers', [AiProviderController::class, 'store']);
+        Route::put('ai-providers/{id}', [AiProviderController::class, 'update']);
+        Route::delete('ai-providers/{id}', [AiProviderController::class, 'destroy']);
+        Route::get('ai-providers/{id}/fetch-models', [AiProviderController::class, 'fetchModels']);
+        Route::post('ai-providers/{id}/test', [AiProviderController::class, 'testConnection']);
+    });
+
+    // پیشنهادهای محتوا - مدیر/ویراستار
+    Route::middleware('role:مدیر|ویراستار')->group(function () {
+        Route::get('content-suggestions', [ContentSuggestionController::class, 'index']);
+        Route::post('content-suggestions/{id}/approve', [ContentSuggestionController::class, 'approve']);
+        Route::post('content-suggestions/{id}/reject', [ContentSuggestionController::class, 'reject']);
+        Route::delete('content-suggestions/{id}', [ContentSuggestionController::class, 'destroy']);
     });
 });

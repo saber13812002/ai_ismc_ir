@@ -40,4 +40,10 @@ return [
         'secret' => env('NEXT_REVALIDATE_SECRET'),
     ],
 
+    'ai' => [
+        'endpoint' => env('AI_LLM_ENDPOINT', 'https://api.openai.com/v1/chat/completions'),
+        'api_key' => env('AI_LLM_API_KEY', ''),
+        'model' => env('AI_LLM_MODEL', 'gpt-4'),
+    ],
+
 ];

@@ -10,6 +10,7 @@ use App\Http\Resources\SiteSettingResource;
 use App\Http\Resources\TagResource;
 use App\Models\Category;
 use App\Models\Content;
+use App\Models\DailyPick;
 use App\Models\MenuItem;
 use App\Models\PageView;
 use App\Models\SiteSetting;
@@ -346,7 +347,71 @@ class PublicController extends Controller
             ], 404);
         }
 
-        return new ContentResource($content);
+        // Get approved related articles
+        $relatedArticles = $this->getApprovedRelatedArticles($content);
+
+        $resource = new ContentResource($content);
+        $data = $resource->resolve(request());
+        $data['related_articles'] = $relatedArticles;
+
+        return response()->json(['data' => $data]);
+    }
+
+    /**
+     * Get approved related articles for a content
+     */
+    private function getApprovedRelatedArticles(Content $content): array
+    {
+        $suggestions = \App\Models\ContentSuggestion::approved()
+            ->where('content_id', $content->id)
+            ->where('type', 'related_article')
+            ->where('suggested_type', 'content')
+            ->get();
+
+        return $suggestions->map(function ($suggestion) {
+            $related = $suggestion->getSuggestedContent();
+            if (!$related) return null;
+
+            $related->loadMissing('author', 'category');
+
+            return [
+                'id' => $related->id,
+                'title' => $related->title,
+                'slug' => $related->slug,
+                'excerpt' => $related->excerpt,
+                'cover_image' => $related->cover_image,
+                'published_at' => $related->published_at,
+                'reading_time' => $related->reading_time,
+                'category' => $related->category ? [
+                    'id' => $related->category->id,
+                    'name' => $related->category->name,
+                    'slug' => $related->category->slug,
+                ] : null,
+                'author' => $related->author ? [
+                    'id' => $related->author->id,
+                    'name' => $related->author->name,
+                ] : null,
+            ];
+        })->filter()->values()->all();
+    }
+
+    /**
+     * API endpoint for related articles
+     */
+    public function relatedArticles(string $slug): \Illuminate\Http\JsonResponse
+    {
+        $content = Content::published()
+            ->where('slug', $slug)
+            ->whereNotNull('published_at')
+            ->first();
+
+        if (!$content) {
+            return response()->json(['message' => 'محتوا یافت نشد.'], 404);
+        }
+
+        $relatedArticles = $this->getApprovedRelatedArticles($content);
+
+        return response()->json(['data' => $relatedArticles]);
     }
 
     /**
@@ -611,5 +676,67 @@ class PublicController extends Controller
         return MenuItemResource::collection(
             $query->orderBy('sort_order')->get()
         );
+    }
+
+    /**
+     * پیش‌نمایش محتوا — فقط برای کاربران احراز هویت‌شده (ادمین)
+     * نمایش محتوا بر اساس slug فارغ از وضعیت
+     */
+    public function preview(string $slug)
+    {
+        $content = Content::with(['author', 'category', 'tags', 'attachments'])
+            ->where('slug', $slug)
+            ->first();
+
+        if (!$content) {
+            return response()->json([
+                'message' => 'محتوا یافت نشد.',
+            ], 404);
+        }
+
+        return new ContentResource($content);
+    }
+
+    /**
+     * Get short link URL for a content ID
+     */
+    public function shortLink(int $id)
+    {
+        $content = Content::published()
+            ->where('id', $id)
+            ->whereNotNull('published_at')
+            ->where('type', '!=', 'صفحه')
+            ->first();
+
+        if (!$content) {
+            return response()->json([
+                'message' => 'محتوا یافت نشد.',
+            ], 404);
+        }
+
+        $siteUrl = config('app.url');
+        
+        return response()->json([
+            'short_link' => "{$siteUrl}/p/{$id}",
+            'full_link' => "{$siteUrl}/articles/{$content->slug}",
+        ]);
+    }
+
+    /**
+     * Get today's daily pick (پیشنهاد روز)
+     */
+    public function dailyPick(): JsonResponse
+    {
+        $dailyPick = DailyPick::getDailyPick();
+
+        if (!$dailyPick || !$dailyPick->content) {
+            return response()->json([
+                'data' => null,
+            ]);
+        }
+
+        return response()->json([
+            'data' => new ContentResource($dailyPick->content),
+        ]);
     }
 }

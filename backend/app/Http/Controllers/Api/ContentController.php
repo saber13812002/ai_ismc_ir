@@ -8,6 +8,8 @@ use App\Http\Requests\Content\StoreContentRequest;
 use App\Http\Requests\Content\UpdateContentRequest;
 use App\Http\Resources\ContentResource;
 use App\Http\Resources\ContentVersionResource;
+use App\Models\Content;
+use App\Models\DailyPick;
 use App\Services\ContentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,6 +70,9 @@ class ContentController extends Controller
 
     public function update(UpdateContentRequest $request, int $content): ContentResource
     {
+        // Validate mutual exclusivity of short_read_at and deep_read_at
+        $this->validatePulseExclusivity($request);
+
         $data = $request->only([
             'title', 'slug', 'body', 'excerpt', 'cover_image',
             'status', 'type', 'category_id', 'rejection_reason', 'change_note',
@@ -83,6 +88,21 @@ class ContentController extends Controller
                 $request->tags
             )
         );
+    }
+
+    /**
+     * Validate that short_read_at and deep_read_at are not both set to true
+     */
+    private function validatePulseExclusivity(Request $request): void
+    {
+        $shortRead = $request->boolean('short_read_at');
+        $deepRead = $request->boolean('deep_read_at');
+
+        if ($shortRead && $deepRead) {
+            abort(response()->json([
+                'message' => 'کوتاه‌خوان و روایت عمیق نمی‌توانند همزمان فعال باشند',
+            ], 422));
+        }
     }
 
     /**
@@ -108,8 +128,41 @@ class ContentController extends Controller
         $this->contentService->delete($content);
 
         return response()->json([
-            'message' => 'محتوا با موفقیت حذف شد.',
+            'message' => 'محتوا با موفقیت به سطل بازیافت منتقل شد.',
         ]);
+    }
+
+    /**
+     * بازیابی محتوا از سطل بازیافت
+     */
+    public function restore(int $content): ContentResource
+    {
+        return new ContentResource(
+            $this->contentService->restore($content)
+        );
+    }
+
+    /**
+     * حذف دائمی محتوا
+     */
+    public function forceDelete(int $content): JsonResponse
+    {
+        $this->contentService->forceDelete($content);
+
+        return response()->json([
+            'message' => 'محتوا برای همیشه حذف شد.',
+        ]);
+    }
+
+    /**
+     * فهرست محتوای حذف‌شده (سطل بازیافت)
+     */
+    public function trashed(Request $request)
+    {
+        $perPage = min((int) $request->get('per_page', 15), 100);
+        $contents = $this->contentService->getTrashed($perPage);
+
+        return ContentResource::collection($contents);
     }
 
     public function submitForReview(int $content): ContentResource
@@ -123,6 +176,16 @@ class ContentController extends Controller
     {
         return new ContentResource(
             $this->contentService->publish($content)
+        );
+    }
+
+    /**
+     * لغو انتشار — بازگرداندن به پیش‌نویس
+     */
+    public function unpublish(int $content): ContentResource
+    {
+        return new ContentResource(
+            $this->contentService->unpublish($content)
         );
     }
 
@@ -141,5 +204,33 @@ class ContentController extends Controller
         $versions = $this->contentService->getVersions($content);
 
         return ContentVersionResource::collection($versions);
+    }
+
+    /**
+     * Suggest an English slug from a Persian title
+     */
+    public function suggestSlug(Request $request)
+    {
+        $request->validate([
+            'title' => 'required|string|max:255',
+        ]);
+
+        $slug = $this->contentService->suggestSlug($request->input('title'));
+
+        return response()->json([
+            'slug' => $slug,
+        ]);
+    }
+
+    /**
+     * Set this content as the daily pick
+     */
+    public function setDailyPick(Content $content): JsonResponse
+    {
+        DailyPick::setDailyPick($content->id);
+
+        return response()->json([
+            'message' => 'محتوا به عنوان پیشنهاد روز انتخاب شد.',
+        ]);
     }
 }

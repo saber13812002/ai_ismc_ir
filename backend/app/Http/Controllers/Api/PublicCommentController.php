@@ -48,10 +48,16 @@ class PublicCommentController extends Controller
     }
 
     /**
-     * ارسال کامنت جدید یا پاسخ به کامنت موجود
+     * ارسال کامنت جدید یا پاسخ به کامنت موجود (نیازمند احراز هویت)
      */
     public function store(Request $request, string $slug): JsonResponse
     {
+        if (! $request->user()) {
+            return response()->json([
+                'message' => 'برای ثبت دیدگاه باید وارد شوید',
+            ], 401);
+        }
+
         $content = Content::published()
             ->where('type', '!=', 'صفحه')
             ->where('slug', $slug)
@@ -62,7 +68,7 @@ class PublicCommentController extends Controller
         }
 
         $data = $request->validate([
-            'name' => 'required|string|max:100',
+            'name' => 'nullable|string|max:100',
             'email' => 'nullable|email|max:150',
             'body' => 'required|string|max:2000',
             'parent_id' => 'nullable|exists:comments,id',
@@ -86,11 +92,14 @@ class PublicCommentController extends Controller
             }
         }
 
+        $user = $request->user();
+
         $comment = Comment::create([
             'content_id' => $content->id,
             'parent_id' => $parentId,
-            'name' => $data['name'],
-            'email' => $data['email'] ?? null,
+            'user_id' => $user->id,
+            'name' => $data['name'] ?? $user->name,
+            'email' => $data['email'] ?? $user->email,
             'body' => $data['body'],
             'ip_address' => $request->ip(),
             'status' => 'pending',

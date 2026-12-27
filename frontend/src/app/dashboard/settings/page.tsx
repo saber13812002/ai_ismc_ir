@@ -41,6 +41,8 @@ export default function SettingsPage() {
     services_subtitle: string;
     services_icon: string | null;
     services_body: string;
+    ai_moderation_enabled: boolean;
+    ai_moderation_master_prompt: string;
   }>({
     site_name: "",
     logo: null,
@@ -65,6 +67,8 @@ export default function SettingsPage() {
     services_subtitle: "",
     services_icon: null,
     services_body: "",
+    ai_moderation_enabled: false,
+    ai_moderation_master_prompt: "",
   });
 
   useEffect(() => {
@@ -96,6 +100,8 @@ export default function SettingsPage() {
           services_subtitle: s.services_subtitle || "",
           services_icon: s.services_icon ? toRelativeMediaUrl(s.services_icon) : null,
           services_body: s.services_body || "",
+          ai_moderation_enabled: Boolean(s.ai_moderation_enabled),
+          ai_moderation_master_prompt: s.ai_moderation_master_prompt || "",
         });
       })
       .catch((err) => setError(getErrorMessage(err)))
@@ -317,6 +323,40 @@ export default function SettingsPage() {
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
+
+        <fieldset className="border-t border-gray-100 pt-6 space-y-4">
+          <div>
+            <legend className="text-base font-bold text-gray-800">تنظیمات بررسی هوشمند کامنت‌ها</legend>
+            <p className="mt-1 text-xs text-gray-400">
+              با فعال‌سازی این بخش، دیدگاه‌های کاربران به‌صورت خودکار توسط هوش مصنوعی بررسی می‌شوند.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="ai_moderation_enabled"
+              checked={form.ai_moderation_enabled}
+              onChange={(e) => setForm({ ...form, ai_moderation_enabled: e.target.checked })}
+              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+            />
+            <label htmlFor="ai_moderation_enabled" className="text-sm font-medium text-gray-700">
+              فعال‌سازی بررسی هوشمند
+            </label>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">Master Prompt</label>
+            <p className="text-xs text-gray-400 mb-2">
+              دستورالعمل سیستمی که به مدل هوش مصنوعی ارسال می‌شود. نحوهٔ ارزیابی دیدگاه‌ها را در این بخش توصیف کنید.
+            </p>
+            <textarea
+              rows={6}
+              value={form.ai_moderation_master_prompt}
+              onChange={(e) => setForm({ ...form, ai_moderation_master_prompt: e.target.value })}
+              placeholder="مثال: شما یک دستیار بررسی دیدگاه هستید. دیدگاه‌های حاوی توهین، تهمت، اطلاعات غلط یا تبلیغات مخرب را رد کنید. دیدگاه‌های سازنده و مفید را تأیید کنید. در غیر این صورت برای بررسی دستی علامت‌گذاری کنید. پاسخ شما باید شامل یکی از کلمات approve، reject یا flag_for_review باشد."
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </fieldset>
 
         {isSuperAdmin && (
           <fieldset className="border-t border-gray-100 pt-6 space-y-4">

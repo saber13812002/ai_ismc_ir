@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Content extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'title',
@@ -35,6 +36,8 @@ class Content extends Model
         'schema_markup',
         'views_count',
         'reading_time',
+        'audio_file_path',
+        'has_audio',
     ];
 
     /**
@@ -58,6 +61,7 @@ class Content extends Model
             'audio_at' => 'datetime',
             'featured_at' => 'datetime',
             'schema_markup' => 'array',
+            'deleted_at' => 'datetime',
         ];
     }
 
@@ -107,6 +111,68 @@ class Content extends Model
     public function scopePublished($query)
     {
         return $query->where('status', 'منتشر شده');
+    }
+
+    /**
+     * اسکوپ برای محتوای حذف‌شده (بازیافت)
+     */
+    public function scopeTrashed($query)
+    {
+        return $query->onlyTrashed();
+    }
+
+    /**
+     * بازیابی محتوا از سطل بازیافت
+     */
+    public function restoreContent(): void
+    {
+        $this->restore();
+    }
+
+    /**
+     * Check if content has an audio file uploaded
+     */
+    public function hasAudioFile(): bool
+    {
+        return !is_null($this->audio_file_path);
+    }
+
+    /**
+     * Set a pulse field with mutual exclusivity rules.
+     * - short_read_at and deep_read_at are mutually exclusive
+     * - audio_at can be set independently
+     * - featured_at clears any existing featured for the same day
+     */
+    public function setPulseField(string $field, ?bool $enabled): void
+    {
+        if (!array_key_exists($field, self::PULSE_FIELDS)) {
+            return;
+        }
+
+        if ($enabled) {
+            // Mutual exclusivity: short_read and deep_read cannot both be set
+            if ($field === 'short_read_at') {
+                $this->deep_read_at = null;
+            } elseif ($field === 'deep_read_at') {
+                $this->short_read_at = null;
+            }
+
+            $this->$field = now();
+        } else {
+            $this->$field = null;
+        }
+    }
+
+    /**
+     * Validate that pulse fields maintain mutual exclusivity rules
+     */
+    public function validatePulseFields(): bool
+    {
+        // short_read_at and deep_read_at cannot both be set
+        if ($this->short_read_at && $this->deep_read_at) {
+            return false;
+        }
+        return true;
     }
 
     /**

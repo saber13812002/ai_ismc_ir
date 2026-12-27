@@ -47,6 +47,35 @@ export type ArticleReactions = {
   informative: number;
 };
 
+export type RelatedArticle = {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  cover_image?: string | null;
+  published_at?: string | null;
+  reading_time?: string | null;
+  category?: { id: number; name: string; slug: string } | null;
+  author?: { id: number; name: string } | null;
+};
+
+export type ContentSuggestion = {
+  id: number;
+  content: { id: number; title: string; slug: string } | null;
+  type: "related_article" | "suggested_tag";
+  suggested_type: "content" | "tag";
+  suggested: {
+    id: number;
+    title?: string;
+    slug?: string;
+    name?: string;
+    cover_image?: string;
+  } | null;
+  confidence: number | null;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+};
+
 export type Article = {
   id: number;
   title: string;
@@ -67,9 +96,12 @@ export type Article = {
   audio_at?: string | null;
   /** timestamp تیک «پیشنهاد روز» در باکس نبض امروز */
   featured_at?: string | null;
+  audio_file_path?: string | null;
+  has_audio?: boolean;
   author?: Author | null;
   category?: Category | null;
   reactions?: ArticleReactions;
+  related_articles?: RelatedArticle[];
 };
 
 /**

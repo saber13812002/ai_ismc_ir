@@ -4,6 +4,9 @@ import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { Comment } from "@/lib/site-types";
 
+/** Admin login URL — users must log in here to comment */
+const ADMIN_LOGIN_URL = "https://admin.ai.ismc.ir/login";
+
 interface ArticleCommentsProps {
   slug: string;
   siteName?: string;
@@ -104,9 +107,36 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     setReplyToName("");
   };
 
+  /** Check if user has an auth token (logged into admin panel) */
+  const isAuthenticated = (): boolean => {
+    if (typeof window === "undefined") return false;
+    // Check for common auth token storage patterns
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("access_token") ||
+      localStorage.getItem("auth_token") ||
+      document.cookie.split("; ").find((row) => row.startsWith("token="))?.split("=")[1];
+    return Boolean(token);
+  };
+
+  /** Redirect to admin login with returnUrl to come back to this page */
+  const redirectToLogin = () => {
+    if (typeof window === "undefined") return;
+    const returnUrl = encodeURIComponent(window.location.href);
+    window.location.href = `${ADMIN_LOGIN_URL}?returnUrl=${returnUrl}`;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
+
+    // Require login before allowing comment submission
+    if (!isAuthenticated()) {
+      setFormError("برای ثبت دیدگاه باید وارد شوید.");
+      // Redirect to login after a short delay so user can read the message
+      setTimeout(() => redirectToLogin(), 1500);
+      return;
+    }
 
     if (!name.trim()) {
       setFormError("لطفاً نام خود را وارد کنید.");
@@ -121,9 +151,21 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
 
     try {
       const apiBase = "/api/v1";
+      // Get auth token from localStorage or cookie
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("access_token") ||
+        localStorage.getItem("auth_token") ||
+        document.cookie.split("; ").find((row) => row.startsWith("token="))?.split("=")[1];
+
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
       const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim() || undefined,
@@ -131,6 +173,12 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
           parent_id: replyToId || undefined,
         }),
       });
+
+      if (res.status === 401) {
+        setFormError("برای ثبت دیدگاه باید وارد شوید.");
+        setTimeout(() => redirectToLogin(), 1500);
+        return;
+      }
 
       if (res.ok || res.status === 201) {
         setName("");

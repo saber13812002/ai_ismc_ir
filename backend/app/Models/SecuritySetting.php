@@ -37,6 +37,21 @@ class SecuritySetting extends Model
      */
     public static function getSettings(): self
     {
-        return self::first() ?? self::create([]);
+        $settings = self::first();
+        if ($settings) {
+            return $settings;
+        }
+
+        return self::create([
+            'login_rate_limit' => 5,
+            'login_rate_decay' => 1,
+            'twofa_rate_limit' => 10,
+            'upload_rate_limit' => 20,
+            'api_rate_limit' => 120,
+            'recaptcha_enabled' => false,
+            'recaptcha_min_score' => 0.5,
+            'ip_block_max_attempts' => 5,
+            'ip_block_duration' => 60,
+        ]);
     }
 }

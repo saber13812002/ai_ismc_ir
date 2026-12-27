@@ -124,6 +124,8 @@ export default function ContentsPage() {
         await api.post(`/contents/${id}/submit`);
       } else if (action === "publish") {
         await api.post(`/contents/${id}/publish`);
+      } else if (action === "unpublish") {
+        await api.post(`/contents/${id}/unpublish`);
       } else if (action === "reject") {
         const reason = await prompt({
           title: "رد محتوا",
@@ -252,7 +254,7 @@ export default function ContentsPage() {
                       {toJalali(content.created_at, "date")}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 flex-wrap">
                         <Link
                           href={`/dashboard/contents/${content.id}`}
                           className="px-2 py-1 text-xs text-blue-600 hover:bg-blue-50 rounded"
@@ -282,6 +284,14 @@ export default function ContentsPage() {
                               رد
                             </button>
                           </>
+                        )}
+                        {content.status === "منتشر شده" && hasRole(["مدیر", "ویراستار"]) && (
+                          <button
+                            onClick={() => handleAction(content.id, "unpublish")}
+                            className="px-2 py-1 text-xs text-orange-600 hover:bg-orange-50 rounded"
+                          >
+                            لغو انتشار
+                          </button>
                         )}
                         <button
                           onClick={() => handleDelete(content.id)}

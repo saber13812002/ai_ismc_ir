@@ -13,7 +13,8 @@ import SeoAnalyzer from "@/components/SeoAnalyzer";
 import TagInput from "@/components/TagInput";
 import { useAuth } from "@/lib/auth-context";
 import { getSiteOrigin } from "@/lib/media-url";
-import { ExternalLink } from "lucide-react";
+import { showToast } from "@/components/Toast";
+import { ExternalLink, Eye, Upload, X } from "lucide-react";
 
 interface Category { id: number; name: string; }
 interface Tag { id: number; name: string; }
@@ -37,6 +38,8 @@ interface Content {
   deep_read_at?: string | null;
   audio_at?: string | null;
   featured_at?: string | null;
+  audio_file_path?: string | null;
+  has_audio?: boolean;
   tags: { id: number; name: string }[];
 }
 
@@ -67,6 +70,11 @@ export default function EditContentPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [attachments, setAttachments] = useState<any[]>([]);
+  const [slugSuggestion, setSlugSuggestion] = useState<string>("");
+  const [showSlugSuggestion, setShowSlugSuggestion] = useState(false);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioUploading, setAudioUploading] = useState(false);
+  const [isDailyPick, setIsDailyPick] = useState(false);
   const [pulse, setPulse] = useState<Record<string, boolean>>({
     short_read_at: false,
     deep_read_at: false,
@@ -89,6 +97,8 @@ export default function EditContentPage() {
     meta_description: "",
     og_image: "",
     canonical_url: "",
+    audio_file_path: null as string | null,
+    has_audio: false,
   });
 
   useEffect(() => {
@@ -112,6 +122,8 @@ export default function EditContentPage() {
         meta_description: content.meta_description || "",
         og_image: content.og_image || "",
         canonical_url: content.canonical_url || "",
+        audio_file_path: content.audio_file_path || null,
+        has_audio: content.has_audio || false,
       });
       setPulse({
         short_read_at: !!content.short_read_at,
@@ -124,6 +136,23 @@ export default function EditContentPage() {
       setLoading(false);
     });
   }, [id]);
+
+  const handleSuggestSlug = async () => {
+    if (!form.title.trim()) {
+      showToast("error", "لطفاً ابتدا عنوان را وارد کنید");
+      return;
+    }
+
+    try {
+      const response = await api.get("/contents/suggest-slug", {
+        params: { title: form.title }
+      });
+      setSlugSuggestion(response.data.slug);
+      setShowSlugSuggestion(true);
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,6 +170,75 @@ export default function EditContentPage() {
       setError(getErrorMessage(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAudioUpload = async () => {
+    if (!audioFile) return;
+    
+    setAudioUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', audioFile);
+      
+      const response = await api.post('/uploads/audio', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      
+      setForm({
+        ...form,
+        audio_file_path: response.data.path,
+        has_audio: true,
+      });
+      
+      // Automatically set audio_at to now
+      setPulse({ ...pulse, audio_at: true });
+      showToast("success", "فایل صوتی با موفقیت آپلود شد");
+      setAudioFile(null);
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    } finally {
+      setAudioUploading(false);
+    }
+  };
+
+  const handleAudioRemove = async () => {
+    try {
+      setForm({
+        ...form,
+        audio_file_path: null,
+        has_audio: false,
+      });
+      
+      // Remove audio_at
+      setPulse({ ...pulse, audio_at: false });
+      showToast("success", "فایل صوتی حذف شد");
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    }
+  };
+
+  const handleSetDailyPick = async () => {
+    try {
+      await api.post(`/contents/${id}/daily-pick`);
+      setIsDailyPick(true);
+      showToast("success", "محتوا به عنوان پیشنهاد روز انتخاب شد");
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    }
+  };
+
+  const handlePulseChange = (field: string, checked: boolean) => {
+    // Mutual exclusivity: short_read_at and deep_read_at cannot both be set
+    if ((field === 'short_read_at' || field === 'deep_read_at') && checked) {
+      const otherField = field === 'short_read_at' ? 'deep_read_at' : 'short_read_at';
+      setPulse({
+        ...pulse,
+        [field]: true,
+        [otherField]: false,
+      });
+    } else {
+      setPulse({ ...pulse, [field]: checked });
     }
   };
 
@@ -180,13 +278,37 @@ export default function EditContentPage() {
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">نامک</label>
-          <input
-            type="text"
-            dir="ltr"
-            value={form.slug}
-            onChange={(e) => setForm({ ...form, slug: e.target.value })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <div className="flex gap-2">
+            <input
+              type="text"
+              dir="ltr"
+              value={form.slug}
+              onChange={(e) => setForm({ ...form, slug: e.target.value })}
+              className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              type="button"
+              onClick={handleSuggestSlug}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors"
+            >
+              پیشنهاد اسلاگ
+            </button>
+          </div>
+          {showSlugSuggestion && slugSuggestion && (
+            <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-sm text-blue-800 mb-2">نامک پیشنهادی: <span dir="ltr" className="font-mono">{slugSuggestion}</span></p>
+              <button
+                type="button"
+                onClick={() => {
+                  setForm({ ...form, slug: slugSuggestion });
+                  setShowSlugSuggestion(false);
+                }}
+                className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition-colors"
+              >
+                استفاده از این نامک
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -281,34 +403,109 @@ export default function EditContentPage() {
               هر پست می‌تواند عضو یکی یا چند تب باشد. در هر تب، پستی که <em>آخرین بار</em> تیک خورده
               و ذخیره شده نمایش داده می‌شود (زمان ذخیره به‌عنوان timestamp ثبت می‌شود).
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {pulseOptions.map((opt) => (
-                <label
-                  key={opt.field}
-                  className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
-                    pulse[opt.field]
-                      ? "border-blue-400 bg-blue-100/60 dark:bg-blue-900/30"
-                      : "border-gray-200 dark:border-gray-700 hover:border-blue-300"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={pulse[opt.field]}
-                    onChange={(e) => setPulse({ ...pulse, [opt.field]: e.target.checked })}
-                    className="mt-0.5 w-4 h-4 text-blue-600 rounded border-gray-300"
-                  />
-                  <span>
-                    <span className="block text-sm font-medium text-gray-800 dark:text-gray-200">
-                      {opt.label}
+            <div className="space-y-2">
+              {/* Mutual exclusivity note for short_read and deep_read */}
+              <div className="p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
+                انتخاب یکی از این دو گزینه
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {pulseOptions.map((opt) => (
+                  <label
+                    key={opt.field}
+                    className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                      pulse[opt.field]
+                        ? "border-blue-400 bg-blue-100/60 dark:bg-blue-900/30"
+                        : "border-gray-200 dark:border-gray-700 hover:border-blue-300"
+                    } ${opt.field === 'audio_at' && !form.has_audio ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={pulse[opt.field]}
+                      onChange={(e) => handlePulseChange(opt.field, e.target.checked)}
+                      disabled={opt.field === 'audio_at' && !form.has_audio}
+                      className="mt-0.5 w-4 h-4 text-blue-600 rounded border-gray-300"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {opt.label}
+                      </span>
+                      <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        {opt.hint}
+                      </span>
                     </span>
-                    <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      {opt.hint}
-                    </span>
-                  </span>
-                </label>
-              ))}
+                  </label>
+                ))}
+              </div>
             </div>
           </fieldset>
+        )}
+
+        {/* MP3 Upload Section */}
+        {form.type !== 'صفحه' && (
+          <div className="border border-gray-200 rounded-lg p-4 space-y-3">
+            <label className="block text-sm font-medium text-gray-700">فایل صوتی (MP3)</label>
+            
+            {form.audio_file_path ? (
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <span className="text-sm text-gray-600">
+                  {form.audio_file_path.split('/').pop()}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAudioRemove}
+                  className="px-3 py-1 text-red-600 hover:text-red-700 text-sm flex items-center gap-1"
+                >
+                  <X className="w-4 h-4" />
+                  حذف فایل صوتی
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <input
+                  type="file"
+                  accept=".mp3"
+                  onChange={(e) => setAudioFile(e.target.files?.[0] || null)}
+                  className="flex-1 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={handleAudioUpload}
+                  disabled={!audioFile || audioUploading}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
+                >
+                  <Upload className="w-4 h-4" />
+                  {audioUploading ? 'در حال آپلود...' : 'آپلود'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Daily Pick Section */}
+        {form.type !== 'صفحه' && (
+          <div className="border border-purple-200 rounded-lg p-4 bg-purple-50/50">
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="block text-sm font-medium text-purple-800 mb-1">
+                  پیشنهاد روز ✦
+                </label>
+                <p className="text-xs text-purple-600">
+                  این محتوا را به عنوان پیشنهاد روز برای امروز انتخاب کنید
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSetDailyPick}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  isDailyPick
+                    ? 'bg-purple-600 text-white cursor-default'
+                    : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                }`}
+              >
+                {isDailyPick ? '✓ انتخاب شده' : 'انتخاب به عنوان پیشنهاد روز'}
+              </button>
+            </div>
+          </div>
         )}
 
         <div>
@@ -412,12 +609,22 @@ export default function EditContentPage() {
             {saving ? "در حال ذخیره..." : "به‌روزرسانی"}
           </button>
           <a
-            href={`${getSiteOrigin()}/articles/${form.slug}`}
+            href={`${getSiteOrigin()}/articles/${form.slug}?preview=true`}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium inline-flex items-center gap-2"
+            className={`px-6 py-2 text-white rounded-lg text-sm font-medium inline-flex items-center gap-2 ${
+              form.slug
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-gray-400 cursor-not-allowed"
+            }`}
+            onClick={(e) => {
+              if (!form.slug) {
+                e.preventDefault();
+                showToast("error", "برای پیش‌نمایش، ابتدا محتوا را ذخیره کنید.");
+              }
+            }}
           >
-            <ExternalLink className="w-4 h-4" />
+            <Eye className="w-4 h-4" />
             پیش‌نمایش
           </a>
           <button
