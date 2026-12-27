@@ -438,12 +438,12 @@ a { color: inherit; }
 .article-card__image { object-fit: cover; transition: transform 700ms cubic-bezier(.2, .7, .2, 1); }
 .article-card__link:hover .article-card__image { transform: scale(1.05); }
 .article-card__placeholder { align-items: flex-end; background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 68%, var(--bg-surface)), var(--bg-surface)); color: var(--text-primary); display: flex; font-family: var(--font-pinar), sans-serif; font-size: clamp(1.5rem, 4vw, 3rem); font-weight: 700; height: 100%; justify-content: flex-start; letter-spacing: -.08em; padding: 1.35rem; }
-.article-card__body { padding-block: 1rem; }
+.article-card__body { display: flex; flex-direction: column; padding-block: 1rem; }
 .article-card__category { background: transparent; border: 1px solid var(--border-subtle); border-radius: 999px; color: var(--color-accent); font-size: .7rem; letter-spacing: .035em; min-height: 1.7rem; padding-inline: .65rem; }
 .article-card__title { color: var(--text-primary); font-size: clamp(1.18rem, 2vw, 1.62rem); font-weight: 850; letter-spacing: -.045em; line-height: 1.55; margin: .7rem 0; transition: color .28s ease; }
 .article-card__link:hover .article-card__title { color: var(--color-accent); }
 .article-card__excerpt { color: var(--text-muted); line-height: 1.95; margin: 0 0 1rem; }
-.article-card__meta { color: var(--text-muted); display: flex; flex-wrap: wrap; font-size: .76rem; gap: .4rem; }
+.article-card__meta { color: var(--text-muted); display: flex; flex-wrap: wrap; font-size: .76rem; gap: .4rem; margin-block-start: auto; }
 .article-card--hero { background: var(--bg-surface); border: 1px solid var(--border-subtle); padding: .65rem; }
 .article-card--hero .article-card__media { aspect-ratio: 16 / 10; border: 0; }
 .article-card--hero .article-card__body { padding: 1.25rem .55rem .5rem; }
@@ -641,6 +641,7 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
   .category-card { flex-direction: column; }
   .category-card__thumb { width: 100%; min-height: 10rem; }
   .category-card p { display: none; }
+  .category-card__body { text-align: center; align-items: center; }
 }
 
 @layer utilities {

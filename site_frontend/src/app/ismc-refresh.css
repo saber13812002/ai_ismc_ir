@@ -327,6 +327,7 @@ body {
   .category-card { flex-direction: column; }
   .category-card__thumb { width: 100%; min-height: 10rem; }
   .category-card p { display: none; }
+  .category-card__body { text-align: center; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
