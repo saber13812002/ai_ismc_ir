@@ -325,7 +325,8 @@ body {
   .article-card--hero .article-card__title { font-size: 1.6rem; }
   .article-card--compact .article-card__link { grid-template-columns: 6rem minmax(0, 1fr); }
   .category-card { flex-direction: column; }
-  .category-card__thumb { width: 100%; min-height: 8rem; }
+  .category-card__thumb { width: 100%; min-height: 10rem; }
+  .category-card p { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
