@@ -9,75 +9,74 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Add new columns first
-        Schema::table('comments', function (Blueprint $table) {
-            $table->foreignId('parent_id')->nullable()->constrained('comments')->nullOnDelete();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->boolean('is_editorial')->default(false);
-            $table->unsignedInteger('likes_count')->default(0);
-            $table->unsignedInteger('dislikes_count')->default(0);
-            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
-            $table->decimal('ai_moderation_score', 5, 2)->nullable();
-            $table->enum('ai_moderation_action', ['auto_approve', 'flag_for_review', 'auto_reject'])->nullable();
-            $table->text('ai_moderation_reason')->nullable();
-            $table->timestamp('edited_at')->nullable();
-            $table->foreignId('edited_by')->nullable()->constrained('users')->nullOnDelete();
-        });
+        // Add new columns (idempotent — skip existing)
+        $newCols = [];
+        if (!Schema::hasColumn('comments', 'parent_id')) $newCols['parent_id'] = true;
+        if (!Schema::hasColumn('comments', 'user_id')) $newCols['user_id'] = true;
+        if (!Schema::hasColumn('comments', 'is_editorial')) $newCols['is_editorial'] = true;
+        if (!Schema::hasColumn('comments', 'likes_count')) $newCols['likes_count'] = true;
+        if (!Schema::hasColumn('comments', 'dislikes_count')) $newCols['dislikes_count'] = true;
+        if (!Schema::hasColumn('comments', 'status')) $newCols['status'] = true;
+        if (!Schema::hasColumn('comments', 'ai_moderation_score')) $newCols['ai_moderation_score'] = true;
+        if (!Schema::hasColumn('comments', 'ai_moderation_action')) $newCols['ai_moderation_action'] = true;
+        if (!Schema::hasColumn('comments', 'ai_moderation_reason')) $newCols['ai_moderation_reason'] = true;
+        if (!Schema::hasColumn('comments', 'edited_at')) $newCols['edited_at'] = true;
+        if (!Schema::hasColumn('comments', 'edited_by')) $newCols['edited_by'] = true;
 
-        // Now migrate is_approved data to status
-        DB::table('comments')->update([
-            'status' => DB::raw("CASE WHEN is_approved = 1 THEN 'approved' ELSE 'pending' END"),
-        ]);
+        if (!empty($newCols)) {
+            Schema::table('comments', function (Blueprint $table) use ($newCols) {
+                if (isset($newCols['parent_id'])) $table->foreignId('parent_id')->nullable()->constrained('comments')->nullOnDelete();
+                if (isset($newCols['user_id'])) $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+                if (isset($newCols['is_editorial'])) $table->boolean('is_editorial')->default(false);
+                if (isset($newCols['likes_count'])) $table->unsignedInteger('likes_count')->default(0);
+                if (isset($newCols['dislikes_count'])) $table->unsignedInteger('dislikes_count')->default(0);
+                if (isset($newCols['status'])) $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+                if (isset($newCols['ai_moderation_score'])) $table->decimal('ai_moderation_score', 5, 2)->nullable();
+                if (isset($newCols['ai_moderation_action'])) $table->enum('ai_moderation_action', ['auto_approve', 'flag_for_review', 'auto_reject'])->nullable();
+                if (isset($newCols['ai_moderation_reason'])) $table->text('ai_moderation_reason')->nullable();
+                if (isset($newCols['edited_at'])) $table->timestamp('edited_at')->nullable();
+                if (isset($newCols['edited_by'])) $table->foreignId('edited_by')->nullable()->constrained('users')->nullOnDelete();
+            });
+        }
 
-        // Drop old index on is_approved before dropping the column (required for SQLite)
-        Schema::table('comments', function (Blueprint $table) {
-            $table->dropIndex(['content_id', 'is_approved']);
-        });
+        // Migrate is_approved data to status (if status exists and is_approved exists)
+        if (Schema::hasColumn('comments', 'status') && Schema::hasColumn('comments', 'is_approved')) {
+            DB::table('comments')->update([
+                'status' => DB::raw("CASE WHEN is_approved = 1 THEN 'approved' ELSE 'pending' END"),
+            ]);
+        }
 
-        // Drop old is_approved column
-        Schema::table('comments', function (Blueprint $table) {
-            $table->dropColumn('is_approved');
-        });
+        // Drop old is_approved column (if still exists)
+        if (Schema::hasColumn('comments', 'is_approved')) {
+            // Drop old index on is_approved first
+            try { Schema::table('comments', function (Blueprint $table) { $table->dropIndex(['content_id', 'is_approved']); }); } catch (\Throwable $e) {}
+            Schema::table('comments', function (Blueprint $table) { $table->dropColumn('is_approved'); });
+        }
 
-        // Update indexes
-        Schema::table('comments', function (Blueprint $table) {
-            $table->index(['content_id', 'status']);
-            $table->index('parent_id');
-        });
+        // Update indexes (idempotent)
+        try { Schema::table('comments', function (Blueprint $table) { $table->index(['content_id', 'status']); }); } catch (\Throwable $e) {}
+        try { Schema::table('comments', function (Blueprint $table) { $table->index('parent_id'); }); } catch (\Throwable $e) {}
     }
 
     public function down(): void
     {
         Schema::table('comments', function (Blueprint $table) {
-            $table->dropIndex(['content_id', 'status']);
-            $table->dropIndex(['parent_id']);
+            try { $table->dropIndex(['content_id', 'status']); } catch (\Throwable $e) {}
+            try { $table->dropIndex(['parent_id']); } catch (\Throwable $e) {}
         });
 
         Schema::table('comments', function (Blueprint $table) {
-            // Restore is_approved column
             $table->boolean('is_approved')->default(false);
-
-            // Migrate status back to is_approved
             DB::table('comments')->update([
                 'is_approved' => DB::raw("CASE WHEN status = 'approved' THEN 1 ELSE 0 END"),
             ]);
-
-            // Drop new columns
-            $table->dropForeign(['parent_id']);
-            $table->dropForeign(['user_id']);
-            $table->dropForeign(['edited_by']);
+            try { $table->dropForeign(['parent_id']); } catch (\Throwable $e) {}
+            try { $table->dropForeign(['user_id']); } catch (\Throwable $e) {}
+            try { $table->dropForeign(['edited_by']); } catch (\Throwable $e) {}
             $table->dropColumn([
-                'parent_id',
-                'user_id',
-                'is_editorial',
-                'likes_count',
-                'dislikes_count',
-                'status',
-                'ai_moderation_score',
-                'ai_moderation_action',
-                'ai_moderation_reason',
-                'edited_at',
-                'edited_by',
+                'parent_id', 'user_id', 'is_editorial', 'likes_count', 'dislikes_count',
+                'status', 'ai_moderation_score', 'ai_moderation_action', 'ai_moderation_reason',
+                'edited_at', 'edited_by',
             ]);
         });
     }

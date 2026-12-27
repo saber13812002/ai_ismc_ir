@@ -11,6 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('content_suggestions')) {
+            return; // already exists from a prior partial run
+        }
         Schema::create('content_suggestions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('content_id')->constrained('contents')->cascadeOnDelete();

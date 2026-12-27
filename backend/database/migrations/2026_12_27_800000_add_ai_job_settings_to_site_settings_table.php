@@ -12,9 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('site_settings', function (Blueprint $table) {
-            $table->text('ai_related_articles_prompt')->nullable();
-            $table->text('ai_tag_suggestions_prompt')->nullable();
-            $table->integer('ai_nightly_job_hour')->default(3);
+            if (!Schema::hasColumn('site_settings', 'ai_related_articles_prompt')) {
+                $table->text('ai_related_articles_prompt')->nullable();
+            }
+            if (!Schema::hasColumn('site_settings', 'ai_tag_suggestions_prompt')) {
+                $table->text('ai_tag_suggestions_prompt')->nullable();
+            }
+            if (!Schema::hasColumn('site_settings', 'ai_nightly_job_hour')) {
+                $table->integer('ai_nightly_job_hour')->default(3);
+            }
         });
     }
 
