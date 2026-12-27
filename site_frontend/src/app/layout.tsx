@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { GirihBackdrop } from "@/components/ui/GirihBackdrop";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CustomScripts } from "@/components/custom-scripts";
+import { GoogleOneTap } from "@/components/GoogleOneTap";
 import { getApi } from "@/lib/api";
 import type { HomePayload } from "@/lib/site-types";
 import { FALLBACK_SITE_NAME } from "@/lib/site-brand";
@@ -90,6 +91,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {children}
           {/* CustomScripts moved here to prevent re-injection on route changes */}
           {customJs && <CustomScripts customJs={customJs} />}
+          <GoogleOneTap />
         </ThemeProvider>
       </body>
     </html>

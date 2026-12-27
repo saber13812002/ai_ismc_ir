@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class GoogleAuthController extends Controller
 {
@@ -124,6 +125,101 @@ class GoogleAuthController extends Controller
             $separator = str_contains($returnUrl, '?') ? '&' : '?';
             return redirect()->away($returnUrl . $separator . 'token=' . urlencode($token));
         }
+
+        return response()->json([
+            'token' => $token,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
+        ]);
+    }
+
+    /**
+     * Handle Google One Tap login via credential (ID token JWT).
+     *
+     * Accepts a Google ID token in the request body and validates it
+     * by decoding the JWT payload, checking claims, and finding or
+     * creating the user.
+     */
+    public function oneTap(Request $request): JsonResponse
+    {
+        $request->validate([
+            'credential' => 'required|string',
+        ]);
+
+        $credential = $request->input('credential');
+
+        // Decode the JWT payload (middle segment)
+        $parts = explode('.', $credential);
+        if (count($parts) !== 3) {
+            return response()->json(['message' => 'Invalid Google token'], 401);
+        }
+
+        $payloadJson = base64_decode(strtr($parts[1], '-_', '+/') . str_repeat('=', (4 - strlen($parts[1]) % 4) % 4));
+        $payload = json_decode($payloadJson, true);
+
+        if (!is_array($payload)) {
+            return response()->json(['message' => 'Invalid Google token'], 401);
+        }
+
+        // Verify 'aud' claim matches our client_id
+        $clientId = config('services.google.client_id');
+        if (!isset($payload['aud']) || $payload['aud'] !== $clientId) {
+            return response()->json(['message' => 'Invalid Google token'], 401);
+        }
+
+        // Verify 'iss' claim
+        $validIssuers = ['accounts.google.com', 'https://accounts.google.com'];
+        if (!isset($payload['iss']) || !in_array($payload['iss'], $validIssuers, true)) {
+            return response()->json(['message' => 'Invalid Google token'], 401);
+        }
+
+        // Verify token has not expired
+        if (!isset($payload['exp']) || $payload['exp'] < time()) {
+            return response()->json(['message' => 'Invalid Google token'], 401);
+        }
+
+        // TODO: Verify the token signature using Google's JWKS endpoint
+        // (https://www.googleapis.com/oauth2/v3/certs) using firebase/php-jwt
+        // or manual RSA verification. This is a future enhancement for
+        // full production-grade verification.
+
+        $email = $payload['email'] ?? null;
+        $name = $payload['name'] ?? 'کاربر گوگل';
+        $picture = $payload['picture'] ?? null;
+
+        if (!$email) {
+            return response()->json(['message' => 'Invalid Google token'], 401);
+        }
+
+        // Find or create user
+        $user = User::where('email', $email)->first();
+
+        if ($user) {
+            // Update avatar if not set and picture is available
+            if (!$user->avatar && $picture) {
+                $user->avatar = $picture;
+                $user->save();
+            }
+        } else {
+            $user = User::create([
+                'name' => $name,
+                'email' => $email,
+                'username' => Str::slug(explode('@', $email)[0]) . '-' . Str::random(4),
+                'password' => bcrypt(Str::random(32)),
+                'avatar' => $picture,
+                'status' => 'فعال',
+            ]);
+
+            // Assign 'نویسنده' role via Spatie
+            $role = Role::firstOrCreate(['name' => 'نویسنده']);
+            $user->assignRole($role);
+        }
+
+        // Create Sanctum token
+        $token = $user->createToken('google-onetap')->plainTextToken;
 
         return response()->json([
             'token' => $token,

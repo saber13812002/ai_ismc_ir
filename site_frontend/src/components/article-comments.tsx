@@ -93,6 +93,18 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     fetchComments();
   }, [fetchComments]);
 
+  useEffect(() => {
+    const handleAuthChange = () => {
+      // Re-check authentication and update UI if needed
+      // The isAuthenticated() function checks localStorage directly,
+      // so we just need to trigger a re-render
+      setFormError("");
+    };
+
+    window.addEventListener("auth-change", handleAuthChange);
+    return () => window.removeEventListener("auth-change", handleAuthChange);
+  }, []);
+
   const handleStartReply = (commentId: number, targetName: string) => {
     setReplyToId(commentId);
     setReplyToName(targetName);

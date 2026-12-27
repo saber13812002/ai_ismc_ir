@@ -93,6 +93,7 @@ services:
         # مقصد فوروارد /api در سمت سرور — در BUILD بسته می‌شود (بسته‌شده در JS).
         # پیش‌فرض http://nginx:8000/api همان مقصد درست داخل شبکهٔ compose است.
         API_PROXY_URL: ${API_PROXY_URL:-http://nginx:8000/api}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     container_name: cms_frontend
     restart: unless-stopped
     depends_on:
@@ -103,6 +104,7 @@ services:
       PORT: "3000"
       NODE_ENV: production
       NEXT_PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:3001}
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     networks:
       - cms_network
 
@@ -113,6 +115,7 @@ services:
       args:
         NEXT_PUBLIC_SITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8000/api}/v1
         SITE_API_URL: http://nginx:8000/api/v1
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     container_name: cms_site
     restart: unless-stopped
     depends_on:
@@ -123,6 +126,7 @@ services:
       NODE_ENV: production
       SITE_API_URL: http://nginx:8000/api/v1
       NEXT_PUBLIC_SITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8000/api}/v1
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       SITE_URL: ${SITE_URL:-http://localhost:3001}
       ADMIN_URL: ${ADMIN_URL:-http://localhost:3000}
       PORT: "3001"

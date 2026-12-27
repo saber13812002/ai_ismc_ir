@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
         source: "/api/v1/:path*",
         destination: `${siteApiUrl.replace(/\/$/, "")}/:path*`,
       },
+      {
+        source: "/api/auth/google/onetap",
+        destination: `${siteApiUrl.replace(/\/$/, "")}/auth/google/onetap`,
+      },
     ];
   },
 };
