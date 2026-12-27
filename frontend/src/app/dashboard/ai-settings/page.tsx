@@ -9,7 +9,7 @@ interface AiProvider {
   name: string;
   base_url: string;
   endpoint: string;
-  auth_method: "bearer" | "header";
+  auth_method: "none" | "bearer" | "header";
   auth_header_name?: string;
   default_model?: string;
   is_active: boolean;
@@ -32,7 +32,7 @@ export default function AiSettingsPage() {
     base_url: "",
     endpoint: "/chat/completions",
     api_key: "",
-    auth_method: "bearer" as "bearer" | "header",
+    auth_method: "none" as "none" | "bearer" | "header",
     auth_header_name: "",
     default_model: "",
     is_active: false,
@@ -258,27 +258,27 @@ export default function AiSettingsPage() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                API Key {editingId ? "(خالی = بدون تغییر)" : "*"}
+                API Key {editingId ? "(خالی = بدون تغییر)" : ""}
               </label>
               <input
                 type="password"
                 value={form.api_key}
                 onChange={(e) => setForm({ ...form, api_key: e.target.value })}
-                required={!editingId}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
-                placeholder="sk-..."
+                placeholder="sk-... (اختیاری برای LiteLLM محلی)"
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                روش احراز هویت *
+                روش احراز هویت
               </label>
               <select
                 value={form.auth_method}
-                onChange={(e) => setForm({ ...form, auth_method: e.target.value as "bearer" | "header" })}
+                onChange={(e) => setForm({ ...form, auth_method: e.target.value as "none" | "bearer" | "header" })}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
               >
+                <option value="none">بدون احراز هویت</option>
                 <option value="bearer">Bearer Token</option>
                 <option value="header">Custom Header</option>
               </select>

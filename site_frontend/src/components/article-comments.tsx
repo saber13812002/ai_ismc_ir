@@ -4,8 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { Comment } from "@/lib/site-types";
 
-/** Admin login URL — users must log in here to comment */
-const ADMIN_LOGIN_URL = "https://admin.ai.ismc.ir/login";
+/** Site login URL — users must log in here to comment */
+const SITE_LOGIN_URL = "/login";
 
 interface ArticleCommentsProps {
   slug: string;
@@ -119,11 +119,11 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     return Boolean(token);
   };
 
-  /** Redirect to admin login with returnUrl to come back to this page */
+  /** Redirect to site login with returnUrl to come back to this page */
   const redirectToLogin = () => {
     if (typeof window === "undefined") return;
     const returnUrl = encodeURIComponent(window.location.href);
-    window.location.href = `${ADMIN_LOGIN_URL}?returnUrl=${returnUrl}`;
+    window.location.href = `${SITE_LOGIN_URL}?returnUrl=${returnUrl}`;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

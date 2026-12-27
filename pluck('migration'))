@@ -1,0 +1,5 @@
+DB_DATABASE=cms
+DB_USERNAME=cms_user
+DB_PASSWORD=***
+DB_PORT=3307
+Error response from daemon: Container 1e3cb6e2ea7a3191fbebe0e1894c76c7fd47ab9759fdf822cc25ea065cdb5b4c is restarting, wait until the container is running

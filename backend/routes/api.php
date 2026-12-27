@@ -17,10 +17,15 @@ use App\Http\Controllers\Api\SiteSettingController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
 
 // مسیرهای احراز هویت
 Route::prefix('auth')->group(function () {
+    // Google OAuth routes (public)
+    Route::get('google/redirect', [GoogleAuthController::class, 'redirect']);
+    Route::get('google/callback', [GoogleAuthController::class, 'callback']);
+
     // endpointهای حساس: محدودیت نرخ اختصاصی با پیغام فارسی
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('verify-two-factor', [AuthController::class, 'verifyTwoFactor'])->middleware('throttle:2fa');

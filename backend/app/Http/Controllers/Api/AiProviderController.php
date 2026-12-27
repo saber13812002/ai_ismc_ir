@@ -24,11 +24,16 @@ class AiProviderController extends Controller
             'base_url' => 'required|string|max:500',
             'endpoint' => 'required|string|max:255',
             'api_key' => 'nullable|string',
-            'auth_method' => 'required|string|in:bearer,header',
+            'auth_method' => 'nullable|string|in:none,bearer,header',
             'auth_header_name' => 'nullable|string|required_if:auth_method,header',
             'default_model' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
+
+        // Default auth_method to 'none' if no API key
+        if (empty($validated['auth_method']) || (empty($validated['api_key']) && $validated['auth_method'] !== 'none')) {
+            $validated['auth_method'] = 'none';
+        }
 
         if (!empty($validated['api_key'])) {
             $validated['api_key'] = encrypt($validated['api_key']);
@@ -86,29 +91,36 @@ class AiProviderController extends Controller
         $provider = AiProvider::findOrFail($id);
         $apiKey = $provider->getDecryptedApiKey();
 
-        if (!$apiKey) {
-            return response()->json(['message' => 'API key is not set for this provider.'], 400);
-        }
-
         try {
-            $url = rtrim($provider->base_url, '/') . '/models';
+            // Try /v1/models first, then /models as fallback
+            $urls = [
+                rtrim($provider->base_url, '/') . '/v1/models',
+                rtrim($provider->base_url, '/') . '/models',
+            ];
 
-            $request = Http::timeout(30);
+            $response = null;
+            foreach ($urls as $url) {
+                $request = Http::timeout(30);
 
-            if ($provider->auth_method === 'bearer') {
-                $request = $request->withToken($apiKey);
-            } else {
-                $request = $request->withHeaders([
-                    $provider->auth_header_name => $apiKey,
-                ]);
+                if ($apiKey && $provider->auth_method === 'bearer') {
+                    $request = $request->withToken($apiKey);
+                } elseif ($apiKey && $provider->auth_method === 'header' && $provider->auth_header_name) {
+                    $request = $request->withHeaders([
+                        $provider->auth_header_name => $apiKey,
+                    ]);
+                }
+
+                $response = $request->get($url);
+                if ($response->successful()) {
+                    break;
+                }
             }
 
-            $response = $request->get($url);
-
-            if (!$response->successful()) {
+            if (!$response || !$response->successful()) {
                 return response()->json([
                     'message' => 'Failed to fetch models from provider.',
-                    'status' => $response->status(),
+                    'status' => $response?->status(),
+                    'body' => $response?->json(),
                 ], 502);
             }
 
@@ -137,18 +149,14 @@ class AiProviderController extends Controller
         $provider = AiProvider::findOrFail($id);
         $apiKey = $provider->getDecryptedApiKey();
 
-        if (!$apiKey) {
-            return response()->json(['message' => 'API key is not set for this provider.'], 400);
-        }
-
         try {
             $url = rtrim($provider->base_url, '/') . $provider->endpoint;
 
             $request = Http::timeout(30);
 
-            if ($provider->auth_method === 'bearer') {
+            if ($apiKey && $provider->auth_method === 'bearer') {
                 $request = $request->withToken($apiKey);
-            } else {
+            } elseif ($apiKey && $provider->auth_method === 'header' && $provider->auth_header_name) {
                 $request = $request->withHeaders([
                     $provider->auth_header_name => $apiKey,
                 ]);
