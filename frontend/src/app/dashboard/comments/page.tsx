@@ -271,9 +271,21 @@ export default function CommentsPage() {
                     )}
                   </div>
 
-                  {comment.content && (
+                  {comment.content ? (
                     <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
-                      مقاله: {comment.content.title}
+                      مقاله:{' '}
+                      <a
+                        href={`https://ai.ismc.ir/articles/${comment.content.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        {comment.content.title}
+                      </a>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
+                      مقاله: مطلب حذف‌شده
                     </p>
                   )}
 

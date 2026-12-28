@@ -30,6 +30,18 @@ class CommentResource extends JsonResource
             
             'ip_address' => $this->when($request->is('api/*') && $request->user()?->hasRole('مدیر'), $this->ip_address),
             
+            'content' => $this->whenLoaded('content', function () {
+                if (!$this->content) {
+                    return null;
+                }
+
+                return [
+                    'id' => $this->content->id,
+                    'title' => $this->content->title,
+                    'slug' => $this->content->slug,
+                ];
+            }),
+
             'user' => $this->whenLoaded('user', fn() => new UserResource($this->user)),
             'editor' => $this->whenLoaded('editor', fn() => new UserResource($this->editor)),
             
