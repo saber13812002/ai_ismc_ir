@@ -57,7 +57,7 @@ class AiProviderController extends Controller
             'base_url' => 'sometimes|string|max:500',
             'endpoint' => 'sometimes|string|max:255',
             'api_key' => 'nullable|string',
-            'auth_method' => 'sometimes|string|in:bearer,header',
+            'auth_method' => 'sometimes|string|in:none,bearer,header',
             'auth_header_name' => 'nullable|string',
             'default_model' => 'nullable|string|max:255',
             'is_active' => 'boolean',
@@ -102,13 +102,14 @@ class AiProviderController extends Controller
             foreach ($urls as $url) {
                 $request = Http::timeout(30);
 
-                if ($apiKey && $provider->auth_method === 'bearer') {
+                if ($provider->auth_method === 'bearer' && $apiKey) {
                     $request = $request->withToken($apiKey);
-                } elseif ($apiKey && $provider->auth_method === 'header' && $provider->auth_header_name) {
+                } elseif ($provider->auth_method === 'header' && $apiKey && $provider->auth_header_name) {
                     $request = $request->withHeaders([
                         $provider->auth_header_name => $apiKey,
                     ]);
                 }
+                // auth_method === 'none' → no auth headers
 
                 $response = $request->get($url);
                 if ($response->successful()) {
@@ -154,13 +155,14 @@ class AiProviderController extends Controller
 
             $request = Http::timeout(30);
 
-            if ($apiKey && $provider->auth_method === 'bearer') {
+            if ($provider->auth_method === 'bearer' && $apiKey) {
                 $request = $request->withToken($apiKey);
-            } elseif ($apiKey && $provider->auth_method === 'header' && $provider->auth_header_name) {
+            } elseif ($provider->auth_method === 'header' && $apiKey && $provider->auth_header_name) {
                 $request = $request->withHeaders([
                     $provider->auth_header_name => $apiKey,
                 ]);
             }
+            // auth_method === 'none' → no auth headers
 
             // Send a minimal test request
             $response = $request->post($url, [

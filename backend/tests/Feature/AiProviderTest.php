@@ -179,9 +179,9 @@ class AiProviderTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Mock the HTTP response
+        // Mock the HTTP response (controller tries /v1/models first, then /models)
         Http::fake([
-            'https://api.openai.com/v1/models' => Http::response([
+            'https://api.openai.com/v1/v1/models' => Http::response([
                 'data' => [
                     ['id' => 'gpt-4', 'object' => 'model'],
                     ['id' => 'gpt-3.5-turbo', 'object' => 'model'],
@@ -271,5 +271,77 @@ class AiProviderTest extends TestCase
         Http::assertSent(function ($request) {
             return str_contains($request->url(), 'https://api.active.com/v1/chat/completions');
         });
+    }
+
+    /** @test */
+    public function ai_moderation_works_without_api_key_when_auth_method_is_none()
+    {
+        $provider = AiProvider::create([
+            'name' => 'LiteLLM No Auth',
+            'base_url' => 'http://172.30.0.133:4000',
+            'endpoint' => '/v1/chat/completions',
+            'api_key' => null,
+            'auth_method' => 'none',
+            'auth_header_name' => null,
+            'default_model' => 'qwen2.5-72b-instruct',
+            'is_active' => true,
+        ]);
+
+        $comment = Comment::create([
+            'content_id' => $this->content->id,
+            'name' => 'تست',
+            'body' => 'متن کامنت',
+            'status' => 'pending',
+        ]);
+
+        // Enable AI moderation
+        \App\Models\SiteSetting::getSettings()->update([
+            'ai_moderation_enabled' => true,
+            'ai_moderation_master_prompt' => 'بررسی کن',
+        ]);
+
+        // Mock the HTTP response — no auth headers should be sent
+        Http::fake([
+            'http://172.30.0.133:4000/v1/chat/completions' => Http::response([
+                'choices' => [
+                    ['message' => ['content' => 'approve']],
+                ],
+            ], 200),
+        ]);
+
+        $service = app(AiModerationService::class);
+        $result = $service->moderate($comment, $this->content);
+
+        $this->assertEquals('auto_approve', $result['action']);
+
+        // Verify the request was made WITHOUT any auth headers
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), 'http://172.30.0.133:4000/v1/chat/completions')
+                && !$request->hasHeader('Authorization');
+        });
+    }
+
+    /** @test */
+    public function ai_provider_can_be_updated_with_auth_method_none()
+    {
+        $provider = AiProvider::create([
+            'name' => 'Test Provider',
+            'base_url' => 'http://localhost:8000',
+            'endpoint' => '/v1/chat/completions',
+            'auth_method' => 'bearer',
+            'api_key' => encrypt('sk-old-key'),
+            'is_active' => false,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->putJson("/api/ai-providers/{$provider->id}", [
+                'auth_method' => 'none',
+                'api_key' => null,
+            ]);
+
+        $response->assertStatus(200);
+
+        $provider->refresh();
+        $this->assertEquals('none', $provider->auth_method);
     }
 }

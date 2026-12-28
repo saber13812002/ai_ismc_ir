@@ -42,7 +42,8 @@ class AiModerationService
         $masterPrompt = $settings->ai_moderation_master_prompt;
         $apiKey = $provider->getDecryptedApiKey();
 
-        if (! $apiKey) {
+        // Only require API key if auth_method is not 'none'
+        if (! $apiKey && $provider->auth_method !== 'none') {
             return [
                 'action' => 'flag_for_review',
                 'score' => null,
@@ -55,13 +56,14 @@ class AiModerationService
 
             $request = Http::timeout(30);
 
-            if ($provider->auth_method === 'bearer') {
+            if ($provider->auth_method === 'bearer' && $apiKey) {
                 $request = $request->withToken($apiKey);
-            } else {
+            } elseif ($provider->auth_method === 'header' && $apiKey && $provider->auth_header_name) {
                 $request = $request->withHeaders([
                     $provider->auth_header_name => $apiKey,
                 ]);
             }
+            // auth_method === 'none' → no auth headers needed
 
             $response = $request->post($url, [
                 'model' => $provider->default_model ?? 'gpt-4',
