@@ -29,8 +29,8 @@ export default function SettingsPage() {
       subtitle: string;
       button_label: string;
       button_url: string;
-      lead_category_id: string | number;
-      secondary_category_id: string | number;
+      lead_category_id: string | number | null;
+      secondary_category_id: string | number | null;
       pulse_title: string;
       pulse_tag: string;
     };
@@ -124,6 +124,15 @@ export default function SettingsPage() {
         delete payload.custom_css;
         delete payload.custom_js;
       }
+      // تبدیل category IDهای خالی به null تا با validation بک‌اند سازگار باشند
+      if (payload.hero_content) {
+        if (payload.hero_content.lead_category_id === "" || payload.hero_content.lead_category_id === null) {
+          payload.hero_content.lead_category_id = null;
+        }
+        if (payload.hero_content.secondary_category_id === "" || payload.hero_content.secondary_category_id === null) {
+          payload.hero_content.secondary_category_id = null;
+        }
+      }
       await api.put("/settings", payload);
       setSuccess("تنظیمات با موفقیت ذخیره شد.");
     } catch (err) {
@@ -196,7 +205,7 @@ export default function SettingsPage() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">دسته‌بندی مقاله اصلی (لید بزرگ سمت راست)</label>
               <select
-                value={form.hero_content.lead_category_id}
+                value={form.hero_content.lead_category_id ?? ""}
                 onChange={(e) => setForm({ ...form, hero_content: { ...form.hero_content, lead_category_id: e.target.value } })}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
               >
@@ -209,7 +218,7 @@ export default function SettingsPage() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">دسته‌بندی مقالات مکمل (ستون سمت چپ)</label>
               <select
-                value={form.hero_content.secondary_category_id}
+                value={form.hero_content.secondary_category_id ?? ""}
                 onChange={(e) => setForm({ ...form, hero_content: { ...form.hero_content, secondary_category_id: e.target.value } })}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
               >
