@@ -7,7 +7,6 @@ import { showToast } from "@/components/Toast";
 import { useDialog } from "@/components/DialogProvider";
 import {
   MessageSquare,
-  Check,
   Trash2,
   CheckCheck,
   XCircle,
@@ -17,6 +16,7 @@ import {
   User,
   Mail,
   Clock,
+  ArrowUpDown,
 } from "lucide-react";
 
 type CommentStatus = 'pending' | 'approved' | 'rejected';
@@ -67,6 +67,12 @@ function getStatus(comment: Comment): CommentStatus {
   return comment.is_approved ? 'approved' : 'pending';
 }
 
+const allStatuses: { value: CommentStatus; label: string }[] = [
+  { value: 'pending', label: 'در انتظار' },
+  { value: 'approved', label: 'تأییدشده' },
+  { value: 'rejected', label: 'ردشده' },
+];
+
 export default function CommentsPage() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [meta, setMeta] = useState<CommentsMeta | null>(null);
@@ -103,85 +109,68 @@ export default function CommentsPage() {
     fetchComments();
   };
 
-  const handleApprove = async (id: number) => {
+  const handleStatusChange = async (id: number, newStatus: CommentStatus) => {
     const comment = comments.find((c) => c.id === id);
     if (!comment) return;
 
-    try {
-      await api.post(`/comments/${id}/approve`);
+    const oldStatus = getStatus(comment);
+    if (oldStatus === newStatus) return;
 
-      // Update local state instead of refetching
+    try {
+      await api.patch(`/comments/${id}/status`, { status: newStatus });
+
+      // Update local state
       setComments((prev) => {
-        // If on "pending" tab, remove from list; otherwise just update status
-        if (statusFilter === 'pending') {
+        // If on a filtered tab, remove comment if it no longer matches the filter
+        if (statusFilter && newStatus !== statusFilter) {
           return prev.filter((c) => c.id !== id);
         }
         return prev.map((c) =>
-          c.id === id ? { ...c, is_approved: true, status: 'approved' as CommentStatus } : c
+          c.id === id ? { ...c, status: newStatus, is_approved: newStatus === 'approved' } : c
         );
       });
 
-      // Update meta counters
+      // Update meta counters: decrement old status, increment new status
       setMeta((prev) => {
         if (!prev) return prev;
-        return {
-          ...prev,
-          pending_count: Math.max(0, prev.pending_count - 1),
-          approved_count: prev.approved_count + 1,
-          total: prev.total,
-        };
+        const next = { ...prev };
+
+        // Decrement old status
+        if (oldStatus === 'pending') next.pending_count = Math.max(0, next.pending_count - 1);
+        if (oldStatus === 'approved') next.approved_count = Math.max(0, next.approved_count - 1);
+        if (oldStatus === 'rejected') next.rejected_count = Math.max(0, (next.rejected_count ?? 0) - 1);
+
+        // Increment new status
+        if (newStatus === 'pending') next.pending_count = next.pending_count + 1;
+        if (newStatus === 'approved') next.approved_count = next.approved_count + 1;
+        if (newStatus === 'rejected') next.rejected_count = (next.rejected_count ?? 0) + 1;
+
+        return next;
       });
 
-      showToast("success", "کامنت تایید شد.");
-    } catch (err) {
-      showToast("error", getErrorMessage(err));
-    }
-  };
-
-  const handleReject = async (id: number) => {
-    const comment = comments.find((c) => c.id === id);
-    if (!comment) return;
-
-    const ok = await confirm({
-      title: "حذف کامنت",
-      message: "آیا از حذف این کامنت اطمینان دارید؟",
-      confirmText: "حذف",
-      danger: true,
-    });
-    if (!ok) return;
-
-    try {
-      const res = await api.delete(`/comments/${id}`);
-
-      // Update local state instead of refetching
-      setComments((prev) => {
-        // If on "pending" tab, remove from list; otherwise just update status
-        if (statusFilter === 'pending') {
-          return prev.filter((c) => c.id !== id);
-        }
-        return prev.map((c) =>
-          c.id === id ? { ...c, is_approved: false, status: 'rejected' as CommentStatus } : c
-        );
-      });
-
-      // Update meta counters
-      setMeta((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          pending_count: Math.max(0, prev.pending_count - 1),
-          rejected_count: (prev.rejected_count ?? 0) + 1,
-          total: prev.total,
-        };
-      });
-
-      showToast("success", res.data?.message || "کامنت با موفقیت رد شد.");
+      const statusLabels: Record<CommentStatus, string> = {
+        pending: 'در انتظار',
+        approved: 'تأییدشده',
+        rejected: 'ردشده',
+      };
+      showToast("success", `وضعیت کامنت به «${statusLabels[newStatus]}» تغییر کرد.`);
     } catch (err) {
       showToast("error", getErrorMessage(err));
     }
   };
 
   const handleDelete = async (id: number) => {
+    const comment = comments.find((c) => c.id === id);
+    if (!comment) return;
+
+    const status = getStatus(comment);
+
+    // Only pending and rejected can be hard deleted
+    if (status === 'approved') {
+      showToast("error", "کامنت‌های تأیید شده ابتدا باید رد شوند.");
+      return;
+    }
+
     const ok = await confirm({
       title: "حذف دائمی",
       message: "آیا مطمئنید؟ این عمل قابل بازگشت نیست.",
@@ -194,21 +183,16 @@ export default function CommentsPage() {
       await api.delete(`/comments/${id}/hard`);
 
       // Remove from local state and update counters
-      const comment = comments.find((c) => c.id === id);
-      if (comment) {
-        const status = getStatus(comment);
-        setMeta((prev) => {
-          if (!prev) return prev;
-          const next = {
-            ...prev,
-            total: Math.max(0, prev.total - 1),
-          };
-          if (status === 'pending') next.pending_count = Math.max(0, prev.pending_count - 1);
-          if (status === 'approved') next.approved_count = Math.max(0, prev.approved_count - 1);
-          if (status === 'rejected') next.rejected_count = Math.max(0, (prev.rejected_count ?? 0) - 1);
-          return next;
-        });
-      }
+      setMeta((prev) => {
+        if (!prev) return prev;
+        const next = {
+          ...prev,
+          total: Math.max(0, prev.total - 1),
+        };
+        if (status === 'pending') next.pending_count = Math.max(0, next.pending_count - 1);
+        if (status === 'rejected') next.rejected_count = Math.max(0, (next.rejected_count ?? 0) - 1);
+        return next;
+      });
 
       setComments((prev) => prev.filter((c) => c.id !== id));
       showToast("success", "کامنت برای همیشه حذف شد.");
@@ -386,7 +370,7 @@ export default function CommentsPage() {
                       <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
                         مقاله:{' '}
                         <a
-                          href={`https://ai.ismc.ir/articles/${comment.content.slug}`}
+                          href={`https://ai.ismc.ir/articles/${comment.content.slug}#comment-${comment.id}`}
                           target="_blank"
                           rel="noreferrer"
                           className="text-blue-600 hover:underline dark:text-blue-400"
@@ -406,29 +390,43 @@ export default function CommentsPage() {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    {status === 'pending' && (
+                    {/* Status change dropdown */}
+                    <div className="relative group">
                       <button
-                        onClick={() => handleApprove(comment.id)}
-                        className="p-2 rounded-lg text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
-                        title="تایید"
+                        className="p-2 rounded-lg text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors flex items-center gap-1"
+                        title="تغییر وضعیت"
                       >
-                        <Check className="w-4 h-4" />
+                        <ArrowUpDown className="w-4 h-4" />
                       </button>
-                    )}
-                    {status === 'pending' && (
-                      <button
-                        onClick={() => handleReject(comment.id)}
-                        className="p-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                        title="رد کردن"
-                      >
-                        <XCircle className="w-4 h-4" />
-                      </button>
-                    )}
-                    {(status === 'rejected' || status === 'pending') && (
+                      <div className="absolute left-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 min-w-[140px]">
+                        {allStatuses.map((s) => (
+                          <button
+                            key={s.value}
+                            onClick={() => handleStatusChange(comment.id, s.value)}
+                            disabled={s.value === status}
+                            className={`w-full text-right px-3 py-2 text-sm transition-colors ${
+                              s.value === status
+                                ? "text-gray-400 dark:text-gray-500 cursor-default"
+                                : s.value === 'approved'
+                                ? "text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20"
+                                : s.value === 'rejected'
+                                ? "text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                : "text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                            }`}
+                          >
+                            {s.label}
+                            {s.value === status && " ✓"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Delete button - only for pending and rejected */}
+                    {(status === 'pending' || status === 'rejected') && (
                       <button
                         onClick={() => handleDelete(comment.id)}
                         className="p-2 rounded-lg text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                        title="حذف"
+                        title="حذف دائمی"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

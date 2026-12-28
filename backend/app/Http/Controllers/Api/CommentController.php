@@ -77,11 +77,45 @@ class CommentController extends Controller
     }
 
     /**
-     * حذف کامل یک کامنت از دیتابیس (Hard Delete)
+     * تغییر وضعیت کامنت به هر یک از وضعیت‌های مجاز (Phase 1)
+     */
+    public function updateStatus(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:pending,approved,rejected',
+        ]);
+
+        $comment = Comment::findOrFail($id);
+        $comment->update(['status' => $validated['status']]);
+
+        return response()->json([
+            'message' => 'وضعیت کامنت با موفقیت تغییر کرد.',
+            'comment' => $comment->fresh(),
+        ]);
+    }
+
+    /**
+     * حذف کامل یک کامنت از دیتابیس (Hard Delete) — Phase 2
+     * فقط برای کامنت‌های pending یا rejected بدون پاسخ مجاز است.
      */
     public function destroy(int $id): JsonResponse
     {
         $comment = Comment::findOrFail($id);
+
+        // بررسی وضعیت کامنت
+        if ($comment->status === 'approved') {
+            return response()->json([
+                'message' => 'کامنت‌های تأییدشده ابتدا باید رد شوند',
+            ], 403);
+        }
+
+        // بررسی وجود پاسخ‌ها
+        if ($comment->replies()->exists()) {
+            return response()->json([
+                'message' => 'این کامنت دارای پاسخ است. ابتدا پاسخ‌ها را حذف کنید.',
+            ], 403);
+        }
+
         $comment->delete();
 
         return response()->json(['message' => 'کامنت با موفقیت حذف شد.']);

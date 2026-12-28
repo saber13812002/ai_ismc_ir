@@ -125,7 +125,12 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     setIsError(false);
     try {
       const apiBase = "/api/v1";
-      const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`);
+      const token = getToken();
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+      const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`, { headers });
       if (res.ok) {
         const json = await res.json();
         const rawList = json.data?.data ?? json.data ?? json;
@@ -141,7 +146,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     } finally {
       setIsLoadingComments(false);
     }
-  }, [slug]);
+  }, [slug, getToken]);
 
   useEffect(() => {
     fetchComments();
@@ -432,8 +437,18 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     }
   };
 
+  // Scroll to hash on comment load for deep linking from admin
+  useEffect(() => {
+    if (comments.length > 0 && typeof window !== 'undefined' && window.location.hash) {
+      const element = document.querySelector(window.location.hash);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [comments]);
+
   return (
-    <section className="article-comments" aria-label="دیدگاه‌ها و تأملات خوانندگان">
+    <section id="comments" className="article-comments" aria-label="دیدگاه‌ها و تأملات خوانندگان">
       {/* سربرگ بخش دیدگاه‌ها */}
       <div className="article-comments__header">
         <div className="flex items-center justify-between">
@@ -819,10 +834,11 @@ function CommentCard({
 
   return (
     <motion.article
+      id={`comment-${comment.id}`}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className={`article-comment-card ${
+      className={`article-comment-card scroll-mt-24 ${
         isEditorial ? "article-comment-card--editorial" : ""
       } ${isReply ? "article-comment-card--reply" : ""}`}
     >

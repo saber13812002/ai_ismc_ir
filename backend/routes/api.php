@@ -151,6 +151,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('comments', [CommentController::class, 'index']);
         Route::get('comments/stats', [CommentController::class, 'stats']);
         Route::post('comments/{id}/approve', [CommentController::class, 'approve']);
+        Route::patch('comments/{id}/status', [CommentController::class, 'updateStatus']);
         Route::delete('comments/{id}', [CommentController::class, 'reject']);
         Route::delete('comments/{id}/hard', [CommentController::class, 'destroy']);
         Route::post('comments/{id}/editorial-reply', [CommentController::class, 'createEditorial']);
