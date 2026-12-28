@@ -57,6 +57,9 @@ services:
       NEXT_REVALIDATE_URL: http://site:3001/api/revalidate
       NEXT_REVALIDATE_SECRET: ${REVALIDATE_SECRET:-shahrbano_revalidate_secret_2026}
       RUN_MIGRATIONS: "${RUN_MIGRATIONS:-true}"
+      AUTH_TRACE_ENABLED: "${AUTH_TRACE_ENABLED:-false}"
+      AUTH_TRACE_PATH: ${AUTH_TRACE_PATH:-}
+      AUTH_TRACE_TOKEN: ${AUTH_TRACE_TOKEN:-}
     volumes:
       - uploads_data:/var/www/html/storage/app/public
       - laravel_logs:/var/www/html/storage/logs
