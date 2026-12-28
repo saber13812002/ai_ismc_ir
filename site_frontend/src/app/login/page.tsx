@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { sendTraceEvent } from "@/lib/trace";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://ai.ismc.ir";
 
@@ -27,8 +28,9 @@ function LoginContent() {
         })
         .then((data) => {
           // Store token in localStorage
-          localStorage.setItem("token", data.token);
-          localStorage.setItem("auth_token", data.token);
+              localStorage.setItem("token", data.token);
+              localStorage.setItem("auth_token", data.token);
+              sendTraceEvent("token_saved_in_storage", { status: "ok" });
 
           // Redirect to returnUrl (from backend, carried in state) or homepage
           const redirectUrl = data.returnUrl || returnUrl || "/";
@@ -51,6 +53,7 @@ function LoginContent() {
   const handleGoogleLogin = () => {
     const returnUrl = searchParams.get("returnUrl") || window.location.href;
     const googleAuthUrl = `${BACKEND_URL}/api/auth/google/redirect?returnUrl=${encodeURIComponent(returnUrl)}`;
+    sendTraceEvent("oauth_redirect_click", { status: "click" });
     window.location.href = googleAuthUrl;
   };
 

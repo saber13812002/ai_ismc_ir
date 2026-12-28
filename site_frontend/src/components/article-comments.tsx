@@ -1,11 +1,49 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { Comment } from "@/lib/site-types";
+import { sendTraceEvent } from "@/lib/trace";
 
 /** Site login URL — users must log in here to comment */
 const SITE_LOGIN_URL = "/login";
+
+/** sessionStorage key prefix for pending comment drafts */
+const DRAFT_KEY_PREFIX = "pending_comment:";
+
+function saveDraft(slug: string, body: string, parentId: number | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(
+      `${DRAFT_KEY_PREFIX}${slug}`,
+      JSON.stringify({ body, parent_id: parentId, ts: Date.now() })
+    );
+  } catch { /* quota exceeded — ignore */ }
+}
+
+function loadDraft(slug: string): { body: string; parent_id: number | null } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(`${DRAFT_KEY_PREFIX}${slug}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    // Expire after 30 minutes
+    if (Date.now() - (parsed.ts || 0) > 30 * 60 * 1000) {
+      sessionStorage.removeItem(`${DRAFT_KEY_PREFIX}${slug}`);
+      return null;
+    }
+    return { body: parsed.body || "", parent_id: parsed.parent_id || null };
+  } catch {
+    return null;
+  }
+}
+
+function clearDraft(slug: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(`${DRAFT_KEY_PREFIX}${slug}`);
+  } catch { /* ignore */ }
+}
 
 interface ArticleCommentsProps {
   slug: string;
@@ -65,6 +103,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string>("");
   const [showToast, setShowToast] = useState<boolean>(false);
+  const draftRestored = useRef(false);
 
   const fetchComments = useCallback(async () => {
     setIsLoading(true);
@@ -131,9 +170,31 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     return Boolean(token);
   };
 
+  // Restore pending comment draft when user returns from login
+  useEffect(() => {
+    if (draftRestored.current) return;
+    if (!isAuthenticated()) return;
+
+    const draft = loadDraft(slug);
+    if (draft && draft.body) {
+      setBody(draft.body);
+      if (draft.parent_id) {
+        setReplyToId(draft.parent_id);
+        setReplyToName("…");
+      }
+      draftRestored.current = true;
+      sendTraceEvent("comment_draft_restored", { slug, status: "ok" });
+    }
+  }, [slug]);
+
   /** Redirect to site login with returnUrl to come back to this page */
   const redirectToLogin = () => {
     if (typeof window === "undefined") return;
+    // Save draft before redirecting
+    if (body.trim()) {
+      saveDraft(slug, body.trim(), replyToId);
+      sendTraceEvent("comment_draft_saved", { slug, status: "ok" });
+    }
     const returnUrl = encodeURIComponent(window.location.href);
     window.location.href = `${SITE_LOGIN_URL}?returnUrl=${returnUrl}`;
   };
@@ -193,6 +254,9 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
       }
 
       if (res.ok || res.status === 201) {
+        // Clear draft after successful submission
+        clearDraft(slug);
+        sendTraceEvent("comment_submit_status", { slug, status: "success" });
         setName("");
         setEmail("");
         setBody("");
@@ -201,12 +265,14 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
         setShowToast(true);
         setTimeout(() => setShowToast(false), 6500);
       } else {
+        sendTraceEvent("comment_submit_status", { slug, status: `error_${res.status}` });
         const errJson = await res.json().catch(() => null);
         setFormError(
           errJson?.message || "خطایی در ثبت دیدگاه رخ داد. لطفاً دوباره تلاش کنید."
         );
       }
     } catch {
+      sendTraceEvent("comment_submit_status", { slug, status: "network_error" });
       setFormError("اتصال به سرور برقرار نشد. لطفاً اینترنت خود را بررسی کنید.");
     } finally {
       setIsSubmitting(false);
