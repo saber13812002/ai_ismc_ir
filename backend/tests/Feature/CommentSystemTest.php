@@ -153,6 +153,68 @@ class CommentSystemTest extends TestCase
     }
 
     /** @test */
+    public function public_index_includes_nested_replies_of_replies()
+    {
+        // سطح ۰: کامنت اصلی تایید شده
+        $topLevel = Comment::create([
+            'content_id' => $this->content->id,
+            'user_id' => $this->regularUser->id,
+            'name' => 'کاربر عادی',
+            'body' => 'نظر اصلی',
+            'status' => 'approved',
+        ]);
+
+        // سطح ۱: پاسخ تایید شده
+        $reply = Comment::create([
+            'content_id' => $this->content->id,
+            'user_id' => $this->regularUser->id,
+            'name' => 'کاربر عادی',
+            'body' => 'پاسخ سطح یک',
+            'parent_id' => $topLevel->id,
+            'status' => 'approved',
+        ]);
+
+        // سطح ۲: پاسخِ پاسخ (تودرتو) — قبلی در API ظاهر نمی‌شد
+        $nestedReply = Comment::create([
+            'content_id' => $this->content->id,
+            'user_id' => $this->admin->id,
+            'name' => 'مدیر',
+            'body' => 'پاسخ جدید تودرتو',
+            'parent_id' => $reply->id,
+            'status' => 'approved',
+        ]);
+
+        // پاسخ رد شده باید excluded شود
+        Comment::create([
+            'content_id' => $this->content->id,
+            'user_id' => $this->regularUser->id,
+            'name' => 'کاربر عادی',
+            'body' => 'پاسخ رد شده',
+            'parent_id' => $reply->id,
+            'status' => 'rejected',
+        ]);
+
+        $response = $this->getJson("/api/v1/articles/{$this->content->slug}/comments");
+
+        $response->assertStatus(200);
+
+        $data = $response->json('data');
+        $this->assertCount(1, $data);
+        $this->assertEquals($topLevel->id, $data[0]['id']);
+
+        // سطح ۱ در پاسخ
+        $replies = $data[0]['replies'];
+        $this->assertCount(1, $replies);
+        $this->assertEquals($reply->id, $replies[0]['id']);
+
+        // سطح ۲ (تودرتو) باید در پاسخ باشد — رگرسیون اصلی
+        $nested = $replies[0]['replies'];
+        $this->assertCount(1, $nested);
+        $this->assertEquals($nestedReply->id, $nested[0]['id']);
+        $this->assertEquals('پاسخ جدید تودرتو', $nested[0]['body']);
+    }
+
+    /** @test */
     public function ai_moderation_service_returns_flag_for_review_when_disabled()
     {
         // Ensure AI moderation is disabled

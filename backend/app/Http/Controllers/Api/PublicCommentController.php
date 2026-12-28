@@ -35,17 +35,51 @@ class PublicCommentController extends Controller
         }
 
         // Base query: only approved top-level comments with approved replies
+        // (recursively nested at every depth — replies of replies included)
         $comments = Comment::topLevel()
             ->where('content_id', $content->id)
             ->where('status', 'approved')
-            ->with(['replies' => fn($q) => $q->where('status', 'approved')->with(['user', 'editor']), 'user', 'editor'])
+            ->with(['user', 'editor'])
             ->orderByDesc('created_at')
             ->get();
+
+        $this->loadApprovedReplyTree($comments);
 
         return response()->json([
             'data' => $comments,
             'count' => $comments->count(),
         ]);
+    }
+
+    /**
+     * بارگذاری سلسله‌مراتبی پاسخ‌های تاییدشده با عمق نامحدود
+     *
+     * مشکل قبلی: eager load یک‌سطحی فقط پاسخ‌های مستقیم را بارگذاری می‌کرد و
+     * پاسخ‌های تودرتو (reply به پاسخ) هرگز در پاسخ API ظاهر نمی‌شدند.
+     * این متد به‌صورت بازگشتی همه‌ی پاسخ‌های تاییدشده را در هر عمقی
+     * بارگذاری می‌کند تا پاسخ‌های تودرتو هم نمایش داده شوند.
+     *
+     * @param  \Illuminate\Support\Collection<int, Comment>  $comments
+     */
+    protected function loadApprovedReplyTree($comments, int $depth = 1): void
+    {
+        if ($comments->isEmpty() || $depth > 25) {
+            return;
+        }
+
+        // یک کوئری برای همه‌ی والدین این سطح (بدون N+1)
+        $children = Comment::query()
+            ->whereIn('parent_id', $comments->pluck('id'))
+            ->where('status', 'approved')
+            ->with(['user', 'editor'])
+            ->orderByDesc('created_at')
+            ->get()
+            ->groupBy('parent_id');
+
+        foreach ($comments as $comment) {
+            $comment->setRelation('replies', $children->get($comment->id, collect()));
+            $this->loadApprovedReplyTree($comment->replies, $depth + 1);
+        }
     }
 
     /**
