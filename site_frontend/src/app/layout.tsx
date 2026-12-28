@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { GirihBackdrop } from "@/components/ui/GirihBackdrop";
 import { ThemeProvider } from "@/components/theme-provider";
+import { AuthProvider } from "@/components/auth-provider";
 import { CustomScripts } from "@/components/custom-scripts";
 import { GoogleOneTap } from "@/components/GoogleOneTap";
 import { getApi } from "@/lib/api";
@@ -87,11 +88,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body className="font-sans">
         <ThemeProvider>
-          <GirihBackdrop />
-          {children}
-          {/* CustomScripts moved here to prevent re-injection on route changes */}
-          {customJs && <CustomScripts customJs={customJs} />}
-          <GoogleOneTap />
+          <AuthProvider>
+            <GirihBackdrop />
+            {children}
+            {/* CustomScripts moved here to prevent re-injection on route changes */}
+            {customJs && <CustomScripts customJs={customJs} />}
+            <GoogleOneTap />
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>
