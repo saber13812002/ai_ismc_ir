@@ -48,49 +48,6 @@ class PublicCommentController extends Controller
         ]);
     }
 
-        // Base query: only approved top-level comments
-        $query = Comment::topLevel()
-            ->where('content_id', $content->id)
-            ->where('status', 'approved');
-
-        // If authenticated, also include user's own pending comments (scoped properly)
-        $user = $request->user('sanctum');
-        if ($user) {
-            $query->orWhere(function ($q) use ($content, $user) {
-                $q->where('content_id', $content->id)
-                  ->where('user_id', $user->id)
-                  ->where('status', 'pending')
-                  ->whereNull('parent_id');
-            });
-        }
-
-        $comments = $query
-            ->with(['replies.user', 'replies.editor', 'user', 'editor'])
-            ->orderByDesc('created_at')
-            ->get();
-
-        // Add is_owner flag for each comment
-        $commentsData = $comments->map(function ($comment) use ($user) {
-            $data = $comment->toArray();
-            $data['is_owner'] = $user && $comment->user_id === $user->id && $comment->status === 'pending';
-            $data['can_edit'] = $data['is_owner'];
-            $data['can_delete'] = $data['is_owner'];
-            return $data;
-        });
-
-        $response = response()->json([
-            'data' => $commentsData,
-            'count' => $comments->count(),
-        ]);
-
-        // Set no-cache for authenticated requests
-        if ($user) {
-            $response->headers->set('Cache-Control', 'no-store, private');
-        }
-
-        return $response;
-    }
-
     /**
      * ارسال کامنت جدید یا پاسخ به کامنت موجود (نیازمند احراز هویت)
      */
@@ -177,49 +134,8 @@ class PublicCommentController extends Controller
     }
 
     /**
-    public function update(Request $request, string $slug, int $commentId): JsonResponse
-    {
-        $content = Content::where('slug', $slug)->firstOrFail();
-        $comment = Comment::where('content_id', $content->id)->where('id', $commentId)->firstOrFail();
-
-        if ($comment->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'شما اجازه ویرایش این کامنت را ندارید.'], 403);
-        }
-
-        if ($comment->status !== 'pending') {
-            return response()->json(['message' => 'پس از بررسی مدیر، امکان ویرایش وجود ندارد.'], 422);
-        }
-
-        $validated = $request->validate([
-            'body' => 'required|string|min:2|max:2000',
-        ]);
-
-        $comment->update(['body' => $validated['body']]);
-
-        return response()->json([
-            'message' => 'کامنت با موفقیت ویرایش شد.',
-            'comment' => new CommentResource($comment->fresh()),
-        ]);
-    }
-
-    public function destroy(Request $request, string $slug, int $commentId): JsonResponse
-    {
-        $content = Content::where('slug', $slug)->firstOrFail();
-        $comment = Comment::where('content_id', $content->id)->where('id', $commentId)->firstOrFail();
-
-        if ($comment->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'شما اجازه حذف این کامنت را ندارید.'], 403);
-        }
-
-        if ($comment->status !== 'pending') {
-            return response()->json(['message' => 'پس از بررسی مدیر، امکان حذف وجود ندارد.'], 422);
-        }
-
-        $comment->delete();
-
-        return response()->json(['message' => 'کامنت با موفقیت حذف شد.']);
-    }
-
+     * لایک کردن کامنت
+     */
     public function like(Request $request, string $slug, int $commentId): JsonResponse
     {
         $content = Content::published()

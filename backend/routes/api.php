@@ -89,7 +89,7 @@ Route::prefix('v1')->group(function () {
     Route::get('articles/{slug}', [PublicController::class, 'showPublished']);
     Route::post('articles/{slug}/view', [PublicController::class, 'trackView']);
     Route::post('articles/{slug}/react', [PublicController::class, 'react']);
-    Route::get('articles/{slug}/comments', [PublicCommentController::class, 'index'])->middleware(\App\Http\Middleware\AuthOptional::class);
+    Route::get('articles/{slug}/comments', [PublicCommentController::class, 'index']);
     Route::post('articles/{slug}/comments', [PublicCommentController::class, 'store'])->middleware('auth:sanctum');
     Route::post('articles/{slug}/comments/{commentId}/like', [PublicCommentController::class, 'like'])->middleware('auth:sanctum');
     Route::get('categories/{slug}', [PublicController::class, 'categoryArchiveV1']);
