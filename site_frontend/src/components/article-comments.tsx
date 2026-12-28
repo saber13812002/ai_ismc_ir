@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { Comment } from "@/lib/site-types";
 import { sendTraceEvent } from "@/lib/trace";
+import { useAuth } from "@/components/auth-provider";
 
 /** Site login URL — users must log in here to comment */
 const SITE_LOGIN_URL = "/login";
@@ -91,7 +92,7 @@ function getAvatarColorClass(name: string): string {
 export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [count, setCount] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoadingComments, setIsLoadingComments] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
 
   // Form states
@@ -105,8 +106,11 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
   const [showToast, setShowToast] = useState<boolean>(false);
   const draftRestored = useRef(false);
 
+  const { user, isLoading: isAuthLoading, getToken } = useAuth();
+  const isAuthenticated = !!user;
+
   const fetchComments = useCallback(async () => {
-    setIsLoading(true);
+    setIsLoadingComments(true);
     setIsError(false);
     try {
       const apiBase = "/api/v1";
@@ -124,25 +128,13 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     } catch {
       setIsError(true);
     } finally {
-      setIsLoading(false);
+      setIsLoadingComments(false);
     }
   }, [slug]);
 
   useEffect(() => {
     fetchComments();
   }, [fetchComments]);
-
-  useEffect(() => {
-    const handleAuthChange = () => {
-      // Re-check authentication and update UI if needed
-      // The isAuthenticated() function checks localStorage directly,
-      // so we just need to trigger a re-render
-      setFormError("");
-    };
-
-    window.addEventListener("auth-change", handleAuthChange);
-    return () => window.removeEventListener("auth-change", handleAuthChange);
-  }, []);
 
   const handleStartReply = (commentId: number, targetName: string) => {
     setReplyToId(commentId);
@@ -158,22 +150,10 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     setReplyToName("");
   };
 
-  /** Check if user has an auth token (logged into admin panel) */
-  const isAuthenticated = (): boolean => {
-    if (typeof window === "undefined") return false;
-    // Check for common auth token storage patterns
-    const token =
-      localStorage.getItem("token") ||
-      localStorage.getItem("access_token") ||
-      localStorage.getItem("auth_token") ||
-      document.cookie.split("; ").find((row) => row.startsWith("token="))?.split("=")[1];
-    return Boolean(token);
-  };
-
   // Restore pending comment draft when user returns from login
   useEffect(() => {
     if (draftRestored.current) return;
-    if (!isAuthenticated()) return;
+    if (!isAuthenticated || isAuthLoading) return;
 
     const draft = loadDraft(slug);
     if (draft && draft.body) {
@@ -185,7 +165,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
       draftRestored.current = true;
       sendTraceEvent("comment_draft_restored", { slug, status: "ok" });
     }
-  }, [slug]);
+  }, [slug, isAuthenticated, isAuthLoading]);
 
   /** Redirect to site login with returnUrl to come back to this page */
   const redirectToLogin = () => {
@@ -204,7 +184,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     setFormError("");
 
     // Require login before allowing comment submission
-    if (!isAuthenticated()) {
+    if (!isAuthenticated) {
       setFormError("برای ثبت دیدگاه باید وارد شوید.");
       // Redirect to login after a short delay so user can read the message
       setTimeout(() => redirectToLogin(), 1500);
@@ -224,12 +204,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
 
     try {
       const apiBase = "/api/v1";
-      // Get auth token from localStorage or cookie
-      const token =
-        localStorage.getItem("token") ||
-        localStorage.getItem("access_token") ||
-        localStorage.getItem("auth_token") ||
-        document.cookie.split("; ").find((row) => row.startsWith("token="))?.split("=")[1];
+      const token = getToken();
 
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) {
@@ -300,6 +275,35 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
 
       {/* فرم ارسال دیدگاه */}
       <div id="comment-form-section">
+        {user ? (
+          <div className="mb-4 flex items-center gap-3 rounded-lg bg-girih-subtle p-3 border border-border/50">
+            <div className="w-8 h-8 rounded-full overflow-hidden border border-border flex items-center justify-center bg-muted/20 text-muted flex-shrink-0">
+              {user.avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-sm font-bold">{getInitial(user.name)}</span>
+              )}
+            </div>
+            <span className="text-xs text-muted">
+              در حال ثبت دیدگاه با نام <strong className="text-foreground">{user.name}</strong>
+            </span>
+          </div>
+        ) : !isAuthLoading ? (
+          <div className="mb-4 flex items-center justify-between rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 border border-amber-200 dark:border-amber-900/40">
+            <span className="text-xs text-amber-800 dark:text-amber-200">
+              برای ثبت دیدگاه، لطفاً وارد حساب کاربری خود شوید.
+            </span>
+            <button
+              type="button"
+              onClick={redirectToLogin}
+              className="text-xs font-bold text-amber-900 dark:text-amber-100 hover:underline"
+            >
+              ورود / ثبت‌نام
+            </button>
+          </div>
+        ) : null}
+
         <form onSubmit={handleSubmit} className="article-comments__form bg-girih-subtle" noValidate>
           <div className="article-comments__form-header">
             <h4 className="article-comments__form-title">
@@ -378,7 +382,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
 
             <motion.button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !isAuthenticated}
               whileHover={{ scale: 1.015 }}
               whileTap={{ scale: 0.97 }}
               className="article-comments__submit"
@@ -388,6 +392,8 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
                   <span className="newsletter-box__spinner" aria-hidden="true" />
                   <span>در حال ثبت...</span>
                 </>
+              ) : !isAuthenticated ? (
+                <span>برای ثبت دیدگاه وارد شوید</span>
               ) : (
                 <span>ارسال دیدگاه</span>
               )}
@@ -429,7 +435,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
 
       {/* لیست دیدگاه‌ها */}
       <div className="article-comments__list">
-        {isLoading ? (
+        {isLoadingComments ? (
           <div className="article-comments__skeleton" aria-label="در حال بارگذاری دیدگاه‌ها">
             {[1, 2, 3].map((i) => (
               <div key={i} className="article-comments__skeleton-card">

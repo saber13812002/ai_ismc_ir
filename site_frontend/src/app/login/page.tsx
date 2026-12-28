@@ -27,10 +27,22 @@ function LoginContent() {
           return res.json();
         })
         .then((data) => {
-          // Store token in localStorage
+          // Store token and user data in localStorage
               localStorage.setItem("token", data.token);
               localStorage.setItem("auth_token", data.token);
+              if (data.user) {
+                localStorage.setItem("auth_user", JSON.stringify(data.user));
+              }
               sendTraceEvent("token_saved_in_storage", { status: "ok" });
+
+          // Dispatch auth-change event so AuthProvider picks up the login
+          if (data.user && data.token) {
+            window.dispatchEvent(
+              new CustomEvent("auth-change", {
+                detail: { user: data.user, token: data.token },
+              })
+            );
+          }
 
           // Redirect to returnUrl (from backend, carried in state) or homepage
           const redirectUrl = data.returnUrl || returnUrl || "/";

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useAuth } from "@/components/auth-provider";
 import type { Category, MenuItem, SiteSettings } from "@/lib/site-types";
 import { resolveSiteName } from "@/lib/site-brand";
 
@@ -18,6 +20,9 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const { user, isLoading, logout } = useAuth();
+  const loginHref = `/login?returnUrl=${encodeURIComponent(pathname)}`;
+  const userInitial = user?.name?.trim().charAt(0) || "؟";
   const siteName = resolveSiteName(settings);
   const logo = settings?.logo;
   const footerText = settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`;
@@ -96,6 +101,41 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
                 <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
               </svg>
             </Link>
+            {!isLoading && !user && (
+              <Link href={loginHref} className="button" title="ورود به حساب کاربری">
+                ورود
+              </Link>
+            )}
+            {!isLoading && user && (
+              <div className="site-header__user flex items-center gap-2" title={user.name}>
+                {user.avatar ? (
+                  <Image
+                    src={user.avatar}
+                    alt={user.name}
+                    width={28}
+                    height={28}
+                    unoptimized
+                    className="h-7 w-7 rounded-full object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary"
+                  >
+                    {userInitial}
+                  </span>
+                )}
+                <span className="hidden max-w-[10rem] truncate text-sm sm:block">{user.name}</span>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="button tertiary text-xs"
+                  title="خروج از حساب کاربری"
+                >
+                  خروج
+                </button>
+              </div>
+            )}
             <ThemeToggle />
             <button aria-controls="mobile-navigation" aria-expanded={isOpen} aria-label={isOpen ? "بستن منو" : "باز کردن منو"} className="button tertiary mobile-menu-toggle" onClick={() => setIsOpen((open) => !open)} type="button">
               {isOpen ? "بستن" : "منو"}
@@ -112,6 +152,43 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
             );
           })}
           <Link href="/bookmarks" onClick={() => setIsOpen(false)}>🔖 نشان‌شده‌ها</Link>
+          {!isLoading && !user && (
+            <Link href={loginHref} onClick={() => setIsOpen(false)} className="button">
+              ورود
+            </Link>
+          )}
+          {!isLoading && user && (
+            <div className="site-nav__user flex items-center gap-2 px-3 py-1">
+              {user.avatar ? (
+                <Image
+                  src={user.avatar}
+                  alt={user.name}
+                  width={36}
+                  height={36}
+                  unoptimized
+                  className="h-9 w-9 rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary"
+                >
+                  {userInitial}
+                </span>
+              )}
+              <span className="flex-1 truncate text-sm">{user.name}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  setIsOpen(false);
+                }}
+                className="button tertiary text-xs"
+              >
+                خروج
+              </button>
+            </div>
+          )}
         </nav>
       </header>
 
@@ -123,7 +200,22 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
           <section><h2>موضوعات</h2><nav aria-label="دسته‌بندی‌ها">{categories.slice(0, 4).map((category) => <Link href={`/categories/${category.slug}`} key={category.id}>{category.name}</Link>)}</nav></section>
           <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی">{quickLinks.length ? quickLinks.map((item) => <Link href={item.url} key={item.id}>{item.title}</Link>) : <span>پیوندی ثبت نشده است.</span>}</nav></section>
         </div>
-        <div className="shell-container site-footer__bottom">{footerText}</div>
+        <div className="shell-container site-footer__bottom flex flex-wrap items-center justify-between gap-2">
+          <span>{footerText}</span>
+          {!isLoading && !user && (
+            <Link href={loginHref} className="text-sm underline-offset-4 hover:underline">
+              ورود
+            </Link>
+          )}
+          {!isLoading && user && (
+            <span className="text-sm">
+              وارد شده با نام {user.name} ·{" "}
+              <button type="button" onClick={logout} className="underline-offset-4 hover:underline">
+                خروج
+              </button>
+            </span>
+          )}
+        </div>
       </footer>
     </div>
   );

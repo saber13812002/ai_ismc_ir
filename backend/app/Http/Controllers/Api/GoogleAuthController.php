@@ -166,6 +166,7 @@ class GoogleAuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'avatar' => $user->avatar,
             ],
         ], 60);
         $siteUrl = config('app.site_url', env('SITE_URL', 'http://localhost:3001'));
@@ -311,6 +312,7 @@ class GoogleAuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'avatar' => $user->avatar,
             ],
         ]);
     }
