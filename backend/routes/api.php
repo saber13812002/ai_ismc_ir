@@ -91,6 +91,8 @@ Route::prefix('v1')->group(function () {
     Route::post('articles/{slug}/react', [PublicController::class, 'react']);
     Route::get('articles/{slug}/comments', [PublicCommentController::class, 'index']);
     Route::post('articles/{slug}/comments', [PublicCommentController::class, 'store'])->middleware('auth:sanctum');
+    Route::patch('articles/{slug}/comments/{commentId}', [PublicCommentController::class, 'update'])->middleware('auth:sanctum');
+    Route::delete('articles/{slug}/comments/{commentId}', [PublicCommentController::class, 'destroy'])->middleware('auth:sanctum');
     Route::post('articles/{slug}/comments/{commentId}/like', [PublicCommentController::class, 'like'])->middleware('auth:sanctum');
     Route::get('categories/{slug}', [PublicController::class, 'categoryArchiveV1']);
     Route::get('dossiers/{slug}', [PublicController::class, 'dossierBySlug']);
@@ -150,6 +152,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('comments/stats', [CommentController::class, 'stats']);
         Route::post('comments/{id}/approve', [CommentController::class, 'approve']);
         Route::delete('comments/{id}', [CommentController::class, 'reject']);
+        Route::delete('comments/{id}/hard', [CommentController::class, 'destroy']);
         Route::post('comments/{id}/editorial-reply', [CommentController::class, 'createEditorial']);
         Route::put('comments/{id}', [CommentController::class, 'edit']);
         Route::post('comments/approve-all', [CommentController::class, 'approveAll']);

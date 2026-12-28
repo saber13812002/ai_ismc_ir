@@ -77,6 +77,17 @@ class CommentController extends Controller
     }
 
     /**
+     * حذف کامل یک کامنت از دیتابیس (Hard Delete)
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        $comment = Comment::findOrFail($id);
+        $comment->delete();
+
+        return response()->json(['message' => 'کامنت با موفقیت حذف شد.']);
+    }
+
+    /**
      * ایجاد پاسخ سرمقاله‌ای به یک کامنت
      */
     public function createEditorial(Request $request, int $id): JsonResponse

@@ -7,6 +7,10 @@ export type Comment = {
   email?: string | null;
   body: string;
   is_approved: boolean;
+  /** وضعیت تأیید نظر: pending, approved, rejected */
+  status?: "pending" | "approved" | "rejected";
+  /** شناسه کاربر صاحب نظر */
+  user_id?: number;
   /** پاسخ‌های تحریریه یا nested replies */
   replies?: Comment[];
   /** true اگر این نظر از طرف تیم تحریریه باشد */

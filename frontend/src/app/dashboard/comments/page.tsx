@@ -19,6 +19,8 @@ import {
   Clock,
 } from "lucide-react";
 
+type CommentStatus = 'pending' | 'approved' | 'rejected';
+
 interface Comment {
   id: number;
   content_id: number;
@@ -26,6 +28,7 @@ interface Comment {
   email: string | null;
   body: string;
   is_approved: boolean;
+  status?: CommentStatus;
   ip_address: string | null;
   created_at: string;
   content?: { title: string; slug: string };
@@ -38,6 +41,30 @@ interface CommentsMeta {
   total: number;
   pending_count: number;
   approved_count: number;
+  rejected_count: number;
+}
+
+const statusBadgeConfig: Record<string, { bg: string; text: string; label: string }> = {
+  pending: {
+    bg: 'bg-amber-100 dark:bg-amber-900/30',
+    text: 'text-amber-700 dark:text-amber-400',
+    label: 'در انتظار تأیید',
+  },
+  approved: {
+    bg: 'bg-green-100 dark:bg-green-900/30',
+    text: 'text-green-700 dark:text-green-400',
+    label: 'تأییدشده',
+  },
+  rejected: {
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    text: 'text-red-700 dark:text-red-400',
+    label: 'ردشده',
+  },
+};
+
+function getStatus(comment: Comment): CommentStatus {
+  if (comment.status) return comment.status;
+  return comment.is_approved ? 'approved' : 'pending';
 }
 
 export default function CommentsPage() {
@@ -77,16 +104,44 @@ export default function CommentsPage() {
   };
 
   const handleApprove = async (id: number) => {
+    const comment = comments.find((c) => c.id === id);
+    if (!comment) return;
+
     try {
       await api.post(`/comments/${id}/approve`);
+
+      // Update local state instead of refetching
+      setComments((prev) => {
+        // If on "pending" tab, remove from list; otherwise just update status
+        if (statusFilter === 'pending') {
+          return prev.filter((c) => c.id !== id);
+        }
+        return prev.map((c) =>
+          c.id === id ? { ...c, is_approved: true, status: 'approved' as CommentStatus } : c
+        );
+      });
+
+      // Update meta counters
+      setMeta((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          pending_count: Math.max(0, prev.pending_count - 1),
+          approved_count: prev.approved_count + 1,
+          total: prev.total,
+        };
+      });
+
       showToast("success", "کامنت تایید شد.");
-      fetchComments();
     } catch (err) {
       showToast("error", getErrorMessage(err));
     }
   };
 
   const handleReject = async (id: number) => {
+    const comment = comments.find((c) => c.id === id);
+    if (!comment) return;
+
     const ok = await confirm({
       title: "حذف کامنت",
       message: "آیا از حذف این کامنت اطمینان دارید؟",
@@ -97,9 +152,66 @@ export default function CommentsPage() {
 
     try {
       const res = await api.delete(`/comments/${id}`);
+
+      // Update local state instead of refetching
+      setComments((prev) => {
+        // If on "pending" tab, remove from list; otherwise just update status
+        if (statusFilter === 'pending') {
+          return prev.filter((c) => c.id !== id);
+        }
+        return prev.map((c) =>
+          c.id === id ? { ...c, is_approved: false, status: 'rejected' as CommentStatus } : c
+        );
+      });
+
+      // Update meta counters
+      setMeta((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          pending_count: Math.max(0, prev.pending_count - 1),
+          rejected_count: (prev.rejected_count ?? 0) + 1,
+          total: prev.total,
+        };
+      });
+
+      showToast("success", res.data?.message || "کامنت با موفقیت رد شد.");
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    const ok = await confirm({
+      title: "حذف دائمی",
+      message: "آیا مطمئنید؟ این عمل قابل بازگشت نیست.",
+      confirmText: "حذف",
+      danger: true,
+    });
+    if (!ok) return;
+
+    try {
+      await api.delete(`/comments/${id}/hard`);
+
+      // Remove from local state and update counters
+      const comment = comments.find((c) => c.id === id);
+      if (comment) {
+        const status = getStatus(comment);
+        setMeta((prev) => {
+          if (!prev) return prev;
+          const next = {
+            ...prev,
+            total: Math.max(0, prev.total - 1),
+          };
+          if (status === 'pending') next.pending_count = Math.max(0, prev.pending_count - 1);
+          if (status === 'approved') next.approved_count = Math.max(0, prev.approved_count - 1);
+          if (status === 'rejected') next.rejected_count = Math.max(0, (prev.rejected_count ?? 0) - 1);
+          return next;
+        });
+      }
+
       setComments((prev) => prev.filter((c) => c.id !== id));
-      showToast("success", res.data?.message || "کامنت با موفقیت حذف شد.");
-      fetchComments();
+      showToast("success", "کامنت برای همیشه حذف شد.");
     } catch (err) {
       showToast("error", getErrorMessage(err));
     }
@@ -164,7 +276,7 @@ export default function CommentsPage() {
           {meta && (
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {meta.total} دیدگاه · {meta.pending_count} در انتظار تایید ·{" "}
-              {meta.approved_count} تایید شده
+              {meta.approved_count} تأیید شده · {meta.rejected_count ?? 0} رد شده
             </p>
           )}
         </div>
@@ -202,8 +314,9 @@ export default function CommentsPage() {
             className="bg-transparent text-sm text-gray-700 dark:text-gray-300 outline-none cursor-pointer"
           >
             <option value="">همه</option>
-            <option value="pending">در انتظار تایید</option>
-            <option value="approved">تایید شده</option>
+            <option value="pending">در انتظار تأیید</option>
+            <option value="approved">تأیید شده</option>
+            <option value="rejected">رد شده</option>
           </select>
         </div>
 
@@ -233,88 +346,98 @@ export default function CommentsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {comments.map((comment) => (
-            <div
-              key={comment.id}
-              className={`bg-white dark:bg-gray-900 rounded-xl border p-4 ${
-                comment.is_approved
-                  ? "border-green-200 dark:border-green-900/30"
-                  : "border-yellow-200 dark:border-yellow-900/30"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-2 flex-wrap">
-                    <span className="flex items-center gap-1 text-sm font-medium text-gray-800 dark:text-gray-100">
-                      <User className="w-3.5 h-3.5 text-gray-400" />
-                      {comment.name}
-                    </span>
-                    {comment.email && (
+          {comments.map((comment) => {
+            const status = getStatus(comment);
+            const badge = statusBadgeConfig[status] || statusBadgeConfig.pending;
+            return (
+              <div
+                key={comment.id}
+                className={`bg-white dark:bg-gray-900 rounded-xl border p-4 ${
+                  status === 'approved'
+                    ? "border-green-200 dark:border-green-900/30"
+                    : status === 'rejected'
+                    ? "border-red-200 dark:border-red-900/30"
+                    : "border-yellow-200 dark:border-yellow-900/30"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-2 flex-wrap">
+                      <span className="flex items-center gap-1 text-sm font-medium text-gray-800 dark:text-gray-100">
+                        <User className="w-3.5 h-3.5 text-gray-400" />
+                        {comment.name}
+                      </span>
+                      {comment.email && (
+                        <span className="flex items-center gap-1 text-xs text-gray-400">
+                          <Mail className="w-3 h-3" />
+                          {comment.email}
+                        </span>
+                      )}
                       <span className="flex items-center gap-1 text-xs text-gray-400">
-                        <Mail className="w-3 h-3" />
-                        {comment.email}
+                        <Clock className="w-3 h-3" />
+                        {formatDate(comment.created_at)}
                       </span>
-                    )}
-                    <span className="flex items-center gap-1 text-xs text-gray-400">
-                      <Clock className="w-3 h-3" />
-                      {formatDate(comment.created_at)}
-                    </span>
-                    {!comment.is_approved && (
-                      <span className="text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 rounded px-2 py-0.5">
-                        در انتظار تایید
+                      <span className={`text-xs ${badge.bg} ${badge.text} rounded px-2 py-0.5`}>
+                        {badge.label}
                       </span>
+                    </div>
+
+                    {comment.content ? (
+                      <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
+                        مقاله:{' '}
+                        <a
+                          href={`https://ai.ismc.ir/articles/${comment.content.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-blue-600 hover:underline dark:text-blue-400"
+                        >
+                          {comment.content.title}
+                        </a>
+                      </p>
+                    ) : (
+                      <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
+                        مقاله: مطلب حذف‌شده
+                      </p>
                     )}
-                    {comment.is_approved && (
-                      <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded px-2 py-0.5">
-                        تایید شده
-                      </span>
-                    )}
+
+                    <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+                      {comment.body}
+                    </p>
                   </div>
 
-                  {comment.content ? (
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
-                      مقاله:{' '}
-                      <a
-                        href={`https://ai.ismc.ir/articles/${comment.content.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-600 hover:underline dark:text-blue-400"
+                  <div className="flex items-center gap-2 shrink-0">
+                    {status === 'pending' && (
+                      <button
+                        onClick={() => handleApprove(comment.id)}
+                        className="p-2 rounded-lg text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
+                        title="تایید"
                       >
-                        {comment.content.title}
-                      </a>
-                    </p>
-                  ) : (
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
-                      مقاله: مطلب حذف‌شده
-                    </p>
-                  )}
-
-                  <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
-                    {comment.body}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  {!comment.is_approved && (
-                    <button
-                      onClick={() => handleApprove(comment.id)}
-                      className="p-2 rounded-lg text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
-                      title="تایید"
-                    >
-                      <Check className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => handleReject(comment.id)}
-                    className="p-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                    title="حذف"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                        <Check className="w-4 h-4" />
+                      </button>
+                    )}
+                    {status === 'pending' && (
+                      <button
+                        onClick={() => handleReject(comment.id)}
+                        className="p-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                        title="رد کردن"
+                      >
+                        <XCircle className="w-4 h-4" />
+                      </button>
+                    )}
+                    {(status === 'rejected' || status === 'pending') && (
+                      <button
+                        onClick={() => handleDelete(comment.id)}
+                        className="p-2 rounded-lg text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                        title="حذف"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

@@ -94,6 +94,11 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
   const [count, setCount] = useState<number>(0);
   const [isLoadingComments, setIsLoadingComments] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editingBody, setEditingBody] = useState<string>("");
+  const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
+  const [editError, setEditError] = useState<string>("");
+  const [isDeletingCommentId, setIsDeletingCommentId] = useState<number | null>(null);
 
   // Form states
   const [name, setName] = useState<string>("");
@@ -154,6 +159,100 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
   const handleCancelReply = () => {
     setReplyToId(null);
     setReplyToName("");
+  };
+
+  /** Start editing a pending comment */
+  const handleStartEdit = (commentId: number, currentBody: string) => {
+    setEditingCommentId(commentId);
+    setEditingBody(currentBody);
+    setEditError("");
+  };
+
+  /** Cancel editing a comment */
+  const handleCancelEdit = () => {
+    setEditingCommentId(null);
+    setEditingBody("");
+    setEditError("");
+  };
+
+  /** Save edited comment */
+  const handleSaveEdit = async (commentId: number) => {
+    if (!editingBody.trim() || editingBody.trim().length < 2) {
+      setEditError("متن دیدگاه باید حداقل ۲ کاراکتر باشد.");
+      return;
+    }
+
+    setIsSavingEdit(true);
+    setEditError("");
+
+    try {
+      const apiBase = "/api/v1";
+      const token = getToken();
+
+      const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments/${commentId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ body: editingBody.trim() }),
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        const updatedComment = json.data;
+
+        // Update comment in the list
+        setComments((prev) =>
+          prev.map((c) => (c.id === commentId ? { ...c, body: updatedComment.body } : c))
+        );
+
+        setEditingCommentId(null);
+        setEditingBody("");
+        setEditError("");
+      } else if (res.status === 403 || res.status === 422) {
+        const errJson = await res.json().catch(() => null);
+        setEditError(errJson?.message || "خطایی در ویرایش دیدگاه رخ داد.");
+      } else {
+        setEditError("خطایی در ویرایش دیدگاه رخ داد.");
+      }
+    } catch {
+      setEditError("اتصال به سرور برقرار نشد. لطفاً دوباره تلاش کنید.");
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  /** Delete a pending comment */
+  const handleDeleteComment = async (commentId: number) => {
+    if (!confirm("آیا مطمئنید؟")) return;
+
+    setIsDeletingCommentId(commentId);
+
+    try {
+      const apiBase = "/api/v1";
+      const token = getToken();
+
+      const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments/${commentId}`, {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+      });
+
+      if (res.ok) {
+        // Remove comment from the list
+        setComments((prev) => prev.filter((c) => c.id !== commentId));
+        setCount((prev) => Math.max(0, prev - 1));
+      } else {
+        const errJson = await res.json().catch(() => null);
+        alert(errJson?.message || "خطا در حذف دیدگاه");
+      }
+    } catch {
+      alert("اتصال به سرور برقرار نشد. لطفاً دوباره تلاش کنید.");
+    } finally {
+      setIsDeletingCommentId(null);
+    }
   };
 
   // Restore pending comment draft when user returns from login
@@ -605,6 +704,17 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
                 onReply={handleStartReply}
                 siteName={siteName}
                 slug={slug}
+                currentUser={user}
+                editingCommentId={editingCommentId}
+                editingBody={editingBody}
+                isSavingEdit={isSavingEdit}
+                editError={editError}
+                isDeletingCommentId={isDeletingCommentId}
+                onStartEdit={handleStartEdit}
+                onCancelEdit={handleCancelEdit}
+                onSaveEdit={handleSaveEdit}
+                onDeleteComment={handleDeleteComment}
+                onEditingBodyChange={setEditingBody}
               />
             ))}
           </div>
@@ -620,12 +730,44 @@ interface CommentCardProps {
   isReply?: boolean;
   siteName?: string;
   slug: string;
+  currentUser?: { id: number; name: string } | null;
+  editingCommentId?: number | null;
+  editingBody?: string;
+  isSavingEdit?: boolean;
+  editError?: string;
+  isDeletingCommentId?: number | null;
+  onStartEdit?: (id: number, body: string) => void;
+  onCancelEdit?: () => void;
+  onSaveEdit?: (id: number) => void;
+  onDeleteComment?: (id: number) => void;
+  onEditingBodyChange?: (body: string) => void;
 }
 
-function CommentCard({ comment, onReply, isReply = false, siteName, slug }: CommentCardProps) {
+function CommentCard({
+  comment,
+  onReply,
+  isReply = false,
+  siteName,
+  slug,
+  currentUser,
+  editingCommentId,
+  editingBody,
+  isSavingEdit,
+  editError,
+  isDeletingCommentId,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onDeleteComment,
+  onEditingBodyChange,
+}: CommentCardProps) {
   const [likes, setLikes] = useState<number>(comment.likes_count ?? 0);
   const [isLiking, setIsLiking] = useState<boolean>(false);
   const { user, getToken } = useAuth();
+  
+  const isOwnPendingComment = comment.status === 'pending' && comment.user_id === currentUser?.id;
+  const isEditingThisComment = editingCommentId === comment.id;
+  const isDeletingThisComment = isDeletingCommentId === comment.id;
 
   // Sync with prop changes (e.g., after re-fetch)
   useEffect(() => {
@@ -695,11 +837,16 @@ function CommentCard({ comment, onReply, isReply = false, siteName, slug }: Comm
           </div>
 
           <div className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="article-comment-card__author">{comment.name}</span>
               {isEditorial && (
                 <span className="article-comment-card__editorial-badge">
                   تحریریهٔ {siteName || "مرکز مدیریت"}
+                </span>
+              )}
+              {isOwnPendingComment && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border border-amber-200 dark:border-amber-900/50">
+                  در انتظار تأیید
                 </span>
               )}
             </div>
@@ -709,8 +856,8 @@ function CommentCard({ comment, onReply, isReply = false, siteName, slug }: Comm
           </div>
         </div>
 
-        {/* اکشن‌های نظر (لایک و پاسخ) */}
-        <div className="flex items-center gap-2">
+        {/* اکشن‌های نظر (لایک، پاسخ، ویرایش و حذف برای نظرات در انتظار تأیید) */}
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={handleLike}
@@ -731,13 +878,73 @@ function CommentCard({ comment, onReply, isReply = false, siteName, slug }: Comm
             <span aria-hidden="true">↩</span>
             <span className="hidden sm:inline">پاسخ</span>
           </button>
+
+          {isOwnPendingComment && !isEditingThisComment && (
+            <>
+              <button
+                type="button"
+                onClick={() => onStartEdit?.(comment.id, comment.body)}
+                className="article-comment-card__action-btn text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
+                title="ویرایش دیدگاه"
+              >
+                <span aria-hidden="true">✏️</span>
+                <span className="hidden sm:inline">ویرایش</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onDeleteComment?.(comment.id)}
+                disabled={isDeletingThisComment}
+                className="article-comment-card__action-btn text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                title="حذف دیدگاه"
+              >
+                <span aria-hidden="true">🗑️</span>
+                <span className="hidden sm:inline">حذف</span>
+              </button>
+            </>
+          )}
         </div>
       </header>
 
-      {/* متن اصلی دیدگاه */}
-      <div className="article-comment-card__body">
-        <p>{comment.body}</p>
-      </div>
+      {/* متن اصلی دیدگاه یا فرم ویرایش */}
+      {isEditingThisComment ? (
+        <div className="article-comment-card__body space-y-3">
+          <textarea
+            value={editingBody}
+            onChange={(e) => onEditingBodyChange?.(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/50 resize-y min-h-[100px]"
+            placeholder="متن جدید دیدگاه را وارد کنید..."
+            disabled={isSavingEdit}
+          />
+          {editError && (
+            <p className="text-xs text-red-600 bg-red-50 dark:bg-red-950/40 p-2 rounded border border-red-200 dark:border-red-900/50">
+              {editError}
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onSaveEdit?.(comment.id)}
+              disabled={isSavingEdit}
+              className="px-3 py-1.5 text-xs font-bold bg-accent text-white rounded-lg hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {isSavingEdit ? "در حال ذخیره..." : "ذخیره"}
+            </button>
+            <button
+              type="button"
+              onClick={onCancelEdit}
+              disabled={isSavingEdit}
+              className="px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors disabled:opacity-50"
+            >
+              لغو
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="article-comment-card__body">
+          <p>{comment.body}</p>
+        </div>
+      )}
 
       {/* لیست پاسخ‌های تو‌رفته (nested replies) */}
       {comment.replies && comment.replies.length > 0 && (
@@ -749,6 +956,17 @@ function CommentCard({ comment, onReply, isReply = false, siteName, slug }: Comm
               onReply={onReply}
               isReply={true}
               slug={slug}
+              currentUser={currentUser}
+              editingCommentId={editingCommentId}
+              editingBody={editingBody}
+              isSavingEdit={isSavingEdit}
+              editError={editError}
+              isDeletingCommentId={isDeletingCommentId}
+              onStartEdit={onStartEdit}
+              onCancelEdit={onCancelEdit}
+              onSaveEdit={onSaveEdit}
+              onDeleteComment={onDeleteComment}
+              onEditingBodyChange={onEditingBodyChange}
             />
           ))}
         </div>

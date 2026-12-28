@@ -23,7 +23,7 @@ class PublicCommentController extends Controller
     /**
      * کامنت‌های تایید شده یک محتوا (عمومی) - با ساختار سلسله‌مراتبی
      */
-    public function index(string $slug): JsonResponse
+    public function index(Request $request, string $slug): JsonResponse
     {
         $content = Content::published()
             ->where('type', '!=', 'صفحه')
@@ -34,10 +34,24 @@ class PublicCommentController extends Controller
             return response()->json(['message' => 'محتوا یافت نشد.'], 404);
         }
 
-        // Load top-level approved comments with their replies
-        $comments = Comment::approved()
-            ->topLevel()
-            ->where('content_id', $content->id)
+        $query = Comment::topLevel()
+            ->where('content_id', $content->id);
+
+        $user = $request->user();
+        if ($user) {
+            // Include approved comments + own pending comments
+            $query->where(function ($q) use ($user) {
+                $q->where('status', 'approved')
+                  ->orWhere(function ($sub) use ($user) {
+                      $sub->where('user_id', $user->id)
+                          ->where('status', 'pending');
+                  });
+            });
+        } else {
+            $query->where('status', 'approved');
+        }
+
+        $comments = $query
             ->with(['replies.user', 'replies.editor', 'user', 'editor'])
             ->orderByDesc('created_at')
             ->get();
@@ -131,6 +145,55 @@ class PublicCommentController extends Controller
             'message' => 'کامنت شما ثبت شد و پس از تایید مدیر نمایش داده خواهد شد.',
             'data' => new CommentResource($comment),
         ], 201);
+    }
+
+    /**
+     * ویرایش کامنت توسط صاحب کامنت (فقط در وضعیت pending)
+     */
+    public function update(Request $request, string $slug, int $commentId): JsonResponse
+    {
+        $content = Content::where('slug', $slug)->firstOrFail();
+        $comment = Comment::where('content_id', $content->id)->where('id', $commentId)->firstOrFail();
+
+        if ($comment->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'شما اجازه ویرایش این کامنت را ندارید.'], 403);
+        }
+
+        if ($comment->status !== 'pending') {
+            return response()->json(['message' => 'پس از بررسی مدیر، امکان ویرایش وجود ندارد.'], 422);
+        }
+
+        $validated = $request->validate([
+            'body' => 'required|string|min:2|max:2000',
+        ]);
+
+        $comment->update(['body' => $validated['body']]);
+
+        return response()->json([
+            'message' => 'کامنت با موفقیت ویرایش شد.',
+            'comment' => new CommentResource($comment->fresh()),
+        ]);
+    }
+
+    /**
+     * حذف کامنت توسط صاحب کامنت (فقط در وضعیت pending)
+     */
+    public function destroy(Request $request, string $slug, int $commentId): JsonResponse
+    {
+        $content = Content::where('slug', $slug)->firstOrFail();
+        $comment = Comment::where('content_id', $content->id)->where('id', $commentId)->firstOrFail();
+
+        if ($comment->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'شما اجازه حذف این کامنت را ندارید.'], 403);
+        }
+
+        if ($comment->status !== 'pending') {
+            return response()->json(['message' => 'پس از بررسی مدیر، امکان حذف وجود ندارد.'], 422);
+        }
+
+        $comment->delete();
+
+        return response()->json(['message' => 'کامنت با موفقیت حذف شد.']);
     }
 
     /**
