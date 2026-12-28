@@ -273,4 +273,31 @@ class AuthController extends Controller
             'message' => 'رمز عبور با موفقیت تغییر کرد.',
         ]);
     }
+
+    /**
+     * بروزرسانی نام نمایشی کاربر
+     */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|min:2|max:60',
+        ], [
+            'name.required' => 'وارد کردن نام الزامی است.',
+            'name.min' => 'نام باید حداقل ۲ کاراکتر باشد.',
+            'name.max' => 'نام نباید بیشتر از ۶۰ کاراکتر باشد.',
+        ]);
+
+        $user = $request->user();
+        $user->name = $validated['name'];
+        $user->save();
+
+        return response()->json([
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar' => $user->avatar,
+            ],
+        ]);
+    }
 }

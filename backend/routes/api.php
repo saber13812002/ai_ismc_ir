@@ -40,6 +40,7 @@ Route::prefix('auth')->group(function () {
     Route::post('verify-two-factor', [AuthController::class, 'verifyTwoFactor'])->middleware('throttle:2fa');
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
+        Route::patch('profile', [AuthController::class, 'updateProfile']);
         Route::post('logout', [AuthController::class, 'logout']);
         Route::post('change-password', [AuthController::class, 'changePassword']);
         Route::get('two-factor/status', [AuthController::class, 'twoFactorStatus']);
