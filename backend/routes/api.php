@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AiProviderController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AuthTraceController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\ContentController;
@@ -19,6 +20,12 @@ use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
+
+// Auth trace debugging endpoints (temporary — disable via AUTH_TRACE_ENABLED=false)
+Route::prefix('_trace')->group(function () {
+    Route::get('{tracePath}', [AuthTraceController::class, 'read']);
+    Route::post('client', [AuthTraceController::class, 'clientEvent']);
+});
 
 // مسیرهای احراز هویت
 Route::prefix('auth')->group(function () {

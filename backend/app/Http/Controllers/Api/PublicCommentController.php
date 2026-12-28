@@ -7,6 +7,7 @@ use App\Http\Resources\CommentResource;
 use App\Models\Comment;
 use App\Models\Content;
 use App\Services\AiModerationService;
+use App\Services\AuthTraceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -52,11 +53,28 @@ class PublicCommentController extends Controller
      */
     public function store(Request $request, string $slug): JsonResponse
     {
+        $traceId = AuthTraceService::newTraceId();
+        $commentLength = strlen($request->input('body', ''));
+
         if (! $request->user()) {
+            AuthTraceService::log('comment_store_attempt', [
+                'trace_id' => $traceId,
+                'status' => '401',
+                'slug' => $slug,
+                'comment_length' => $commentLength,
+            ]);
             return response()->json([
                 'message' => 'برای ثبت دیدگاه باید وارد شوید',
             ], 401);
         }
+
+        AuthTraceService::log('comment_store_attempt', [
+            'trace_id' => $traceId,
+            'status' => 'auth_ok',
+            'slug' => $slug,
+            'comment_length' => $commentLength,
+            'user_id' => $request->user()->id,
+        ]);
 
         $content = Content::published()
             ->where('type', '!=', 'صفحه')

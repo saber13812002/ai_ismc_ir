@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuthTraceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -18,6 +19,12 @@ class GoogleAuthController extends Controller
      */
     public function redirect(Request $request)
     {
+        $traceId = AuthTraceService::newTraceId();
+        AuthTraceService::log('oauth_redirect_start', [
+            'trace_id' => $traceId,
+            'has_return_url' => (bool) $request->query('returnUrl'),
+        ]);
+
         $clientId = config('services.google.client_id');
         $redirectUri = config('services.google.redirect_uri');
 
@@ -49,6 +56,17 @@ class GoogleAuthController extends Controller
     {
         $code = $request->query('code');
         $state = $request->query('state');
+        $traceId = AuthTraceService::newTraceId();
+
+        $returnUrl = $state ? base64_decode($state) : null;
+        $returnUrlValid = $returnUrl && (str_starts_with($returnUrl, '/') || str_starts_with($returnUrl, 'http'));
+
+        AuthTraceService::log('oauth_callback_received', [
+            'trace_id' => $traceId,
+            'has_code' => (bool) $code,
+            'has_state' => (bool) $state,
+            'return_url_valid' => $returnUrlValid,
+        ]);
 
         if (!$code) {
             return response()->json(['error' => 'Authorization code missing.'], 400);
@@ -73,12 +91,27 @@ class GoogleAuthController extends Controller
                     'status' => $tokenResponse->status(),
                     'body' => $tokenResponse->json(),
                 ]);
+                AuthTraceService::log('oauth_exchange_code', [
+                    'trace_id' => $traceId,
+                    'status' => 'fail',
+                    'http_status' => $tokenResponse->status(),
+                ]);
                 return response()->json(['error' => 'Token exchange failed.'], 502);
             }
 
             $accessToken = $tokenResponse->json('access_token');
+            AuthTraceService::log('oauth_exchange_code', [
+                'trace_id' => $traceId,
+                'status' => 'ok',
+                'http_status' => $tokenResponse->status(),
+            ]);
         } catch (\Throwable $e) {
             Log::error('Google OAuth token exchange error', ['error' => $e->getMessage()]);
+            AuthTraceService::log('oauth_exchange_code', [
+                'trace_id' => $traceId,
+                'status' => 'fail',
+                'http_status' => 500,
+            ]);
             return response()->json(['error' => 'Token exchange failed.'], 500);
         }
 
@@ -181,6 +214,8 @@ class GoogleAuthController extends Controller
      */
     public function oneTap(Request $request): JsonResponse
     {
+        $traceId = AuthTraceService::newTraceId();
+
         $request->validate([
             'credential' => 'required|string',
         ]);
@@ -190,6 +225,12 @@ class GoogleAuthController extends Controller
         // Decode the JWT payload (middle segment)
         $parts = explode('.', $credential);
         if (count($parts) !== 3) {
+            AuthTraceService::log('onetap_attempt', [
+                'trace_id' => $traceId,
+                'status' => 'fail',
+                'http_status' => 401,
+                'reason' => 'invalid_token_format',
+            ]);
             return response()->json(['message' => 'Invalid Google token'], 401);
         }
 
@@ -256,6 +297,13 @@ class GoogleAuthController extends Controller
 
         // Create Sanctum token
         $token = $user->createToken('google-onetap')->plainTextToken;
+
+        AuthTraceService::log('onetap_attempt', [
+            'trace_id' => $traceId,
+            'status' => 'ok',
+            'http_status' => 200,
+            'user_id' => $user->id,
+        ]);
 
         return response()->json([
             'token' => $token,
