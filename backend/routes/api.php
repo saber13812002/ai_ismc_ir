@@ -100,6 +100,23 @@ Route::prefix('v1')->group(function () {
     Route::get('services-page-data', [PublicServiceController::class, 'pageData']);
     Route::get('services', [ServiceController::class, 'index']);
     Route::get('services/{slug}', [ServiceController::class, 'show']);
+
+    // Auth routes within v1 prefix
+    Route::prefix('auth')->group(function () {
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::get('me', [AuthController::class, 'me']);
+            Route::patch('profile', [AuthController::class, 'updateProfile']);
+            Route::post('logout', [AuthController::class, 'logout']);
+            Route::post('change-password', [AuthController::class, 'changePassword']);
+            Route::get('two-factor/status', [AuthController::class, 'twoFactorStatus']);
+            Route::post('two-factor/enable', [AuthController::class, 'enableTwoFactor']);
+            Route::post('two-factor/confirm', [AuthController::class, 'confirmTwoFactor'])->middleware('throttle:2fa');
+            Route::post('two-factor/disable', [AuthController::class, 'disableTwoFactor'])->middleware('throttle:2fa');
+            Route::get('sessions', [AuthController::class, 'sessions']);
+            Route::delete('sessions/{tokenId}', [AuthController::class, 'revokeSession']);
+            Route::post('sessions/revoke-others', [AuthController::class, 'revokeOtherSessions']);
+        });
+    });
 });
 
 // === مسیرهای عمومی خدمات ===
