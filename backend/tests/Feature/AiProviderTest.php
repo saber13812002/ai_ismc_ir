@@ -179,9 +179,9 @@ class AiProviderTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Mock the HTTP response (controller tries /v1/models first, then /models)
+        // Mock the HTTP response (normalizeBaseUrl strips /v1, then appends /v1/models)
         Http::fake([
-            'https://api.openai.com/v1/v1/models' => Http::response([
+            'https://api.openai.com/v1/models' => Http::response([
                 'data' => [
                     ['id' => 'gpt-4', 'object' => 'model'],
                     ['id' => 'gpt-3.5-turbo', 'object' => 'model'],
@@ -343,5 +343,167 @@ class AiProviderTest extends TestCase
 
         $provider->refresh();
         $this->assertEquals('none', $provider->auth_method);
+    }
+
+    /** @test */
+    public function fetch_models_returns_504_on_connection_error()
+    {
+        $provider = AiProvider::create([
+            'name' => 'Unreachable',
+            'base_url' => 'http://192.168.99.99:9999',
+            'endpoint' => '/v1/chat/completions',
+            'api_key' => null,
+            'auth_method' => 'none',
+            'is_active' => false,
+        ]);
+
+        Http::fake(function () {
+            throw new \Illuminate\Http\Client\ConnectionException('Connection refused');
+        });
+
+        $response = $this->actingAs($this->admin)
+            ->getJson("/api/ai-providers/{$provider->id}/fetch-models");
+
+        $response->assertStatus(504)
+            ->assertJsonFragment(['message' => 'Cannot reach the provider. Check the base URL and network connectivity.']);
+    }
+
+    /** @test */
+    public function test_connection_returns_504_on_connection_error()
+    {
+        $provider = AiProvider::create([
+            'name' => 'Unreachable',
+            'base_url' => 'http://192.168.99.99:9999',
+            'endpoint' => '/v1/chat/completions',
+            'api_key' => null,
+            'auth_method' => 'none',
+            'default_model' => 'test-model',
+            'is_active' => false,
+        ]);
+
+        Http::fake(function () {
+            throw new \Illuminate\Http\Client\ConnectionException('Connection refused');
+        });
+
+        $response = $this->actingAs($this->admin)
+            ->postJson("/api/ai-providers/{$provider->id}/test");
+
+        $response->assertStatus(504)
+            ->assertJsonFragment(['message' => 'Cannot reach the provider. Check the base URL and network connectivity.']);
+    }
+
+    /** @test */
+    public function fetch_models_returns_422_on_decryption_failure()
+    {
+        $provider = AiProvider::create([
+            'name' => 'BadKey',
+            'base_url' => 'https://api.example.com/v1',
+            'endpoint' => '/chat/completions',
+            'api_key' => 'not-encrypted-plaintext',
+            'auth_method' => 'bearer',
+            'is_active' => false,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson("/api/ai-providers/{$provider->id}/fetch-models");
+
+        $response->assertStatus(422)
+            ->assertJsonFragment(['message' => 'API key decryption failed. Please re-enter the API key.']);
+    }
+
+    /** @test */
+    public function test_connection_returns_422_on_decryption_failure()
+    {
+        $provider = AiProvider::create([
+            'name' => 'BadKey',
+            'base_url' => 'https://api.example.com/v1',
+            'endpoint' => '/chat/completions',
+            'api_key' => 'not-encrypted-plaintext',
+            'auth_method' => 'bearer',
+            'default_model' => 'gpt-4',
+            'is_active' => false,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson("/api/ai-providers/{$provider->id}/test");
+
+        $response->assertStatus(422)
+            ->assertJsonFragment(['message' => 'API key decryption failed. Please re-enter the API key.']);
+    }
+
+    /** @test */
+    public function fetch_models_returns_502_with_401_from_upstream()
+    {
+        $provider = AiProvider::create([
+            'name' => 'AuthFail',
+            'base_url' => 'https://api.example.com/v1',
+            'endpoint' => '/chat/completions',
+            'api_key' => encrypt('bad-key'),
+            'auth_method' => 'bearer',
+            'is_active' => false,
+        ]);
+
+        Http::fake([
+            '*' => Http::response(['error' => 'Invalid API key'], 401),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson("/api/ai-providers/{$provider->id}/fetch-models");
+
+        $response->assertStatus(502)
+            ->assertJsonFragment(['message' => 'Authentication failed (401). Check your API key.']);
+    }
+
+    /** @test */
+    public function test_connection_joins_base_url_and_endpoint_correctly()
+    {
+        // base_url without /v1 + endpoint with /v1 should produce correct URL
+        $provider = AiProvider::create([
+            'name' => 'NoV1',
+            'base_url' => 'https://api.example.com',
+            'endpoint' => '/v1/chat/completions',
+            'api_key' => encrypt('sk-test'),
+            'auth_method' => 'bearer',
+            'default_model' => 'gpt-4',
+            'is_active' => false,
+        ]);
+
+        Http::fake([
+            'https://api.example.com/v1/chat/completions' => Http::response([
+                'choices' => [['message' => ['content' => 'pong']]],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson("/api/ai-providers/{$provider->id}/test");
+
+        $response->assertStatus(200)
+            ->assertJson(['message' => 'Connection successful.']);
+    }
+
+    /** @test */
+    public function fetch_models_normalizes_base_url_with_v1()
+    {
+        // base_url WITH /v1 should not produce double /v1/v1
+        $provider = AiProvider::create([
+            'name' => 'WithV1',
+            'base_url' => 'https://api.example.com/v1',
+            'endpoint' => '/chat/completions',
+            'api_key' => encrypt('sk-test'),
+            'auth_method' => 'bearer',
+            'is_active' => false,
+        ]);
+
+        Http::fake([
+            'https://api.example.com/v1/models' => Http::response([
+                'data' => [['id' => 'model-a'], ['id' => 'model-b']],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson("/api/ai-providers/{$provider->id}/fetch-models");
+
+        $response->assertStatus(200)
+            ->assertJson(['data' => ['model-a', 'model-b']]);
     }
 }

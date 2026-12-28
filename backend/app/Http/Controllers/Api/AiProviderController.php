@@ -86,42 +86,94 @@ class AiProviderController extends Controller
         return response()->json(['message' => 'Provider deleted successfully.']);
     }
 
+    /**
+     * Normalize base_url to avoid double /v1 in constructed URLs.
+     * Strips trailing slash and any trailing /v1 segment.
+     */
+    private function normalizeBaseUrl(string $baseUrl): string
+    {
+        $normalized = rtrim($baseUrl, '/');
+        // Strip trailing /v1 if present (we'll add it back when needed)
+        if (str_ends_with($normalized, '/v1')) {
+            $normalized = substr($normalized, 0, -3);
+        }
+        return $normalized;
+    }
+
+    /**
+     * Build the auth-configured HTTP client for a provider.
+     */
+    private function buildAuthedRequest(\App\Models\AiProvider $provider, ?string $apiKey): \Illuminate\Http\Client\PendingRequest
+    {
+        $request = Http::timeout(30)->connectTimeout(10);
+
+        if ($provider->auth_method === 'bearer' && $apiKey) {
+            $request = $request->withToken($apiKey);
+        } elseif ($provider->auth_method === 'header' && $apiKey && $provider->auth_header_name) {
+            $request = $request->withHeaders([
+                $provider->auth_header_name => $apiKey,
+            ]);
+        }
+        // auth_method === 'none' → no auth headers
+
+        return $request;
+    }
+
     public function fetchModels(int $id): JsonResponse
     {
         $provider = AiProvider::findOrFail($id);
-        $apiKey = $provider->getDecryptedApiKey();
 
         try {
-            // Try /v1/models first, then /models as fallback
+            $apiKey = $provider->getDecryptedApiKey();
+        } catch (\Throwable $e) {
+            Log::error('AI Provider fetchModels: API key decryption failed', [
+                'provider_id' => $id,
+                'error' => 'Decryption failed — api_key may not be encrypted.',
+            ]);
+
+            return response()->json([
+                'message' => 'API key decryption failed. Please re-enter the API key.',
+            ], 422);
+        }
+
+        try {
+            $baseUrl = $this->normalizeBaseUrl($provider->base_url);
+
+            // Build candidate URLs — try /v1/models first, then /models as fallback
             $urls = [
-                rtrim($provider->base_url, '/') . '/v1/models',
-                rtrim($provider->base_url, '/') . '/models',
+                $baseUrl . '/v1/models',
+                $baseUrl . '/models',
             ];
 
             $response = null;
             foreach ($urls as $url) {
-                $request = Http::timeout(30);
-
-                if ($provider->auth_method === 'bearer' && $apiKey) {
-                    $request = $request->withToken($apiKey);
-                } elseif ($provider->auth_method === 'header' && $apiKey && $provider->auth_header_name) {
-                    $request = $request->withHeaders([
-                        $provider->auth_header_name => $apiKey,
-                    ]);
-                }
-                // auth_method === 'none' → no auth headers
-
+                $request = $this->buildAuthedRequest($provider, $apiKey);
                 $response = $request->get($url);
+
+                Log::info('AI Provider fetchModels: trying URL', [
+                    'provider_id' => $id,
+                    'url' => $url,
+                    'status' => $response->status(),
+                ]);
+
                 if ($response->successful()) {
                     break;
                 }
             }
 
             if (!$response || !$response->successful()) {
+                $errorMsg = 'Failed to fetch models from provider.';
+                if ($response && $response->status() === 401) {
+                    $errorMsg = 'Authentication failed (401). Check your API key.';
+                } elseif ($response && $response->status() === 404) {
+                    $errorMsg = 'Endpoint not found (404). Check the base URL.';
+                } elseif ($response && $response->status() >= 500) {
+                    $errorMsg = 'Provider server error (' . $response->status() . ').';
+                }
+
                 return response()->json([
-                    'message' => 'Failed to fetch models from provider.',
+                    'message' => $errorMsg,
                     'status' => $response?->status(),
-                    'body' => $response?->json(),
                 ], 502);
             }
 
@@ -133,6 +185,16 @@ class AiProviderController extends Controller
                 ->values();
 
             return response()->json(['data' => $models]);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            Log::error('AI Provider fetchModels: connection error', [
+                'provider_id' => $id,
+                'base_url' => $provider->base_url,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'Cannot reach the provider. Check the base URL and network connectivity.',
+            ], 504);
         } catch (\Throwable $e) {
             Log::error('AI Provider fetchModels failed', [
                 'provider_id' => $id,
@@ -148,27 +210,49 @@ class AiProviderController extends Controller
     public function testConnection(int $id): JsonResponse
     {
         $provider = AiProvider::findOrFail($id);
-        $apiKey = $provider->getDecryptedApiKey();
 
         try {
-            $url = rtrim($provider->base_url, '/') . $provider->endpoint;
+            $apiKey = $provider->getDecryptedApiKey();
+        } catch (\Throwable $e) {
+            Log::error('AI Provider testConnection: API key decryption failed', [
+                'provider_id' => $id,
+                'error' => 'Decryption failed — api_key may not be encrypted.',
+            ]);
 
-            $request = Http::timeout(30);
+            return response()->json([
+                'message' => 'API key decryption failed. Please re-enter the API key.',
+            ], 422);
+        }
 
-            if ($provider->auth_method === 'bearer' && $apiKey) {
-                $request = $request->withToken($apiKey);
-            } elseif ($provider->auth_method === 'header' && $apiKey && $provider->auth_header_name) {
-                $request = $request->withHeaders([
-                    $provider->auth_header_name => $apiKey,
-                ]);
+        try {
+            // For testConnection, use base_url + endpoint directly (no normalization).
+            // The endpoint field already contains the full path (e.g., /v1/chat/completions).
+            $endpoint = $provider->endpoint;
+            if (!str_starts_with($endpoint, '/')) {
+                $endpoint = '/' . $endpoint;
             }
-            // auth_method === 'none' → no auth headers
+
+            $url = rtrim($provider->base_url, '/') . $endpoint;
+
+            Log::info('AI Provider testConnection: sending request', [
+                'provider_id' => $id,
+                'url' => $url,
+                'auth_method' => $provider->auth_method,
+                'model' => $provider->default_model ?? 'gpt-4',
+            ]);
+
+            $request = $this->buildAuthedRequest($provider, $apiKey);
 
             // Send a minimal test request
             $response = $request->post($url, [
                 'model' => $provider->default_model ?? 'gpt-4',
                 'messages' => [['role' => 'user', 'content' => 'ping']],
                 'max_tokens' => 1,
+            ]);
+
+            Log::info('AI Provider testConnection: response', [
+                'provider_id' => $id,
+                'status' => $response->status(),
             ]);
 
             if ($response->successful()) {
@@ -178,11 +262,29 @@ class AiProviderController extends Controller
                 ]);
             }
 
+            $errorMsg = 'Connection failed.';
+            if ($response->status() === 401) {
+                $errorMsg = 'Authentication failed (401). Check your API key.';
+            } elseif ($response->status() === 404) {
+                $errorMsg = 'Endpoint not found (404). Check the endpoint path.';
+            } elseif ($response->status() >= 500) {
+                $errorMsg = 'Provider server error (' . $response->status() . ').';
+            }
+
             return response()->json([
-                'message' => 'Connection failed.',
+                'message' => $errorMsg,
                 'status' => $response->status(),
-                'body' => $response->json(),
             ], 502);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            Log::error('AI Provider testConnection: connection error', [
+                'provider_id' => $id,
+                'base_url' => $provider->base_url,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'Cannot reach the provider. Check the base URL and network connectivity.',
+            ], 504);
         } catch (\Throwable $e) {
             Log::error('AI Provider testConnection failed', [
                 'provider_id' => $id,
