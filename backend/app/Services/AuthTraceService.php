@@ -54,26 +54,25 @@ class AuthTraceService
             return '';
         }
 
-        // Read backwards in chunks for efficiency
-        fseek($file, 0, SEEK_END);
-        $fileSize = ftell($file);
-        $buffer = '';
-        $chunkSize = 8192;
-        $lineCount = 0;
+        // Read last N lines efficiently using SplFileObject
+        $fileObj = new \SplFileObject($path);
+        $fileObj->seek(PHP_INT_MAX);
+        $totalLines = $fileObj->key();
+        $startLine = max(0, $totalLines - $lines);
 
-        while (ftell($file) > 0 && $lineCount <= $lines) {
-            $readSize = min($chunkSize, ftell($file));
-            fseek($file, -($readSize + ($lineCount > 0 ? 1 : 0)), SEEK_END);
-            $chunk = fread($file, $readSize + 1);
-            $buffer = $chunk . $buffer;
-            $lineCount = substr_count($buffer, "\n");
+        $result = [];
+        $fileObj->seek($startLine);
+        while (!$fileObj->eof() && count($result) < $lines) {
+            $line = $fileObj->current();
+            $line = rtrim($line, "\r\n");
+            if ($line !== '') {
+                $result[] = $line;
+            }
+            $fileObj->next();
         }
 
         fclose($file);
 
-        $allLines = array_filter(explode("\n", $buffer));
-        $lastLines = array_slice($allLines, -$lines);
-
-        return implode("\n", $lastLines);
+        return implode("\n", $result);
     }
 }
