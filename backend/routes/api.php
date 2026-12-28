@@ -91,6 +91,7 @@ Route::prefix('v1')->group(function () {
     Route::post('articles/{slug}/react', [PublicController::class, 'react']);
     Route::get('articles/{slug}/comments', [PublicCommentController::class, 'index']);
     Route::post('articles/{slug}/comments', [PublicCommentController::class, 'store'])->middleware('auth:sanctum');
+    Route::post('articles/{slug}/comments/{commentId}/like', [PublicCommentController::class, 'like'])->middleware('auth:sanctum');
     Route::get('categories/{slug}', [PublicController::class, 'categoryArchiveV1']);
     Route::get('dossiers/{slug}', [PublicController::class, 'dossierBySlug']);
     Route::get('tags/{slug}', [PublicController::class, 'tagArchiveV1']);

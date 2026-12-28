@@ -625,6 +625,7 @@ interface CommentCardProps {
 function CommentCard({ comment, onReply, isReply = false, siteName, slug }: CommentCardProps) {
   const [likes, setLikes] = useState<number>(comment.likes_count ?? 0);
   const [isLiking, setIsLiking] = useState<boolean>(false);
+  const { user, getToken } = useAuth();
 
   // Sync with prop changes (e.g., after re-fetch)
   useEffect(() => {
@@ -633,14 +634,30 @@ function CommentCard({ comment, onReply, isReply = false, siteName, slug }: Comm
 
   const handleLike = async () => {
     if (isLiking) return;
+
+    // Redirect to login if not authenticated
+    if (!user) {
+      const returnUrl = encodeURIComponent(window.location.href);
+      window.location.href = `${SITE_LOGIN_URL}?returnUrl=${returnUrl}`;
+      return;
+    }
+
     setIsLiking(true);
     const prevLikes = likes;
     setLikes((prev) => prev + 1);
 
     try {
+      const token = getToken();
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
       const res = await fetch(`/api/v1/articles/${encodeURIComponent(slug)}/comments/${comment.id}/like`, {
         method: "POST",
+        headers,
       });
+
       if (!res.ok) {
         // Revert on error
         setLikes(prevLikes);
