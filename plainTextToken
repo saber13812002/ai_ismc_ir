@@ -1,1 +1,6 @@
-OCI runtime exec failed: exec failed: unable to start container process: exec: "bash": executable file not found in $PATH
+
+In ParseErrorException.php line 44:
+                                                                      
+  PHP Parse error: Syntax error, unexpected T_NS_SEPARATOR on line 1  
+                                                                      
+

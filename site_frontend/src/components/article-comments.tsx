@@ -130,7 +130,7 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
       if (token) {
         headers["Authorization"] = `Bearer ${token}`;
       }
-      const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`, { headers });
+      const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments`, { headers, cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         const rawList = json.data?.data ?? json.data ?? json;
@@ -415,6 +415,27 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
         // Clear draft after successful submission
         clearDraft(slug);
         sendTraceEvent("comment_submit_status", { slug, status: "success" });
+
+        // Add the new pending comment to local state immediately
+        if (res.status === 201) {
+          const json = await res.json().catch(() => null);
+          if (json?.data) {
+            const newComment: Comment = {
+              ...json.data,
+              status: 'pending',
+              replies: json.data.replies ?? [],
+              likes_count: json.data.likes_count ?? 0,
+              is_editorial: json.data.is_editorial ?? false,
+              user_id: json.data.user_id,
+            };
+            setComments(prev => [newComment, ...prev]);
+            setCount(prev => prev + 1);
+          }
+        } else {
+          // Refetch if no data in response
+          fetchComments();
+        }
+
         setName("");
         setEmail("");
         setBody("");
@@ -437,18 +458,28 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
     }
   };
 
-  // Scroll to hash on comment load for deep linking from admin
+  // Scroll to #comments section on page load for deep linking from admin
   useEffect(() => {
-    if (comments.length > 0 && typeof window !== 'undefined' && window.location.hash) {
-      const element = document.querySelector(window.location.hash);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (isLoadingComments || typeof window === 'undefined') return;
+    if (window.location.hash === '#comments') {
+      const el = document.getElementById('comments');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
-  }, [comments]);
+  }, [isLoadingComments]);
+
+  // Refetch comments on auth-change event (e.g., after login)
+  useEffect(() => {
+    const handleAuthChange = () => {
+      fetchComments();
+    };
+    window.addEventListener('auth-change', handleAuthChange);
+    return () => window.removeEventListener('auth-change', handleAuthChange);
+  }, [fetchComments]);
 
   return (
-    <section id="comments" className="article-comments" aria-label="دیدگاه‌ها و تأملات خوانندگان">
+    <section id="comments" className="article-comments scroll-mt-24" aria-label="دیدگاه‌ها و تأملات خوانندگان">
       {/* سربرگ بخش دیدگاه‌ها */}
       <div className="article-comments__header">
         <div className="flex items-center justify-between">

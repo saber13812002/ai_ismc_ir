@@ -56,10 +56,16 @@ class PublicCommentController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return response()->json([
+        $response = response()->json([
             'data' => CommentResource::collection($comments),
             'count' => $comments->count(),
         ]);
+
+        if ($request->user()) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
+
+        return $response;
     }
 
     /**

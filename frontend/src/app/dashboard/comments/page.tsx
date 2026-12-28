@@ -370,7 +370,7 @@ export default function CommentsPage() {
                       <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
                         مقاله:{' '}
                         <a
-                          href={`https://ai.ismc.ir/articles/${comment.content.slug}#comment-${comment.id}`}
+                          href={`https://ai.ismc.ir/articles/${comment.content.slug}#comments`}
                           target="_blank"
                           rel="noreferrer"
                           className="text-blue-600 hover:underline dark:text-blue-400"
