@@ -1,0 +1,465 @@
+From d205de365ef1d8ef90f02c16a8cd70fd6741789a Mon Sep 17 00:00:00 2001
+From: moazpor <moazpor@gmail.com>
+Date: Tue, 29 Dec 2026 01:41:26 +0330
+Subject: [PATCH] Remove user comment edit/delete functionality
+
+---
+ .../Api/PublicCommentController.php           |  90 +------
+ backend/routes/api.php                        |   4 +-
+ .../src/components/article-comments.tsx       | 229 +-----------------
+ site_frontend/src/lib/site-types.ts           |   6 -
+ 4 files changed, 12 insertions(+), 317 deletions(-)
+
+diff --git a/backend/app/Http/Controllers/Api/PublicCommentController.php b/backend/app/Http/Controllers/Api/PublicCommentController.php
+index 332d9413..284dfa6c 100644
+--- a/backend/app/Http/Controllers/Api/PublicCommentController.php
++++ b/backend/app/Http/Controllers/Api/PublicCommentController.php
+@@ -34,47 +34,18 @@ public function index(Request $request, string $slug): JsonResponse
+             return response()->json(['message' => 'محتوا یافت نشد.'], 404);
+         }
+ 
+-        // Base query: only approved top-level comments
+-        $query = Comment::topLevel()
++        // Base query: only approved top-level comments with approved replies
++        $comments = Comment::topLevel()
+             ->where('content_id', $content->id)
+-            ->where('status', 'approved');
+-
+-        // If authenticated, also include user's own pending comments (scoped properly)
+-        $user = $request->user('sanctum');
+-        if ($user) {
+-            $query->orWhere(function ($q) use ($content, $user) {
+-                $q->where('content_id', $content->id)
+-                  ->where('user_id', $user->id)
+-                  ->where('status', 'pending')
+-                  ->whereNull('parent_id');
+-            });
+-        }
+-
+-        $comments = $query
+-            ->with(['replies.user', 'replies.editor', 'user', 'editor'])
++            ->where('status', 'approved')
++            ->with(['replies' => fn($q) => $q->where('status', 'approved')->with(['user', 'editor']), 'user', 'editor'])
+             ->orderByDesc('created_at')
+             ->get();
+ 
+-        // Add is_owner flag for each comment
+-        $commentsData = $comments->map(function ($comment) use ($user) {
+-            $data = $comment->toArray();
+-            $data['is_owner'] = $user && $comment->user_id === $user->id && $comment->status === 'pending';
+-            $data['can_edit'] = $data['is_owner'];
+-            $data['can_delete'] = $data['is_owner'];
+-            return $data;
+-        });
+-
+-        $response = response()->json([
+-            'data' => $commentsData,
++        return response()->json([
++            'data' => $comments,
+             'count' => $comments->count(),
+         ]);
+-
+-        // Set no-cache for authenticated requests
+-        if ($user) {
+-            $response->headers->set('Cache-Control', 'no-store, private');
+-        }
+-
+-        return $response;
+     }
+ 
+     /**
+@@ -162,55 +133,6 @@ public function store(Request $request, string $slug): JsonResponse
+         ], 201);
+     }
+ 
+-    /**
+-     * ویرایش کامنت توسط صاحب کامنت (فقط در وضعیت pending)
+-     */
+-    public function update(Request $request, string $slug, int $commentId): JsonResponse
+-    {
+-        $content = Content::where('slug', $slug)->firstOrFail();
+-        $comment = Comment::where('content_id', $content->id)->where('id', $commentId)->firstOrFail();
+-
+-        if ($comment->user_id !== $request->user()->id) {
+-            return response()->json(['message' => 'شما اجازه ویرایش این کامنت را ندارید.'], 403);
+-        }
+-
+-        if ($comment->status !== 'pending') {
+-            return response()->json(['message' => 'پس از بررسی مدیر، امکان ویرایش وجود ندارد.'], 422);
+-        }
+-
+-        $validated = $request->validate([
+-            'body' => 'required|string|min:2|max:2000',
+-        ]);
+-
+-        $comment->update(['body' => $validated['body']]);
+-
+-        return response()->json([
+-            'message' => 'کامنت با موفقیت ویرایش شد.',
+-            'comment' => new CommentResource($comment->fresh()),
+-        ]);
+-    }
+-
+-    /**
+-     * حذف کامنت توسط صاحب کامنت (فقط در وضعیت pending)
+-     */
+-    public function destroy(Request $request, string $slug, int $commentId): JsonResponse
+-    {
+-        $content = Content::where('slug', $slug)->firstOrFail();
+-        $comment = Comment::where('content_id', $content->id)->where('id', $commentId)->firstOrFail();
+-
+-        if ($comment->user_id !== $request->user()->id) {
+-            return response()->json(['message' => 'شما اجازه حذف این کامنت را ندارید.'], 403);
+-        }
+-
+-        if ($comment->status !== 'pending') {
+-            return response()->json(['message' => 'پس از بررسی مدیر، امکان حذف وجود ندارد.'], 422);
+-        }
+-
+-        $comment->delete();
+-
+-        return response()->json(['message' => 'کامنت با موفقیت حذف شد.']);
+-    }
+-
+     /**
+      * لایک کردن کامنت
+      */
+diff --git a/backend/routes/api.php b/backend/routes/api.php
+index ea11e2d9..2be68dd8 100644
+--- a/backend/routes/api.php
++++ b/backend/routes/api.php
+@@ -89,10 +89,8 @@
+     Route::get('articles/{slug}', [PublicController::class, 'showPublished']);
+     Route::post('articles/{slug}/view', [PublicController::class, 'trackView']);
+     Route::post('articles/{slug}/react', [PublicController::class, 'react']);
+-    Route::get('articles/{slug}/comments', [PublicCommentController::class, 'index'])->middleware(\App\Http\Middleware\AuthOptional::class);
++    Route::get('articles/{slug}/comments', [PublicCommentController::class, 'index']);
+     Route::post('articles/{slug}/comments', [PublicCommentController::class, 'store'])->middleware('auth:sanctum');
+-    Route::patch('articles/{slug}/comments/{commentId}', [PublicCommentController::class, 'update'])->middleware('auth:sanctum');
+-    Route::delete('articles/{slug}/comments/{commentId}', [PublicCommentController::class, 'destroy'])->middleware('auth:sanctum');
+     Route::post('articles/{slug}/comments/{commentId}/like', [PublicCommentController::class, 'like'])->middleware('auth:sanctum');
+     Route::get('categories/{slug}', [PublicController::class, 'categoryArchiveV1']);
+     Route::get('dossiers/{slug}', [PublicController::class, 'dossierBySlug']);
+diff --git a/site_frontend/src/components/article-comments.tsx b/site_frontend/src/components/article-comments.tsx
+index d4546b68..370e4bf5 100644
+--- a/site_frontend/src/components/article-comments.tsx
++++ b/site_frontend/src/components/article-comments.tsx
+@@ -94,11 +94,6 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
+   const [count, setCount] = useState<number>(0);
+   const [isLoadingComments, setIsLoadingComments] = useState<boolean>(true);
+   const [isError, setIsError] = useState<boolean>(false);
+-  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+-  const [editingBody, setEditingBody] = useState<string>("");
+-  const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
+-  const [editError, setEditError] = useState<string>("");
+-  const [isDeletingCommentId, setIsDeletingCommentId] = useState<number | null>(null);
+ 
+   // Form states
+   const [name, setName] = useState<string>("");
+@@ -166,104 +161,6 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
+     setReplyToName("");
+   };
+ 
+-  /** Start editing a pending comment */
+-  const handleStartEdit = (commentId: number, currentBody: string) => {
+-    setEditingCommentId(commentId);
+-    setEditingBody(currentBody);
+-    setEditError("");
+-  };
+-
+-  /** Cancel editing a comment */
+-  const handleCancelEdit = () => {
+-    setEditingCommentId(null);
+-    setEditingBody("");
+-    setEditError("");
+-  };
+-
+-  /** Save edited comment */
+-  const handleSaveEdit = async (commentId: number) => {
+-    if (!editingBody.trim() || editingBody.trim().length < 2) {
+-      setEditError("متن دیدگاه باید حداقل ۲ کاراکتر باشد.");
+-      return;
+-    }
+-
+-    setIsSavingEdit(true);
+-    setEditError("");
+-
+-    try {
+-      const apiBase = "/api/v1";
+-      const token = getToken();
+-
+-      const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments/${commentId}`, {
+-        method: "PATCH",
+-        headers: {
+-          "Content-Type": "application/json",
+-          "Authorization": `Bearer ${token}`,
+-        },
+-        body: JSON.stringify({ body: editingBody.trim() }),
+-      });
+-
+-      if (res.ok) {
+-        // Refetch comments to get updated state from backend
+-        await fetchComments();
+-
+-        setEditingCommentId(null);
+-        setEditingBody("");
+-        setEditError("");
+-      } else if (res.status === 401) {
+-        setEditError("برای ویرایش دیدگاه باید وارد شوید.");
+-        setTimeout(() => redirectToLogin(), 1500);
+-      } else if (res.status === 403) {
+-        setEditError("شما اجازه ویرایش این دیدگاه را ندارید.");
+-      } else if (res.status === 422) {
+-        const errJson = await res.json().catch(() => null);
+-        setEditError(errJson?.message || "متن نامعتبر است.");
+-      } else {
+-        setEditError("خطایی در ویرایش دیدگاه رخ داد.");
+-      }
+-    } catch {
+-      setEditError("اتصال به سرور برقرار نشد. لطفاً دوباره تلاش کنید.");
+-    } finally {
+-      setIsSavingEdit(false);
+-    }
+-  };
+-
+-  /** Delete a pending comment */
+-  const handleDeleteComment = async (commentId: number) => {
+-    if (!confirm("آیا مطمئنید؟")) return;
+-
+-    setIsDeletingCommentId(commentId);
+-
+-    try {
+-      const apiBase = "/api/v1";
+-      const token = getToken();
+-
+-      const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}/comments/${commentId}`, {
+-        method: "DELETE",
+-        headers: {
+-          "Authorization": `Bearer ${token}`,
+-        },
+-      });
+-
+-      if (res.ok) {
+-        // Refetch comments to get updated state from backend
+-        await fetchComments();
+-      } else if (res.status === 401) {
+-        setEditError("برای حذف دیدگاه باید وارد شوید.");
+-        setTimeout(() => redirectToLogin(), 1500);
+-      } else if (res.status === 403) {
+-        setEditError("شما اجازه حذف این دیدگاه را ندارید.");
+-      } else {
+-        const errJson = await res.json().catch(() => null);
+-        setEditError(errJson?.message || "خطا در حذف دیدگاه");
+-      }
+-    } catch {
+-      setEditError("اتصال به سرور برقرار نشد. لطفاً دوباره تلاش کنید.");
+-    } finally {
+-      setIsDeletingCommentId(null);
+-    }
+-  };
+-
+   // Restore pending comment draft when user returns from login
+   useEffect(() => {
+     if (draftRestored.current) return;
+@@ -738,16 +635,6 @@ export function ArticleComments({ slug, siteName }: ArticleCommentsProps) {
+                 siteName={siteName}
+                 slug={slug}
+                 currentUser={user}
+-                editingCommentId={editingCommentId}
+-                editingBody={editingBody}
+-                isSavingEdit={isSavingEdit}
+-                editError={editError}
+-                isDeletingCommentId={isDeletingCommentId}
+-                onStartEdit={handleStartEdit}
+-                onCancelEdit={handleCancelEdit}
+-                onSaveEdit={handleSaveEdit}
+-                onDeleteComment={handleDeleteComment}
+-                onEditingBodyChange={setEditingBody}
+               />
+             ))}
+           </div>
+@@ -764,16 +651,6 @@ interface CommentCardProps {
+   siteName?: string;
+   slug: string;
+   currentUser?: { id: number; name: string } | null;
+-  editingCommentId?: number | null;
+-  editingBody?: string;
+-  isSavingEdit?: boolean;
+-  editError?: string;
+-  isDeletingCommentId?: number | null;
+-  onStartEdit?: (id: number, body: string) => void;
+-  onCancelEdit?: () => void;
+-  onSaveEdit?: (id: number) => void;
+-  onDeleteComment?: (id: number) => void;
+-  onEditingBodyChange?: (body: string) => void;
+ }
+ 
+ function CommentCard({
+@@ -783,29 +660,10 @@ function CommentCard({
+   siteName,
+   slug,
+   currentUser,
+-  editingCommentId,
+-  editingBody,
+-  isSavingEdit,
+-  editError,
+-  isDeletingCommentId,
+-  onStartEdit,
+-  onCancelEdit,
+-  onSaveEdit,
+-  onDeleteComment,
+-  onEditingBodyChange,
+ }: CommentCardProps) {
+   const [likes, setLikes] = useState<number>(comment.likes_count ?? 0);
+   const [isLiking, setIsLiking] = useState<boolean>(false);
+   const { user, getToken } = useAuth();
+-  
+-  // Use backend flags for ownership and permissions
+-  const canEdit = comment.can_edit !== undefined ? comment.can_edit : false;
+-  const canDelete = comment.can_delete !== undefined ? comment.can_delete : false;
+-  const isOwner = comment.is_owner !== undefined ? comment.is_owner : false;
+-  const isOwnPendingComment = isOwner && comment.status === 'pending';
+-  
+-  const isEditingThisComment = editingCommentId === comment.id;
+-  const isDeletingThisComment = isDeletingCommentId === comment.id;
+ 
+   // Sync with prop changes (e.g., after re-fetch)
+   useEffect(() => {
+@@ -883,11 +741,6 @@ function CommentCard({
+                   تحریریهٔ {siteName || "مرکز مدیریت"}
+                 </span>
+               )}
+-              {isOwnPendingComment && (
+-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border border-amber-200 dark:border-amber-900/50">
+-                  در انتظار تأیید
+-                </span>
+-              )}
+             </div>
+             <time dateTime={comment.created_at} className="article-comment-card__date">
+               {formatDate(comment.created_at)}
+@@ -895,7 +748,7 @@ function CommentCard({
+           </div>
+         </div>
+ 
+-        {/* اکشن‌های نظر (لایک، پاسخ، ویرایش و حذف برای نظرات در انتظار تأیید) */}
++        {/* اکشن‌های نظر (لایک، پاسخ) */}
+         <div className="flex items-center gap-2 flex-wrap">
+           <button
+             type="button"
+@@ -917,75 +770,13 @@ function CommentCard({
+             <span aria-hidden="true">↩</span>
+             <span className="hidden sm:inline">پاسخ</span>
+           </button>
+-
+-          {canEdit && !isEditingThisComment && (
+-            <>
+-              <button
+-                type="button"
+-                onClick={() => onStartEdit?.(comment.id, comment.body)}
+-                className="article-comment-card__action-btn text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
+-                title="ویرایش دیدگاه"
+-              >
+-                <span aria-hidden="true">✏️</span>
+-                <span className="hidden sm:inline">ویرایش</span>
+-              </button>
+-
+-              {canDelete && (
+-                <button
+-                  type="button"
+-                  onClick={() => onDeleteComment?.(comment.id)}
+-                  disabled={isDeletingThisComment}
+-                  className="article-comment-card__action-btn text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
+-                  title="حذف دیدگاه"
+-                >
+-                  <span aria-hidden="true">🗑️</span>
+-                  <span className="hidden sm:inline">حذف</span>
+-                </button>
+-              )}
+-            </>
+-          )}
+         </div>
+       </header>
+ 
+-      {/* متن اصلی دیدگاه یا فرم ویرایش */}
+-      {isEditingThisComment ? (
+-        <div className="article-comment-card__body space-y-3">
+-          <textarea
+-            value={editingBody}
+-            onChange={(e) => onEditingBodyChange?.(e.target.value)}
+-            className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/50 resize-y min-h-[100px]"
+-            placeholder="متن جدید دیدگاه را وارد کنید..."
+-            disabled={isSavingEdit}
+-          />
+-          {editError && (
+-            <p className="text-xs text-red-600 bg-red-50 dark:bg-red-950/40 p-2 rounded border border-red-200 dark:border-red-900/50">
+-              {editError}
+-            </p>
+-          )}
+-          <div className="flex items-center gap-2">
+-            <button
+-              type="button"
+-              onClick={() => onSaveEdit?.(comment.id)}
+-              disabled={isSavingEdit}
+-              className="px-3 py-1.5 text-xs font-bold bg-accent text-white rounded-lg hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+-            >
+-              {isSavingEdit ? "در حال ذخیره..." : "ذخیره"}
+-            </button>
+-            <button
+-              type="button"
+-              onClick={onCancelEdit}
+-              disabled={isSavingEdit}
+-              className="px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors disabled:opacity-50"
+-            >
+-              لغو
+-            </button>
+-          </div>
+-        </div>
+-      ) : (
+-        <div className="article-comment-card__body">
+-          <p>{comment.body}</p>
+-        </div>
+-      )}
++      {/* متن دیدگاه */}
++      <div className="article-comment-card__body">
++        <p>{comment.body}</p>
++      </div>
+ 
+       {/* لیست پاسخ‌های تو‌رفته (nested replies) */}
+       {comment.replies && comment.replies.length > 0 && (
+@@ -998,16 +789,6 @@ function CommentCard({
+               isReply={true}
+               slug={slug}
+               currentUser={currentUser}
+-              editingCommentId={editingCommentId}
+-              editingBody={editingBody}
+-              isSavingEdit={isSavingEdit}
+-              editError={editError}
+-              isDeletingCommentId={isDeletingCommentId}
+-              onStartEdit={onStartEdit}
+-              onCancelEdit={onCancelEdit}
+-              onSaveEdit={onSaveEdit}
+-              onDeleteComment={onDeleteComment}
+-              onEditingBodyChange={onEditingBodyChange}
+             />
+           ))}
+         </div>
+diff --git a/site_frontend/src/lib/site-types.ts b/site_frontend/src/lib/site-types.ts
+index f7f101e2..912a5bbe 100644
+--- a/site_frontend/src/lib/site-types.ts
++++ b/site_frontend/src/lib/site-types.ts
+@@ -19,12 +19,6 @@ export type Comment = {
+   likes_count?: number;
+   created_at: string;
+   updated_at?: string;
+-  /** آیا کاربر فعلی صاحب این نظر است (فقط برای نظرات pending) */
+-  is_owner?: boolean;
+-  /** آیا کاربر می‌تواند این نظر را ویرایش کند */
+-  can_edit?: boolean;
+-  /** آیا کاربر می‌تواند این نظر را حذف کند */
+-  can_delete?: boolean;
+ };
+ 
+ export type Category = {
+-- 
+2.53.0.windows.1
+

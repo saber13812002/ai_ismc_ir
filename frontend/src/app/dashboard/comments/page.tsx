@@ -80,6 +80,7 @@ export default function CommentsPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
   const { confirm } = useDialog();
 
   useEffect(() => {
@@ -390,42 +391,48 @@ export default function CommentsPage() {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    {/* Status change dropdown */}
-                    <div className="relative group">
+                    {/* Status change dropdown - click to toggle for mobile compatibility */}
+                    <div className="relative">
                       <button
-                        className="p-2 rounded-lg text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors flex items-center gap-1"
+                        onClick={() => setOpenDropdownId(openDropdownId === comment.id ? null : comment.id)}
+                        className="w-10 h-10 rounded-lg text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors flex items-center justify-center"
                         title="تغییر وضعیت"
                       >
                         <ArrowUpDown className="w-4 h-4" />
                       </button>
-                      <div className="absolute left-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 min-w-[140px]">
-                        {allStatuses.map((s) => (
-                          <button
-                            key={s.value}
-                            onClick={() => handleStatusChange(comment.id, s.value)}
-                            disabled={s.value === status}
-                            className={`w-full text-right px-3 py-2 text-sm transition-colors ${
-                              s.value === status
-                                ? "text-gray-400 dark:text-gray-500 cursor-default"
-                                : s.value === 'approved'
-                                ? "text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20"
-                                : s.value === 'rejected'
-                                ? "text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                                : "text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20"
-                            }`}
-                          >
-                            {s.label}
-                            {s.value === status && " ✓"}
-                          </button>
-                        ))}
-                      </div>
+                      {openDropdownId === comment.id && (
+                        <div className="absolute left-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-10 min-w-[140px]">
+                          {allStatuses.map((s) => (
+                            <button
+                              key={s.value}
+                              onClick={() => {
+                                handleStatusChange(comment.id, s.value);
+                                setOpenDropdownId(null);
+                              }}
+                              disabled={s.value === status}
+                              className={`w-full text-right px-3 py-2 text-sm transition-colors ${
+                                s.value === status
+                                  ? "text-gray-400 dark:text-gray-500 cursor-default"
+                                  : s.value === 'approved'
+                                  ? "text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20"
+                                  : s.value === 'rejected'
+                                  ? "text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                  : "text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                              }`}
+                            >
+                              {s.label}
+                              {s.value === status && " ✓"}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     {/* Delete button - only for pending and rejected */}
                     {(status === 'pending' || status === 'rejected') && (
                       <button
                         onClick={() => handleDelete(comment.id)}
-                        className="p-2 rounded-lg text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                        className="w-10 h-10 rounded-lg text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors flex items-center justify-center"
                         title="حذف دائمی"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -446,7 +453,7 @@ export default function CommentsPage() {
             <button
               key={p}
               onClick={() => setPage(p)}
-              className={`w-9 h-9 rounded-lg text-sm transition-colors ${
+              className={`w-11 h-11 rounded-lg text-sm transition-colors ${
                 p === meta.current_page
                   ? "bg-blue-600 text-white"
                   : "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"

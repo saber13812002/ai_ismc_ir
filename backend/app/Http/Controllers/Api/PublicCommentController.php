@@ -34,21 +34,34 @@ class PublicCommentController extends Controller
             return response()->json(['message' => 'محتوا یافت نشد.'], 404);
         }
 
-        $query = Comment::topLevel()
-            ->where('content_id', $content->id);
+        // Base query: only approved top-level comments with approved replies
+        $comments = Comment::topLevel()
+            ->where('content_id', $content->id)
+            ->where('status', 'approved')
+            ->with(['replies' => fn($q) => $q->where('status', 'approved')->with(['user', 'editor']), 'user', 'editor'])
+            ->orderByDesc('created_at')
+            ->get();
 
-        $user = $request->user();
+        return response()->json([
+            'data' => $comments,
+            'count' => $comments->count(),
+        ]);
+    }
+
+        // Base query: only approved top-level comments
+        $query = Comment::topLevel()
+            ->where('content_id', $content->id)
+            ->where('status', 'approved');
+
+        // If authenticated, also include user's own pending comments (scoped properly)
+        $user = $request->user('sanctum');
         if ($user) {
-            // Include approved comments + own pending comments
-            $query->where(function ($q) use ($user) {
-                $q->where('status', 'approved')
-                  ->orWhere(function ($sub) use ($user) {
-                      $sub->where('user_id', $user->id)
-                          ->where('status', 'pending');
-                  });
+            $query->orWhere(function ($q) use ($content, $user) {
+                $q->where('content_id', $content->id)
+                  ->where('user_id', $user->id)
+                  ->where('status', 'pending')
+                  ->whereNull('parent_id');
             });
-        } else {
-            $query->where('status', 'approved');
         }
 
         $comments = $query
@@ -56,12 +69,22 @@ class PublicCommentController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        // Add is_owner flag for each comment
+        $commentsData = $comments->map(function ($comment) use ($user) {
+            $data = $comment->toArray();
+            $data['is_owner'] = $user && $comment->user_id === $user->id && $comment->status === 'pending';
+            $data['can_edit'] = $data['is_owner'];
+            $data['can_delete'] = $data['is_owner'];
+            return $data;
+        });
+
         $response = response()->json([
-            'data' => CommentResource::collection($comments),
+            'data' => $commentsData,
             'count' => $comments->count(),
         ]);
 
-        if ($request->user()) {
+        // Set no-cache for authenticated requests
+        if ($user) {
             $response->headers->set('Cache-Control', 'no-store, private');
         }
 
@@ -154,8 +177,6 @@ class PublicCommentController extends Controller
     }
 
     /**
-     * ویرایش کامنت توسط صاحب کامنت (فقط در وضعیت pending)
-     */
     public function update(Request $request, string $slug, int $commentId): JsonResponse
     {
         $content = Content::where('slug', $slug)->firstOrFail();
@@ -181,9 +202,6 @@ class PublicCommentController extends Controller
         ]);
     }
 
-    /**
-     * حذف کامنت توسط صاحب کامنت (فقط در وضعیت pending)
-     */
     public function destroy(Request $request, string $slug, int $commentId): JsonResponse
     {
         $content = Content::where('slug', $slug)->firstOrFail();
@@ -202,9 +220,6 @@ class PublicCommentController extends Controller
         return response()->json(['message' => 'کامنت با موفقیت حذف شد.']);
     }
 
-    /**
-     * لایک کردن کامنت
-     */
     public function like(Request $request, string $slug, int $commentId): JsonResponse
     {
         $content = Content::published()
