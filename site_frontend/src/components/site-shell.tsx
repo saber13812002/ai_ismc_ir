@@ -55,6 +55,38 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
     return current === target || current.startsWith(`${target}/`);
   };
 
+  // Build deduplicated quick links for footer
+  const footerQuickLinks = useMemo(() => {
+    const requiredLinks = [
+      { title: "صفحه اصلی", url: "/" },
+      { title: "مقالات", url: "/articles" },
+      { title: "خدمات", url: "/services" },
+    ];
+    
+    const seen = new Set<string>();
+    const result: Array<{ title: string; url: string; id?: number }> = [];
+    
+    // Add required links first
+    requiredLinks.forEach((link) => {
+      const normalized = normalizePath(link.url);
+      if (!seen.has(normalized)) {
+        seen.add(normalized);
+        result.push(link);
+      }
+    });
+    
+    // Add unique links from quickLinks
+    quickLinks.forEach((item) => {
+      const normalized = normalizePath(item.url);
+      if (!seen.has(normalized) && item.type !== "external") {
+        seen.add(normalized);
+        result.push({ title: item.title, url: item.url, id: item.id });
+      }
+    });
+    
+    return result;
+  }, [quickLinks]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setIsOpen(false);
     const onPointerDown = (event: MouseEvent) => {
@@ -200,7 +232,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
         <div className="shell-container site-footer__grid">
           <section><h2>{siteName}</h2><p>{settings?.description || "رسانه‌ای برای روایت‌های دقیق، الهام‌بخش و معاصر."}</p></section>
           <section><h2>موضوعات</h2><nav aria-label="دسته‌بندی‌ها">{categories.slice(0, 4).map((category) => <Link href={`/categories/${category.slug}`} key={category.id}>{category.name}</Link>)}</nav></section>
-          <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی"><Link href="/">صفحه اصلی</Link><Link href="/articles">مقالات</Link><Link href="/services">خدمات</Link>{quickLinks.length ? quickLinks.map((item) => <Link href={item.url} key={item.id}>{item.title}</Link>) : null}</nav></section>
+          <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی">{footerQuickLinks.map((item) => <Link href={item.url} key={item.id || item.url}>{item.title}</Link>)}</nav></section>
         </div>
         <div className="shell-container site-footer__bottom flex flex-wrap items-center justify-between gap-2">
           <span>{footerText}</span>
