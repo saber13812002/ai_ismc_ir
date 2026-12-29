@@ -103,6 +103,15 @@ Route::prefix('v1')->group(function () {
 
     // Auth routes within v1 prefix
     Route::prefix('auth')->group(function () {
+        // Public Google auth routes must also exist under /api/v1/auth/* —
+        // the site_frontend build rewrites /api/auth/google/onetap to
+        // /api/v1/auth/google/onetap (see next.config.ts), so without these
+        // the rewrite 404s and One Tap login silently fails. (2026-12-29)
+        Route::get('google/redirect', [GoogleAuthController::class, 'redirect']);
+        Route::get('google/callback', [GoogleAuthController::class, 'callback']);
+        Route::post('google/onetap', [GoogleAuthController::class, 'oneTap']);
+        Route::get('google/exchange-code', [GoogleAuthController::class, 'exchangeCode']);
+
         Route::middleware('auth:sanctum')->group(function () {
             Route::get('me', [AuthController::class, 'me']);
             Route::patch('profile', [AuthController::class, 'updateProfile']);

@@ -92,11 +92,20 @@ export function GoogleOneTap() {
 
               const data = await res.json();
               if (data.token && data.user) {
+                // Persist under ALL token keys so every consumer
+                // (auth-provider TOKEN_KEYS, article-comments, etc.) works.
                 localStorage.setItem("auth_token", data.token);
+                localStorage.setItem("token", data.token);
                 localStorage.setItem("auth_user", JSON.stringify(data.user));
 
+                // Notify AuthProvider with BOTH user and token. Without the
+                // token in detail, the header "login" button would stay until
+                // a manual refresh (fallback to storage works, but explicit
+                // token is the contract login()/exchange-code already use).
                 window.dispatchEvent(
-                  new CustomEvent("auth-change", { detail: { user: data.user } })
+                  new CustomEvent("auth-change", {
+                    detail: { user: data.user, token: data.token },
+                  })
                 );
 
                 // Prevent re-prompting
