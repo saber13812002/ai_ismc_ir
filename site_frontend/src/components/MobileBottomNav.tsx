@@ -39,22 +39,23 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
     return current === target || current.startsWith(`${target}/`);
   };
 
-  // Get main navigation items - ensure we show Home, Articles, Services
+  // Get main navigation items - RTL order: Home (right) → Services (middle) → Articles (left)
   const navItems = useMemo(() => {
     const nonExternalMenus = menus.filter((item) => item.type !== "external");
     
     // Find specific menu items by URL patterns
     const homeMenu = nonExternalMenus.find((item) => item.url === "/" || item.url === "");
-    const articlesMenu = nonExternalMenus.find((item) =>
-      item.url.includes("article") || item.title.includes("مقاله")
-    );
     const servicesMenu = nonExternalMenus.find((item) =>
       item.url.includes("service") || item.title.includes("خدمات")
     );
+    const articlesMenu = nonExternalMenus.find((item) =>
+      item.url.includes("article") || item.title.includes("مقاله")
+    );
     
-    // Build array with priority: Home, Articles, Services
+    // Build array with RTL priority: Home (rightmost), Services (middle), Articles (leftmost)
     const items = [];
     
+    // 1. Home (صفحه اصلی) - appears on the RIGHT in RTL
     if (homeMenu) {
       items.push({
         id: homeMenu.id,
@@ -64,7 +65,6 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
         active: isMenuActive(homeMenu.url || "/"),
       });
     } else {
-      // Fallback for Home if not in menus
       items.push({
         id: -1,
         title: "صفحه اصلی",
@@ -74,25 +74,7 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
       });
     }
     
-    if (articlesMenu) {
-      items.push({
-        id: articlesMenu.id,
-        title: articlesMenu.title,
-        url: articlesMenu.url,
-        icon: "📝",
-        active: isMenuActive(articlesMenu.url),
-      });
-    } else {
-      // Fallback for Articles if not in menus
-      items.push({
-        id: -2,
-        title: "مقالات",
-        url: "/articles",
-        icon: "📝",
-        active: isMenuActive("/articles"),
-      });
-    }
-    
+    // 2. Services (خدمات) - appears in the MIDDLE
     if (servicesMenu) {
       items.push({
         id: servicesMenu.id,
@@ -102,7 +84,6 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
         active: isMenuActive(servicesMenu.url),
       });
     } else {
-      // Fallback for Services if not in menus - ALWAYS ADD THIS
       items.push({
         id: -3,
         title: "خدمات",
@@ -112,9 +93,23 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
       });
     }
     
-    // If we still have no items (shouldn't happen with fallbacks), return empty
-    if (items.length === 0) {
-      return [];
+    // 3. Articles (مقالات) - appears on the LEFT
+    if (articlesMenu) {
+      items.push({
+        id: articlesMenu.id,
+        title: articlesMenu.title,
+        url: articlesMenu.url,
+        icon: "📝",
+        active: isMenuActive(articlesMenu.url),
+      });
+    } else {
+      items.push({
+        id: -2,
+        title: "مقالات",
+        url: "/articles",
+        icon: "📝",
+        active: isMenuActive("/articles"),
+      });
     }
     
     return items;
