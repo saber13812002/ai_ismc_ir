@@ -28,6 +28,16 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
   const logo = settings?.logo;
   const footerText = settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. تمامی حقوق محفوظ است.`;
   const quickLinks = menus.filter((item) => item.type !== "external").slice(0, 3);
+
+  // Fallback required links for desktop nav (used when API menus are empty)
+  const desktopNavItems = useMemo(() => {
+    if (menus.length > 0) return menus;
+    return [
+      { id: 0, title: "صفحه اصلی", url: "/", type: "internal" as const },
+      { id: 1, title: "خدمات", url: "/services", type: "internal" as const },
+      { id: 2, title: "مقالات", url: "/articles", type: "internal" as const },
+    ];
+  }, [menus]);
   const customCss = settings?.custom_css ?? "";
   const hasCustomCss = customCss.trim() !== "";
   const customStyleElement = useMemo(
@@ -115,7 +125,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
             <span>{siteName}</span>
           </Link>
           <nav className="site-nav site-nav--desktop" aria-label="ناوبری اصلی">
-            {menus.map((item) => {
+            {desktopNavItems.map((item) => {
               const active = isMenuActive(item.url);
               return (
                 <Link href={item.url} key={item.id} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined}>
