@@ -63,6 +63,15 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
         icon: "🏠",
         active: isMenuActive(homeMenu.url || "/"),
       });
+    } else {
+      // Fallback for Home if not in menus
+      items.push({
+        id: -1,
+        title: "صفحه اصلی",
+        url: "/",
+        icon: "🏠",
+        active: isMenuActive("/"),
+      });
     }
     
     if (articlesMenu) {
@@ -72,6 +81,15 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
         url: articlesMenu.url,
         icon: "📝",
         active: isMenuActive(articlesMenu.url),
+      });
+    } else {
+      // Fallback for Articles if not in menus
+      items.push({
+        id: -2,
+        title: "مقالات",
+        url: "/articles",
+        icon: "📝",
+        active: isMenuActive("/articles"),
       });
     }
     
@@ -83,17 +101,20 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
         icon: "⚙️",
         active: isMenuActive(servicesMenu.url),
       });
+    } else {
+      // Fallback for Services if not in menus - ALWAYS ADD THIS
+      items.push({
+        id: -3,
+        title: "خدمات",
+        url: "/services",
+        icon: "⚙️",
+        active: isMenuActive("/services"),
+      });
     }
     
-    // If we didn't find specific menus, fall back to first 3
+    // If we still have no items (shouldn't happen with fallbacks), return empty
     if (items.length === 0) {
-      return nonExternalMenus.slice(0, 3).map((item) => ({
-        id: item.id,
-        title: item.title,
-        url: item.url,
-        icon: "📄",
-        active: isMenuActive(item.url),
-      }));
+      return [];
     }
     
     return items;

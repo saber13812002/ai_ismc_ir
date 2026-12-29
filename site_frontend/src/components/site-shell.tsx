@@ -200,7 +200,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
         <div className="shell-container site-footer__grid">
           <section><h2>{siteName}</h2><p>{settings?.description || "رسانه‌ای برای روایت‌های دقیق، الهام‌بخش و معاصر."}</p></section>
           <section><h2>موضوعات</h2><nav aria-label="دسته‌بندی‌ها">{categories.slice(0, 4).map((category) => <Link href={`/categories/${category.slug}`} key={category.id}>{category.name}</Link>)}</nav></section>
-          <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی">{quickLinks.length ? quickLinks.map((item) => <Link href={item.url} key={item.id}>{item.title}</Link>) : <span>پیوندی ثبت نشده است.</span>}</nav></section>
+          <section><h2>دسترسی سریع</h2><nav aria-label="پیوندهای کاربردی"><Link href="/">صفحه اصلی</Link><Link href="/articles">مقالات</Link><Link href="/services">خدمات</Link>{quickLinks.length ? quickLinks.map((item) => <Link href={item.url} key={item.id}>{item.title}</Link>) : null}</nav></section>
         </div>
         <div className="shell-container site-footer__bottom flex flex-wrap items-center justify-between gap-2">
           <span>{footerText}</span>
