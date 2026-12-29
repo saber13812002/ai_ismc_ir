@@ -39,32 +39,64 @@ export function MobileBottomNav({ menus }: MobileBottomNavProps) {
     return current === target || current.startsWith(`${target}/`);
   };
 
-  // Get main navigation items (first 3 non-external items)
+  // Get main navigation items - ensure we show Home, Articles, Services
   const navItems = useMemo(() => {
-    return menus
-      .filter((item) => item.type !== "external")
-      .slice(0, 3)
-      .map((item) => {
-        const active = isMenuActive(item.url);
-        
-        // Determine icon based on menu title or URL
-        let icon = "📄"; // default
-        if (item.url === "/" || item.title.includes("اصلی")) {
-          icon = "🏠";
-        } else if (item.url.includes("article") || item.title.includes("مقاله")) {
-          icon = "📝";
-        } else if (item.url.includes("service") || item.title.includes("خدمات")) {
-          icon = "⚙️";
-        }
-
-        return {
-          id: item.id,
-          title: item.title,
-          url: item.url,
-          icon,
-          active,
-        };
+    const nonExternalMenus = menus.filter((item) => item.type !== "external");
+    
+    // Find specific menu items by URL patterns
+    const homeMenu = nonExternalMenus.find((item) => item.url === "/" || item.url === "");
+    const articlesMenu = nonExternalMenus.find((item) =>
+      item.url.includes("article") || item.title.includes("مقاله")
+    );
+    const servicesMenu = nonExternalMenus.find((item) =>
+      item.url.includes("service") || item.title.includes("خدمات")
+    );
+    
+    // Build array with priority: Home, Articles, Services
+    const items = [];
+    
+    if (homeMenu) {
+      items.push({
+        id: homeMenu.id,
+        title: homeMenu.title,
+        url: homeMenu.url || "/",
+        icon: "🏠",
+        active: isMenuActive(homeMenu.url || "/"),
       });
+    }
+    
+    if (articlesMenu) {
+      items.push({
+        id: articlesMenu.id,
+        title: articlesMenu.title,
+        url: articlesMenu.url,
+        icon: "📝",
+        active: isMenuActive(articlesMenu.url),
+      });
+    }
+    
+    if (servicesMenu) {
+      items.push({
+        id: servicesMenu.id,
+        title: servicesMenu.title,
+        url: servicesMenu.url,
+        icon: "⚙️",
+        active: isMenuActive(servicesMenu.url),
+      });
+    }
+    
+    // If we didn't find specific menus, fall back to first 3
+    if (items.length === 0) {
+      return nonExternalMenus.slice(0, 3).map((item) => ({
+        id: item.id,
+        title: item.title,
+        url: item.url,
+        icon: "📄",
+        active: isMenuActive(item.url),
+      }));
+    }
+    
+    return items;
   }, [menus, pathname]);
 
   // Don't render if no menus or on desktop
