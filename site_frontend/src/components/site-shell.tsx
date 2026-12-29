@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/components/auth-provider";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import type { Category, MenuItem, SiteSettings } from "@/lib/site-types";
 import { resolveSiteName } from "@/lib/site-brand";
 
@@ -70,6 +71,7 @@ export function SiteShell({ children, categories, menus, settings }: SiteShellPr
   return (
     <div className="site-frame">
       {customStyleElement}
+      <MobileBottomNav menus={menus} />
       <header className="site-header" ref={menuRef}>
         <div className="shell-container site-header__inner">
           <Link className="site-brand" href="/" onClick={() => setIsOpen(false)}>

@@ -1683,3 +1683,89 @@ html[dir="ltr"] .reading-progress > span { transform-origin: left center; }
   z-index: 10;
   box-shadow: 0 2px 4px rgb(0 0 0 / 0.1);
 }
+
+/* ─── Mobile Bottom Navigation ─── */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .mobile-bottom-nav {
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-subtle);
+    bottom: 0;
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+    display: block;
+    left: 0;
+    position: fixed;
+    right: 0;
+    z-index: 30;
+  }
+
+  [data-theme="dark"] .mobile-bottom-nav {
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.24);
+  }
+
+  .mobile-bottom-nav__container {
+    display: flex;
+    gap: 0;
+    justify-content: space-around;
+    margin: 0 auto;
+    max-width: 100%;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .mobile-bottom-nav__item {
+    align-items: center;
+    border-radius: 0.75rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-content: center;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0.5rem 0.75rem;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .mobile-bottom-nav__item:hover {
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    color: var(--color-accent);
+  }
+
+  .mobile-bottom-nav__item.is-active {
+    color: var(--color-accent);
+  }
+
+  .mobile-bottom-nav__icon {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .mobile-bottom-nav__label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .mobile-bottom-nav__safe-area {
+    background: var(--bg-surface);
+    height: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Add bottom padding to main content to prevent overlap */
+  main {
+    padding-bottom: 5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+}
