@@ -5,12 +5,14 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
+import { getValidationErrors, getFieldError, ValidationErrors } from "@/lib/validation-error";
 import TextEditor from "@/components/TextEditor";
 import CoverImageUploader from "@/components/CoverImageUploader";
 import AttachmentUploader from "@/components/AttachmentUploader";
 import SerpPreview from "@/components/SerpPreview";
 import SeoAnalyzer from "@/components/SeoAnalyzer";
 import TagInput from "@/components/TagInput";
+import { FormErrorBanner, FieldError } from "@/components/FormErrorBanner";
 import { useAuth } from "@/lib/auth-context";
 import { getSiteOrigin } from "@/lib/media-url";
 import { showToast } from "@/components/Toast";
@@ -69,6 +71,7 @@ export default function EditContentPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors | null>(null);
   const [attachments, setAttachments] = useState<any[]>([]);
   const [slugSuggestion, setSlugSuggestion] = useState<string>("");
   const [showSlugSuggestion, setShowSlugSuggestion] = useState(false);
@@ -158,6 +161,7 @@ export default function EditContentPage() {
     e.preventDefault();
     setSaving(true);
     setError("");
+    setValidationErrors(null);
 
     try {
       await api.put(`/contents/${id}`, {
@@ -167,10 +171,35 @@ export default function EditContentPage() {
       });
       router.push("/dashboard/contents");
     } catch (err) {
-      setError(getErrorMessage(err));
+      // Try to extract structured validation errors (422)
+      const errors = getValidationErrors(err);
+      if (errors) {
+        setValidationErrors(errors);
+        setError(""); // Clear generic error if we have field-specific errors
+      } else {
+        setError(getErrorMessage(err));
+      }
     } finally {
       setSaving(false);
     }
+  };
+
+  // Helper for character counter with two-level warnings
+  const getCharCounterColor = (length: number, maxLimit: number, seoOptimal?: number): string => {
+    if (seoOptimal && length > seoOptimal && length <= maxLimit) {
+      return "text-yellow-600"; // SEO warning (yellow)
+    }
+    if (length > maxLimit) {
+      return "text-red-600"; // Hard error (red)
+    }
+    return "text-gray-400"; // Normal (gray)
+  };
+
+  const getCharCounterText = (length: number, maxLimit: number, seoOptimal?: number): string => {
+    if (seoOptimal && length > seoOptimal && length <= maxLimit) {
+      return `${length} / ${maxLimit} (خارج از حد بهینه SEO)`;
+    }
+    return `${length} / ${maxLimit}`;
   };
 
   const handleAudioUpload = async () => {
@@ -258,6 +287,9 @@ export default function EditContentPage() {
         </div>
       )}
 
+      {/* Error summary banner at top of form */}
+      <FormErrorBanner errors={validationErrors} onClose={() => setValidationErrors(null)} />
+
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
           {error}
@@ -274,6 +306,10 @@ export default function EditContentPage() {
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
+          <p className={`text-xs mt-1 ${getCharCounterColor(form.title.length, 255)}`}>
+            {getCharCounterText(form.title.length, 255)}
+          </p>
+          <FieldError error={getFieldError(validationErrors, "title")} />
         </div>
 
         <div>
@@ -360,6 +396,7 @@ export default function EditContentPage() {
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
+              <FieldError error={getFieldError(validationErrors, "category_id")} />
             </div>
 
             <div>
@@ -368,6 +405,7 @@ export default function EditContentPage() {
                 selected={form.tags}
                 onChange={(ids) => setForm({ ...form, tags: ids })}
               />
+              <FieldError error={getFieldError(validationErrors, "tags")} />
             </div>
           </>
         )}
@@ -390,6 +428,10 @@ export default function EditContentPage() {
               onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
             />
+            <p className={`text-xs mt-1 ${getCharCounterColor(form.excerpt.length, 500)}`}>
+              {getCharCounterText(form.excerpt.length, 500)}
+            </p>
+            <FieldError error={getFieldError(validationErrors, "excerpt")} />
           </div>
         )}
 
@@ -534,6 +576,10 @@ export default function EditContentPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="در صورت خالی بودن، عنوان محتوا استفاده می‌شود"
               />
+              <p className={`text-xs mt-1 ${getCharCounterColor(form.meta_title.length, 255, 60)}`}>
+                {getCharCounterText(form.meta_title.length, 255, 60)}
+              </p>
+              <FieldError error={getFieldError(validationErrors, "meta_title")} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -541,13 +587,15 @@ export default function EditContentPage() {
               </label>
               <textarea
                 rows={2}
-                maxLength={200}
                 value={form.meta_description}
                 onChange={(e) => setForm({ ...form, meta_description: e.target.value })}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="خلاصه‌ای برای نمایش در نتایج جستجو"
               />
-              <p className="text-xs text-gray-400 mt-1">{form.meta_description.length} / 200</p>
+              <p className={`text-xs mt-1 ${getCharCounterColor(form.meta_description.length, 500, 160)}`}>
+                {getCharCounterText(form.meta_description.length, 500, 160)}
+              </p>
+              <FieldError error={getFieldError(validationErrors, "meta_description")} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -561,6 +609,7 @@ export default function EditContentPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="https://... (پیش‌فرض: تصویر کاور)"
               />
+              <FieldError error={getFieldError(validationErrors, "og_image")} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -574,6 +623,7 @@ export default function EditContentPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="https://..."
               />
+              <FieldError error={getFieldError(validationErrors, "canonical_url")} />
             </div>
           </div>
         </details>
