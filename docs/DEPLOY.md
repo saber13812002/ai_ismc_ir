@@ -77,6 +77,12 @@ cp .env.example .env && nano .env
 
 ## ۴) به‌روزرسانی (بعد از اولین استقرار)
 
+> ⚖️ **قانون دائمی Git/دیپلوی (تصویب ۲۰۲۶-۱۲-۳۱):** قبل از هر کاری بخش [AGENTS.md](../AGENTS.md) را بخوانید. خلاصه:
+> ۱) **GitHub فقط از روی سرور** `root@172.30.0.133` push می‌شود (هرگز از ماشین محلی).
+> ۲) **GitLab داخلی** (`origin`/`new-origin` = `https://git.ai.ismc.ir/common/website/ai_ismc_ir.git`) مستقیم قابل همگام‌سازی است.
+> ۳) **قانون طلایی:** هیچ تغییری فقط روی سرور یا working tree محلی نماند — هر تغییر معتبر همزمان روی هر دو remote push شود، با commit تمیز Conventional Commit و بدون فایل `tmp_*`؛ build/deploy سرور همیشه از همان commit ثبت‌شده.
+> ۴) **چرخه:** commit → push هر دو remote → pull هم‌کامیت روی سرور و build/recreate کانتینرهای متأثر → تست سلامت + بررسی لاگ‌های پس از دیپلوی.
+
 ```bash
 cd /var/www/shahrbano
 git pull
