@@ -16,7 +16,9 @@ import { FormErrorBanner, FieldError } from "@/components/FormErrorBanner";
 import { useAuth } from "@/lib/auth-context";
 import { getSiteOrigin } from "@/lib/media-url";
 import { showToast } from "@/components/Toast";
-import { ExternalLink, Eye, Upload, X } from "lucide-react";
+import { ExternalLink, Eye, Upload, X, Wand2 } from "lucide-react";
+import { useAiReview } from "@/hooks/useAiReview";
+import AiReviewPanel from "@/components/AiReviewPanel";
 
 interface Category { id: number; name: string; }
 interface Tag { id: number; name: string; }
@@ -85,6 +87,10 @@ export default function EditContentPage() {
     featured_at: false,
   });
 
+  const [showAiReview, setShowAiReview] = useState(false);
+  const aiReview = useAiReview();
+  const [allTags, setAllTags] = useState<{ id: number; name: string }[]>([]);
+
   const [form, setForm] = useState({
     title: "",
     slug: "",
@@ -110,6 +116,10 @@ export default function EditContentPage() {
       api.get("/categories", { params: { per_page: 100 } }),
     ]).then(([contentRes, catRes]) => {
       const content = contentRes.data.data ?? contentRes.data;
+      // Fetch all tags for AI review name-to-id mapping
+      api.get("/tags", { params: { per_page: 200 } }).then((tagRes) => {
+        setAllTags(tagRes.data.data || []);
+      });
       setForm({
         title: content.title,
         slug: content.slug,
@@ -155,6 +165,69 @@ export default function EditContentPage() {
     } catch (err) {
       showToast("error", getErrorMessage(err));
     }
+  };
+
+  const handleAiReview = async () => {
+    try {
+      const currentTagNames = form.tags
+        .map((id) => allTags.find((t) => t.id === id)?.name)
+        .filter(Boolean) as string[];
+
+      await aiReview.reviewContent({
+        title: form.title,
+        body: form.body,
+        excerpt: form.excerpt,
+        slug: form.slug,
+        status: form.status,
+        type: form.type,
+        current_tags: currentTagNames,
+      });
+      setShowAiReview(true);
+    } catch (err) {
+      // Error handled by hook
+    }
+  };
+
+  const handleApplyExcerpt = (excerpt: string) => {
+    setForm({ ...form, excerpt: excerpt.slice(0, 500) });
+  };
+
+  const handleApplySlug = (slug: string) => {
+    setForm({ ...form, slug });
+  };
+
+  const handleApplyCleanedHtml = (html: string) => {
+    setForm({ ...form, body: html });
+  };
+
+  const handleAddTags = async (tagNames: string[]) => {
+    const newTagIds: number[] = [];
+    for (const name of tagNames) {
+      const existing = allTags.find((t) => t.name === name);
+      if (existing) {
+        newTagIds.push(existing.id);
+      } else {
+        try {
+          const res = await api.post("/tags", { name });
+          const newTag = res.data.data;
+          setAllTags((prev) => [...prev, newTag]);
+          newTagIds.push(newTag.id);
+        } catch (err) {
+          console.error("Failed to create tag:", name, err);
+        }
+      }
+    }
+    setForm({ ...form, tags: [...new Set([...form.tags, ...newTagIds])] });
+  };
+
+  const handleRemoveTags = (tagNames: string[]) => {
+    const tagIdsToRemove = tagNames
+      .map((name) => allTags.find((t) => t.name === name)?.id)
+      .filter(Boolean) as number[];
+    setForm({
+      ...form,
+      tags: form.tags.filter((id) => !tagIdsToRemove.includes(id)),
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -295,6 +368,19 @@ export default function EditContentPage() {
           {error}
         </div>
       )}
+
+      <div className="flex justify-end mb-4">
+        <button
+          type="button"
+          onClick={handleAiReview}
+          disabled={!aiReview.available || aiReview.loading || !form.title || !form.body}
+          title={!aiReview.available ? aiReview.reason || "سرویس در دسترس نیست" : "بررسی محتوا با هوش مصنوعی"}
+          className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+        >
+          <Wand2 className="w-4 h-4" />
+          {aiReview.loading ? "در حال بررسی..." : "بررسی با هوش مصنوعی"}
+        </button>
+      </div>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 space-y-5">
         <div>
@@ -686,6 +772,20 @@ export default function EditContentPage() {
           </button>
         </div>
       </form>
+
+      <AiReviewPanel
+        isOpen={showAiReview}
+        onClose={() => setShowAiReview(false)}
+        result={aiReview.result}
+        loading={aiReview.loading}
+        error={aiReview.error}
+        onApplyExcerpt={handleApplyExcerpt}
+        onApplySlug={handleApplySlug}
+        onApplyCleanedHtml={handleApplyCleanedHtml}
+        onAddTags={handleAddTags}
+        onRemoveTags={handleRemoveTags}
+        currentTags={form.tags.map((id) => allTags.find((t) => t.id === id)?.name || "").filter(Boolean)}
+      />
     </div>
   );
 }

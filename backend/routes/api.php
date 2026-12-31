@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthTraceController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\ContentController;
+use App\Http\Controllers\Api\ContentReviewController;
 use App\Http\Controllers\Api\ContentSuggestionController;
 use App\Http\Controllers\Api\MenuItemController;
 use App\Http\Controllers\Api\PublicCommentController;
@@ -197,6 +198,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('uploads/attachment', [UploadController::class, 'destroyAttachment']);
         Route::post('uploads/media', [UploadController::class, 'storeMedia'])->middleware('throttle:upload');
         Route::post('uploads/audio', [UploadController::class, 'storeAudio'])->middleware('throttle:upload');
+    });
+
+    // دستیار بررسی هوش مصنوعی - مدیر/ویراستار/نویسنده
+    Route::middleware('role:مدیر|ویراستار|نویسنده')->group(function () {
+        Route::post('contents/review', [ContentReviewController::class, 'review'])->middleware('throttle:ai-review');
+        Route::get('contents/review/status', [ContentReviewController::class, 'status']);
     });
 
     // مدیریت محتوا - مدیر/ویراستار/نویسنده
