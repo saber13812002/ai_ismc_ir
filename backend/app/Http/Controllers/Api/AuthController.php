@@ -275,27 +275,49 @@ class AuthController extends Controller
     }
 
     /**
-     * بروزرسانی نام نمایشی کاربر
+     * بروزرسانی پروفایل کاربر (نام نمایشی و شماره موبایل)
+     *
+     * شماره موبایل برای فلوِ اطلاع‌رسانی انتشار خدمات استفاده می‌شود.
+     * در این مرحله تأیید OTP پیاده‌سازی نشده است — اتصال OTP
+     * به‌عنوان فاز بعدی در مستندات آمده است.
      */
     public function updateProfile(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name' => 'required|string|min:2|max:60',
+            'name' => 'nullable|string|min:2|max:60',
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^(\+98|0)?9\d{9}$/u'],
         ], [
-            'name.required' => 'وارد کردن نام الزامی است.',
             'name.min' => 'نام باید حداقل ۲ کاراکتر باشد.',
             'name.max' => 'نام نباید بیشتر از ۶۰ کاراکتر باشد.',
+            'phone.regex' => 'شماره موبایل معتبر نیست. نمونه: 09123456789',
         ]);
 
         $user = $request->user();
-        $user->name = $validated['name'];
+
+        // اگر هیچ فیلدی ارسال نشده باشد خطا برگردان
+        if (!array_key_exists('name', $validated) && !array_key_exists('phone', $validated)) {
+            return response()->json([
+                'message' => 'هیچ فیلدی برای بروزرسانی ارسال نشده است.',
+            ], 422);
+        }
+
+        if (array_key_exists('name', $validated) && $validated['name'] !== null) {
+            $user->name = $validated['name'];
+        }
+
+        if (array_key_exists('phone', $validated)) {
+            $user->phone = $validated['phone'] ?: null;
+        }
+
         $user->save();
 
         return response()->json([
+            'message' => 'پروفایل با موفقیت بروزرسانی شد.',
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'phone' => $user->phone,
                 'avatar' => $user->avatar,
             ],
         ]);

@@ -48,6 +48,16 @@ const EN_TITLE_FALLBACK: Record<string, string> = {
   "پایپ‌لاین تولید داده": "DATASET GENERATION PIPELINE",
   "دروازه API مدل‌ها": "AI MODEL API GATEWAY",
   "سامانه RAG": "RAG SYSTEM",
+  "ربات تبدیل صوت به متن (و فیلم به متن)": "VOICE & VIDEO TO TEXT BOT",
+  "سایت رادیو": "ISMC RADIO",
+  "سایت رگ تقریرات": "TAGHRIRAT RAG",
+  "سایت رگ مصباح": "MESBAH RAG",
+  "سایت رگ علوم عقلی": "RATIONAL SCIENCES RAG",
+  "سایت هوش مصنوعی NLO": "NLO AI PLATFORM",
+  "سایت رگ تهذیب": "TAHZIB RAG",
+  "سایت رگ مهارت‌خانه طلاب": "SKILLS HOUSE RAG",
+  "سرویس هوش مصنوعی آنتولوژی‌میکر (Ontology Maker)": "ONTOLOGY MAKER",
+  "ابزار متخصص آنتولوژی (ساخت آنتولوژی)": "ONTOLOGY SPECIALIST TOOL",
 };
 
 async function fetchServicesPageData(): Promise<ServicesPageApiResponse | null> {
@@ -133,7 +143,7 @@ export default async function ServicesPage() {
   const heroTags: Array<{ icon?: string; text: string }> = heroContent.tags?.length
     ? heroContent.tags
     : [
-        { icon: "layers", text: "۹ خدمت معرفی‌شده" },
+        { icon: "layers", text: "۱۹ خدمت معرفی‌شده" },
         { icon: "building", text: "راهکارهای سازمانی" },
         { icon: "code", text: "API & AI" },
       ];

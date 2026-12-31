@@ -15,6 +15,10 @@ export type ExplorerService = {
   icon?: string | null;
   link?: string | null;
   uses?: string[] | null;
+  /** Publish management fields (added 2026-12-31) */
+  is_published?: boolean;
+  published_at?: string | null;
+  access_mode?: string | null;
 };
 
 const FILTERS: Array<{ key: string; label: string }> = [
@@ -29,6 +33,25 @@ const faNumber = (n: number) =>
 
 const PENDING_NOTICE =
   "آدرس دسترسی هنوز ثبت نشده است؛ پس از تأیید توسط تیم فنی اضافه می‌شود.";
+
+/** Persian display of a scheduled publish date (YYYY/MM/DD). */
+function faDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const datePart = iso.slice(0, 10);
+  const [y, m, d] = datePart.split("-");
+  if (!y || !m || !d) return "";
+  return faNumber(Number(y)) + "/" + faNumber(Number(m)) + "/" + faNumber(Number(d));
+}
+
+/** Publish state for the card/modal: coming soon vs not-public vs published. */
+function publishState(s: ExplorerService): "coming_soon" | "private" | "published" {
+  if (s.is_published === false) {
+    if (s.access_mode === "private") return "private";
+    if (s.access_mode === "coming_soon") return "coming_soon";
+    return "coming_soon";
+  }
+  return "published";
+}
 
 function Icon({ name, className = "icon" }: { name: string; className?: string }) {
   if (!isServiceIcon(name)) return null;
@@ -218,6 +241,13 @@ export function ServicesExplorer({ services }: { services: ExplorerService[] }) 
                   {String(index + 1).padStart(2, "0")}
                 </span>
               </div>
+              {publishState(s) !== "published" && (
+                <span
+                  className={`svc-card-badge${publishState(s) === "private" ? " is-private" : ""}`}
+                >
+                  {publishState(s) === "private" ? "پابلیک نیست" : "به زودی"}
+                </span>
+              )}
               <div className="svc-card-art">
                 <span className="svc-art-ring" />
                 <Icon name={s.icon ?? "layers"} />
@@ -311,16 +341,42 @@ export function ServicesExplorer({ services }: { services: ExplorerService[] }) 
                     ورود به سرویس <Icon name="arrow-up" className="icon icon-sm" />
                   </a>
                 ) : null}
-                <div className="svc-modal-notice" dir={selected.link ? "ltr" : "rtl"}>
-                  {selected.link ? (
-                    selected.link
-                  ) : (
-                    <>
+                {selected.is_published === false ? (
+                  <div className="svc-modal-publish">
+                    <div className="svc-modal-notice">
                       <Icon name="info" className="icon" />
-                      {PENDING_NOTICE}
-                    </>
-                  )}
-                </div>
+                      {publishState(selected) === "private" ? (
+                        <span>این سرویس هنوز پابلیک نیست؛ اطلاع‌رسانی از طریق همین مسیر انجام می‌شود.</span>
+                      ) : (
+                        <span>
+                          این سرویس به‌زودی منتشر می‌شود؛ برای دریافت اطلاع‌رسانی وارد شوید.
+                          {faDate(selected.published_at) && (
+                            <span className="svc-modal-publish-date">
+                              {" "}تاریخ انتشار: {faDate(selected.published_at)}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <a
+                      className="svc-button svc-button-outline svc-modal-notify"
+                      href={`/notify?service=${encodeURIComponent(selected.slug)}`}
+                    >
+                      اطلاع‌رسانی برای انتشار <Icon name="arrow-up" className="icon icon-sm" />
+                    </a>
+                  </div>
+                ) : (
+                  <div className="svc-modal-notice" dir={selected.link ? "ltr" : "rtl"}>
+                    {selected.link ? (
+                      selected.link
+                    ) : (
+                      <>
+                        <Icon name="info" className="icon" />
+                        {PENDING_NOTICE}
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </section>

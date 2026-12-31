@@ -50,7 +50,7 @@ class ServiceSeeder extends Seeder
                 'title' => 'تبدیل گفتار به متن',
                 'en_title' => 'ASR SPEECH TO TEXT',
                 'description' => 'تبدیل محتوای صوتی به متن فارسی، مناسب برای استفاده در جریان‌های کاری و پژوهشی.',
-                'details' => 'سرویس تشخیص خودکار گفتار برای تبدیل فایل صوتی و صدای ضبط‌شده به متن؛ ورودی و خروجی دقیق طبق مستندات سرویس تعیین می‌شود.',
+                'details' => 'سرویس تشخیص خودکار گفتار برای تبدیل فایل صوتی و صدای ضبط‌شده به متن؛ ورودی و خروجی دقیق طبق مستندات سرویس تعیین می‌شود. این «سرویس» برای کاربران وب/پنل و API و پردازش دسته‌ای و تخصصی طراحی شده است؛ برای استفاده سریع و گفت‌وگویی در پیام‌رسان‌ها (با پشتیبانی از ورودی ویدئو) از «ربات تبدیل صوت به متن» استفاده کنید.',
                 'icon' => 'wave',
                 'category' => 'پردازش صوت',
                 'filter' => 'media',
@@ -159,127 +159,326 @@ class ServiceSeeder extends Seeder
                 'sort_order' => 9,
                 'link' => 'https://rag.ai.ismc.ir/',
             ],
+            // ── خدمات جدید (افزوده‌شده 2026-12-31) ──
+            [
+                'title' => 'ربات تبدیل صوت به متن (و فیلم به متن)',
+                'en_title' => 'VOICE & VIDEO TO TEXT BOT',
+                'description' => 'ربات پیام‌رسان برای تبدیل سریع صوت و فیلم به متن، به‌صورت گفت‌وگویی و در دسترس.',
+                'details' => 'ربات تبدیل صوت به متن و فیلم به متن برای استفاده سریع، تعاملی و گفت‌وگویی در پیام‌رسان‌ها (تلگرام/ایتا/روبیکا) طراحی شده و از ورودی ویدئو نیز پشتیبانی می‌کند. تفاوت با «سرویس تبدیل گفتار به متن»: سرویس برای کاربران وب/پنل و API و پردازش دسته‌ای و تخصصی است، در حالی که ربات برای دسترسی فوری و چتی در پیام‌رسان‌هاست.',
+                'icon' => 'headset',
+                'category' => 'ربات و دستیار هوشمند',
+                'filter' => 'media',
+                'uses' => [
+                    'تبدیل صوت و فیلم به متن در پیام‌رسان‌ها',
+                    'استفاده سریع و تعاملی بدون نیاز به پنل',
+                    'پاسخ‌گویی و پردازش لحظه‌ای فایل‌های صوتی/تصویری',
+                ],
+                'sort_order' => 10,
+                // لینک ربات هنوز تأیید نشده — نیازمند تکمیل از کاربر (آدرس ربات در پیام‌رسان‌ها)
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
+            [
+                'title' => 'سایت رادیو',
+                'en_title' => 'ISMC RADIO',
+                'description' => 'سایت رادیو با محتوای صوتی و پخش زنده؛ نشانی و جزئیات پس از تأیید نهایی ثبت می‌شود.',
+                'details' => 'سایت رادیو برای پخش محتوای صوتی و برنامه‌های زنده طراحی شده است. نشانی دسترسی و جزئیات محتوا پس از تأیید نهایی توسط تیم فنی در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'wave',
+                'category' => 'رسانه',
+                'filter' => 'media',
+                'uses' => [
+                    'پخش محتوای صوتی و برنامه‌ها',
+                    'دسترسی به آرشیو صوتی',
+                ],
+                'sort_order' => 11,
+                // نشانی سایت رادیو تأیید نشده — نیازمند تکمیل از کاربر
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
+            [
+                'title' => 'سایت رگ تقریرات',
+                'en_title' => 'TAGHRIRAT RAG',
+                'description' => 'سامانه بازیابی دانش و پاسخ‌گویی مبتنی بر اسناد تقریرات.',
+                'details' => 'سامانه RAG برای جست‌وجو و پرسش و پاسخ از کتابخانه تقریرات؛ جزئیات کامل پس از اتصال سرویس در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'file-search',
+                'category' => 'بازیابی و تولید دانش',
+                'filter' => 'platform',
+                'uses' => [
+                    'پرسش و پاسخ از تقریرات',
+                    'بازیابی دانش حوزوی',
+                ],
+                'sort_order' => 12,
+                // نشانی سرویس تأیید نشده — نیازمند تکمیل از کاربر
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
+            [
+                'title' => 'سایت رگ مصباح',
+                'en_title' => 'MESBAH RAG',
+                'description' => 'سامانه بازیابی دانش و پاسخ‌گویی مبتنی بر اسناد مصباح.',
+                'details' => 'سامانه RAG برای جست‌وجو و پرسش و پاسخ از مجموعه مصباح؛ جزئیات کامل پس از اتصال سرویس در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'file-search',
+                'category' => 'بازیابی و تولید دانش',
+                'filter' => 'platform',
+                'uses' => [
+                    'پرسش و پاسخ از مصباح',
+                    'بازیابی دانش تخصصی',
+                ],
+                'sort_order' => 13,
+                // نشانی سرویس تأیید نشده — نیازمند تکمیل از کاربر
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
+            [
+                'title' => 'سایت رگ علوم عقلی',
+                'en_title' => 'RATIONAL SCIENCES RAG',
+                'description' => 'سامانه بازیابی دانش و پاسخ‌گویی مبتنی بر اسناد علوم عقلی.',
+                'details' => 'سامانه RAG برای جست‌وجو و پرسش و پاسخ از مجموعه علوم عقلی؛ جزئیات کامل پس از اتصال سرویس در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'file-search',
+                'category' => 'بازیابی و تولید دانش',
+                'filter' => 'platform',
+                'uses' => [
+                    'پرسش و پاسخ از علوم عقلی',
+                    'بازیابی دانش فلسفی و کلامی',
+                ],
+                'sort_order' => 14,
+                // نشانی سرویس تأیید نشده — نیازمند تکمیل از کاربر
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
+            [
+                'title' => 'سایت هوش مصنوعی NLO',
+                'en_title' => 'NLO AI PLATFORM',
+                'description' => 'سامانه هوش مصنوعی NLO؛ معرفی سرویس در حال آماده‌سازی.',
+                'details' => 'سامانه هوش مصنوعی NLO در حال آماده‌سازی و توسعه است. این سرویس هنوز پابلیک نشده و نشانی عمومی آن منتشر نمی‌شود؛ اطلاعات تکمیلی پس از اعلام رسمی توسط تیم فنی ثبت می‌شود.',
+                'icon' => 'spark',
+                'category' => 'سامانه هوش مصنوعی',
+                'filter' => 'platform',
+                'uses' => [
+                    'معرفی خدمات هوش مصنوعی NLO',
+                    'دریافت اطلاع‌رسانی از راهکارهای نوین',
+                ],
+                'sort_order' => 15,
+                // عمداً بدون لینک عمومی — کاربر خواستار «پابلیک نیست»
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'private',
+            ],
+            [
+                'title' => 'سایت رگ تهذیب',
+                'en_title' => 'TAHZIB RAG',
+                'description' => 'سامانه بازیابی دانش و پاسخ‌گویی مبتنی بر اسناد تهذیب.',
+                'details' => 'سامانه RAG برای جست‌وجو و پرسش و پاسخ از مجموعه تهذیب؛ به‌زودی منتشر می‌شود. نشانی و جزئیات کامل پس از انتشار در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'file-search',
+                'category' => 'بازیابی و تولید دانش',
+                'filter' => 'platform',
+                'uses' => [
+                    'پرسش و پاسخ از تهذیب',
+                    'بازیابی دانش تخصصی',
+                ],
+                'sort_order' => 16,
+                // عمداً بدون لینک — وضعیت «به زودی»
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
+            [
+                'title' => 'سایت رگ مهارت‌خانه طلاب',
+                'en_title' => 'SKILLS HOUSE RAG',
+                'description' => 'سامانه بازیابی دانش و پاسخ‌گویی مبتنی بر مهارت‌خانه طلاب.',
+                'details' => 'سامانه RAG برای جست‌وجو و پرسش و پاسخ از مهارت‌خانه طلاب؛ به‌زودی منتشر می‌شود. نشانی و جزئیات کامل پس از انتشار در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'file-search',
+                'category' => 'بازیابی و تولید دانش',
+                'filter' => 'platform',
+                'uses' => [
+                    'پرسش و پاسخ از مهارت‌خانه طلاب',
+                    'بازیابی محتوای آموزشی و مهارتی',
+                ],
+                'sort_order' => 17,
+                // عمداً بدون لینک — وضعیت «به زودی»
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
+            [
+                'title' => 'سرویس هوش مصنوعی آنتولوژی‌میکر (Ontology Maker)',
+                'en_title' => 'ONTOLOGY MAKER',
+                'description' => 'سرویس هوش مصنوعی برای ساخت و توسعه آنتولوژی‌ها از داده‌های متنی.',
+                'details' => 'سرویس آنتولوژی‌میکر برای استخراج مفاهیم، روابط و ساختار دانش از متن و ساخت آنتولوژی استفاده می‌شود. جزئیات کامل پس از اتصال سرویس در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'boxes',
+                'category' => 'ابزار دانش و آنتولوژی',
+                'filter' => 'model',
+                'uses' => [
+                    'استخراج مفاهیم و روابط از متن',
+                    'ساخت آنتولوژی سازمانی',
+                    'مدل‌سازی دانش برای جست‌وجو و پرسش و پاسخ',
+                ],
+                'sort_order' => 18,
+                // نشانی سرویس تأیید نشده — نیازمند تکمیل از کاربر
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
+            [
+                'title' => 'ابزار متخصص آنتولوژی (ساخت آنتولوژی)',
+                'en_title' => 'ONTOLOGY SPECIALIST TOOL',
+                'description' => 'ابزار تخصصی ساخت آنتولوژی برای متخصصان دانش‌نامه و مهندسان دانش.',
+                'details' => 'ابزار متخصص آنتولوژی برای طراحی، ویرایش و توسعه آنتولوژی در کنار سرویس آنتولوژی‌میکر ارائه می‌شود؛ جزئیات کامل پس از اتصال سرویس در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'boxes',
+                'category' => 'ابزار دانش و آنتولوژی',
+                'filter' => 'model',
+                'uses' => [
+                    'طراحی آنتولوژی توسط متخصص',
+                    'مدیریت مفاهیم و روابط',
+                    'توسعه ساختار دانش در پروژه‌ها',
+                ],
+                'sort_order' => 19,
+                // نشانی سرویس تأیید نشده — نیازمند تکمیل از کاربر
+                'link' => null,
+                'is_published' => false,
+                'access_mode' => 'coming_soon',
+            ],
         ];
 
-        // Create services
+        // Create services (idempotent: updateOrCreate by slug to avoid
+        // duplicate-key failures on re-run; also carries the new
+        // publish-management fields).
         foreach ($services as $serviceData) {
-            Service::create([
-                'title' => $serviceData['title'],
-                'en_title' => $serviceData['en_title'] ?? null,
-                'slug' => PersianSlug::make($serviceData['title']),
-                'description' => $serviceData['description'],
-                'details' => $serviceData['details'],
-                'icon' => $serviceData['icon'],
-                'category' => $serviceData['category'],
-                'filter' => $serviceData['filter'],
-                'uses' => $serviceData['uses'],
-                'link' => $serviceData['link'] ?? null,
-                'is_active' => true,
-                'sort_order' => $serviceData['sort_order'],
-            ]);
+            Service::updateOrCreate(
+                ['slug' => PersianSlug::make($serviceData['title'])],
+                [
+                    'title' => $serviceData['title'],
+                    'en_title' => $serviceData['en_title'] ?? null,
+                    'description' => $serviceData['description'],
+                    'details' => $serviceData['details'],
+                    'icon' => $serviceData['icon'],
+                    'category' => $serviceData['category'],
+                    'filter' => $serviceData['filter'],
+                    'uses' => $serviceData['uses'],
+                    'link' => $serviceData['link'] ?? null,
+                    'is_active' => true,
+                    'sort_order' => $serviceData['sort_order'],
+                    'is_published' => $serviceData['is_published'] ?? true,
+                    'published_at' => $serviceData['published_at'] ?? null,
+                    'access_mode' => $serviceData['access_mode'] ?? null,
+                ]
+            );
         }
 
         // Service sections data extracted from services/index.html
         // Hero section (lines 82-103)
-        ServiceSection::create([
-            'section_type' => 'hero',
-            'title' => 'خدمات هوش مصنوعی برای توسعه، ارزیابی و استقرار',
-            'subtitle' => 'از تولید و آماده‌سازی داده تا تنظیم دقیق مدل‌ها، ارزیابی عملکرد و استفاده از راهکارهای هوشمند؛ همه خدمات تخصصی را در یک مسیر یکپارچه کشف کنید.',
-            'content' => [
-                'eyebrow' => 'مرکز خدمات هوش مصنوعی ISMC',
-                'buttons' => [
-                    ['text' => 'مشاهده خدمات', 'href' => '#services', 'style' => 'gold'],
-                    ['text' => 'چطور شروع کنیم؟', 'href' => '#workflow', 'style' => 'outline'],
+        ServiceSection::updateOrCreate(
+            ['section_type' => 'hero'],
+            [
+                'title' => 'خدمات هوش مصنوعی برای توسعه، ارزیابی و استقرار',
+                'subtitle' => 'از تولید و آماده‌سازی داده تا تنظیم دقیق مدل‌ها، ارزیابی عملکرد و استفاده از راهکارهای هوشمند؛ همه خدمات تخصصی را در یک مسیر یکپارچه کشف کنید.',
+                'content' => [
+                    'eyebrow' => 'مرکز خدمات هوش مصنوعی ISMC',
+                    'buttons' => [
+                        ['text' => 'مشاهده خدمات', 'href' => '#services', 'style' => 'gold'],
+                        ['text' => 'چطور شروع کنیم؟', 'href' => '#workflow', 'style' => 'outline'],
+                    ],
+                    'tags' => [
+                        ['icon' => 'layers', 'text' => '۱۹ خدمت معرفی‌شده'],
+                        ['icon' => 'building', 'text' => 'راهکارهای سازمانی'],
+                        ['icon' => 'code', 'text' => 'API & AI'],
+                    ],
+                    'image' => '/services/assets/ai-core.png',
+                    'image_alt' => 'تصویر مفهومی تراشه هوش مصنوعی با نور طلایی و ابزارهای پیرامون',
                 ],
-                'tags' => [
-                    ['icon' => 'layers', 'text' => '۹ خدمت معرفی‌شده'],
-                    ['icon' => 'building', 'text' => 'راهکارهای سازمانی'],
-                    ['icon' => 'code', 'text' => 'API & AI'],
-                ],
-                'image' => '/services/assets/ai-core.png',
-                'image_alt' => 'تصویر مفهومی تراشه هوش مصنوعی با نور طلایی و ابزارهای پیرامون',
-            ],
-            'is_active' => true,
-            'sort_order' => 1,
-        ]);
+                'is_active' => true,
+                'sort_order' => 1,
+            ]
+        );
 
         // Advantages section (lines 127-141)
-        ServiceSection::create([
-            'section_type' => 'advantages',
-            'title' => 'طراحی‌شده برای نیازهای واقعی',
-            'subtitle' => 'از جریان کار پژوهشگر تا یکپارچه‌سازی سرویس‌های هوش مصنوعی در سامانه‌های سازمانی.',
-            'content' => [
-                'items' => [
-                    [
-                        'icon' => 'zap',
-                        'title' => 'شروع آسان‌تر',
-                        'description' => 'ورود متمرکز به ابزارهای مختلف از یک مسیر مشخص.',
-                    ],
-                    [
-                        'icon' => 'layers',
-                        'title' => 'چرخه کامل هوش مصنوعی',
-                        'description' => 'از آماده‌سازی داده تا ارزیابی و بهره‌برداری از مدل.',
-                    ],
-                    [
-                        'icon' => 'building',
-                        'title' => 'کاربردهای سازمانی',
-                        'description' => 'معرفی راهکارهای قابل استفاده در پروژه‌های تخصصی.',
-                    ],
-                    [
-                        'icon' => 'headset',
-                        'title' => 'مسیر روشن دسترسی',
-                        'description' => 'مشاهده توضیحات هر سرویس و مسیر ورود یا درخواست دسترسی.',
+        ServiceSection::updateOrCreate(
+            ['section_type' => 'advantages'],
+            [
+                'title' => 'طراحی‌شده برای نیازهای واقعی',
+                'subtitle' => 'از جریان کار پژوهشگر تا یکپارچه‌سازی سرویس‌های هوش مصنوعی در سامانه‌های سازمانی.',
+                'content' => [
+                    'items' => [
+                        [
+                            'icon' => 'zap',
+                            'title' => 'شروع آسان‌تر',
+                            'description' => 'ورود متمرکز به ابزارهای مختلف از یک مسیر مشخص.',
+                        ],
+                        [
+                            'icon' => 'layers',
+                            'title' => 'چرخه کامل هوش مصنوعی',
+                            'description' => 'از آماده‌سازی داده تا ارزیابی و بهره‌برداری از مدل.',
+                        ],
+                        [
+                            'icon' => 'building',
+                            'title' => 'کاربردهای سازمانی',
+                            'description' => 'معرفی راهکارهای قابل استفاده در پروژه‌های تخصصی.',
+                        ],
+                        [
+                            'icon' => 'headset',
+                            'title' => 'مسیر روشن دسترسی',
+                            'description' => 'مشاهده توضیحات هر سرویس و مسیر ورود یا درخواست دسترسی.',
+                        ],
                     ],
                 ],
-            ],
-            'is_active' => true,
-            'sort_order' => 2,
-        ]);
+                'is_active' => true,
+                'sort_order' => 2,
+            ]
+        );
 
         // Workflow section (lines 143-148)
-        ServiceSection::create([
-            'section_type' => 'workflow',
-            'title' => 'از انتخاب سرویس تا شروع کار',
-            'subtitle' => 'سرویس موردنظر را پیدا کنید، قابلیت‌هایش را بررسی کنید و از طریق لینک اختصاصی یا مسیر دسترسی اعلام‌شده وارد شوید.',
-            'content' => [
-                'steps' => [
-                    [
-                        'number' => '۰۱',
-                        'title' => 'جست‌وجو و انتخاب',
-                        'description' => 'با فیلترها سرویس مناسب را پیدا کنید.',
+        ServiceSection::updateOrCreate(
+            ['section_type' => 'workflow'],
+            [
+                'title' => 'از انتخاب سرویس تا شروع کار',
+                'subtitle' => 'سرویس موردنظر را پیدا کنید، قابلیت‌هایش را بررسی کنید و از طریق لینک اختصاصی یا مسیر دسترسی اعلام‌شده وارد شوید.',
+                'content' => [
+                    'steps' => [
+                        [
+                            'number' => '۰۱',
+                            'title' => 'جست‌وجو و انتخاب',
+                            'description' => 'با فیلترها سرویس مناسب را پیدا کنید.',
+                        ],
+                        [
+                            'number' => '۰۲',
+                            'title' => 'بررسی جزئیات',
+                            'description' => 'کاربردها و قابلیت‌ها را در کارت سرویس ببینید.',
+                        ],
+                        [
+                            'number' => '۰۳',
+                            'title' => 'ورود یا درخواست دسترسی',
+                            'description' => 'از مسیر تأییدشده سرویس استفاده کنید.',
+                        ],
                     ],
-                    [
-                        'number' => '۰۲',
-                        'title' => 'بررسی جزئیات',
-                        'description' => 'کاربردها و قابلیت‌ها را در کارت سرویس ببینید.',
-                    ],
-                    [
-                        'number' => '۰۳',
-                        'title' => 'ورود یا درخواست دسترسی',
-                        'description' => 'از مسیر تأییدشده سرویس استفاده کنید.',
-                    ],
+                    'link' => ['text' => 'مرور سرویس‌ها', 'href' => '#services'],
                 ],
-                'link' => ['text' => 'مرور سرویس‌ها', 'href' => '#services'],
-            ],
-            'is_active' => true,
-            'sort_order' => 3,
-        ]);
+                'is_active' => true,
+                'sort_order' => 3,
+            ]
+        );
 
         // CTA section (lines 150-152)
-        ServiceSection::create([
-            'section_type' => 'cta',
-            'title' => 'آینده را با ابزارهای هوشمند بسازید.',
-            'subtitle' => 'همه خدمات این مجموعه در یک نمای واحد؛ سرویس‌های جدید نیز می‌توانند به همین صفحه اضافه شوند.',
-            'content' => [
-                'eyebrow' => 'همراه مسیر نوآوری',
-                'button' => [
-                    'text' => 'کاوش خدمات',
-                    'href' => '#services',
-                    'style' => 'gold',
+        ServiceSection::updateOrCreate(
+            ['section_type' => 'cta'],
+            [
+                'title' => 'آینده را با ابزارهای هوشمند بسازید.',
+                'subtitle' => 'همه خدمات این مجموعه در یک نمای واحد؛ سرویس‌های جدید نیز می‌توانند به همین صفحه اضافه شوند.',
+                'content' => [
+                    'eyebrow' => 'همراه مسیر نوآوری',
+                    'button' => [
+                        'text' => 'کاوش خدمات',
+                        'href' => '#services',
+                        'style' => 'gold',
+                    ],
                 ],
-            ],
-            'is_active' => true,
-            'sort_order' => 4,
-        ]);
+                'is_active' => true,
+                'sort_order' => 4,
+            ]
+        );
     }
 }

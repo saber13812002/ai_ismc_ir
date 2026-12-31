@@ -17,10 +17,22 @@ class PublicServiceController extends Controller
      */
     public function pageData(): JsonResponse
     {
-        // Get all active services ordered by sort_order
+        // Get all active services ordered by sort_order.
+        // Unpublished (is_published=false) services are intentionally included
+        // so the site can render their «به زودی» / «پابلیک نیست» state with the
+        // scheduled published_at date and the notify-me CTA. The ServiceResource
+        // exposes is_published/published_at/access_mode; links of unpublished
+        // services are hidden for privacy (see below).
         $services = Service::active()
             ->ordered()
-            ->get();
+            ->get()
+            ->map(function (Service $service) {
+                if (! $service->is_published) {
+                    $service->link = null;
+                }
+
+                return $service;
+            });
 
         // Get all active sections grouped by type
         $sections = ServiceSection::active()

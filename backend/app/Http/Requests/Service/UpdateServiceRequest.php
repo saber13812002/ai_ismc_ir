@@ -36,6 +36,9 @@ class UpdateServiceRequest extends FormRequest
             'uses.*' => ['string', 'max:255'],
             'link' => ['nullable', 'url', 'max:255'],
             'is_active' => ['boolean'],
+            'is_published' => ['boolean'],
+            'published_at' => ['nullable', 'date'],
+            'access_mode' => ['nullable', 'string', 'in:public,private,coming_soon'],
             'sort_order' => ['integer', 'min:0'],
         ];
     }

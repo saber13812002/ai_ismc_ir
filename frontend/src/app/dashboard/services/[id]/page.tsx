@@ -23,6 +23,9 @@ interface Service {
   link: string | null;
   is_active: boolean;
   sort_order: number;
+  is_published: boolean;
+  published_at: string | null;
+  access_mode: string | null;
 }
 
 const categoryOptions = [
@@ -62,6 +65,9 @@ export default function EditServicePage() {
     link: "",
     is_active: true,
     sort_order: 0,
+    is_published: true,
+    published_at: "",
+    access_mode: "",
   });
 
   useEffect(() => {
@@ -87,6 +93,9 @@ export default function EditServicePage() {
           link: service.link || "",
           is_active: service.is_active,
           sort_order: service.sort_order,
+          is_published: service.is_published ?? true,
+          published_at: service.published_at ? service.published_at.slice(0, 10) : "",
+          access_mode: service.access_mode || "",
         });
         setLoading(false);
       })
@@ -108,6 +117,8 @@ export default function EditServicePage() {
           ? form.uses.split("\n").map((line) => line.trim()).filter(Boolean)
           : null,
         link: form.link || null,
+        published_at: form.published_at || null,
+        access_mode: form.access_mode || null,
       };
 
       if (id === "new") {
@@ -369,6 +380,64 @@ export default function EditServicePage() {
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
             />
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.is_published}
+                onChange={(e) =>
+                  setForm({ ...form, is_published: e.target.checked })
+                }
+                className="w-4 h-4"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                منتشر شده (نمایش عمومی)
+              </span>
+            </label>
+            <p className="text-xs text-gray-400 mt-1">
+              در صورت غیرفعال بودن، سرویس در سایت با وضعیت «به زودی»/«پابلیک نیست» نمایش داده می‌شود.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+              تاریخ انتشار (زمان‌بندی)
+            </label>
+            <input
+              type="date"
+              dir="ltr"
+              value={form.published_at}
+              onChange={(e) =>
+                setForm({ ...form, published_at: e.target.value })
+              }
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            />
+            <p className="text-xs text-gray-400 mt-1">
+              در صورت انتشارنیافتن، این تاریخ در سایت به‌عنوان «تاریخ انتشار» نمایش داده می‌شود.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            حالت دسترسی
+          </label>
+          <select
+            value={form.access_mode}
+            onChange={(e) => setForm({ ...form, access_mode: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+          >
+            <option value="">بدون تعیین</option>
+            <option value="public">عمومی (public)</option>
+            <option value="private">پابلیک نیست (private)</option>
+            <option value="coming_soon">به زودی (coming_soon)</option>
+          </select>
+          <p className="text-xs text-gray-400 mt-1">
+            برای نمایش وضعیت «پابلیک نیست» یا «به زودی» در سایت استفاده می‌شود.
+          </p>
         </div>
 
         <div className="flex gap-3 pt-4">

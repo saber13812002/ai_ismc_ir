@@ -54,7 +54,14 @@ class ServiceController extends Controller
 
         $services = Service::active()
             ->ordered()
-            ->get();
+            ->get()
+            ->map(function (Service $service) {
+                if (! $service->is_published) {
+                    $service->link = null;
+                }
+
+                return $service;
+            });
 
         return response()->json([
             'data' => ServiceResource::collection($services),

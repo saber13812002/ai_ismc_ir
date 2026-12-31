@@ -28,6 +28,9 @@ class Service extends Model
         'link',
         'is_active',
         'sort_order',
+        'is_published',
+        'published_at',
+        'access_mode',
     ];
 
     /**
@@ -40,6 +43,8 @@ class Service extends Model
         return [
             'uses' => 'array',
             'is_active' => 'boolean',
+            'is_published' => 'boolean',
+            'published_at' => 'datetime',
         ];
     }
 
@@ -49,6 +54,14 @@ class Service extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope a query to only include published services (public visibility).
+     */
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('is_published', true);
     }
 
     /**

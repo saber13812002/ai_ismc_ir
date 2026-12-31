@@ -20,6 +20,8 @@ export interface AuthUser {
   name: string;
   email: string;
   avatar: string | null;
+  /** شماره موبایل (برای فلوِ اطلاع‌رسانی انتشار خدمات — 2026-12-31) */
+  phone?: string | null;
 }
 
 interface AuthState {
@@ -116,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           name: data.name ?? data.user?.name,
           email: data.email ?? data.user?.email,
           avatar: data.avatar ?? data.user?.avatar ?? null,
+          phone: data.phone ?? data.user?.phone ?? null,
         };
         localStorage.setItem(USER_KEY, JSON.stringify(fetchedUser));
         setState({ user: fetchedUser, token, isLoading: false });
