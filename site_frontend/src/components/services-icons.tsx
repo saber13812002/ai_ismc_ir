@@ -87,6 +87,7 @@ export function ServicesIconSprite(): JSX.Element {
 
 /** Icon names supported by the sprite (backend icon whitelist). */
 export const SERVICE_ICON_NAMES = [
+  "close",
   "layers",
   "chart",
   "wave",

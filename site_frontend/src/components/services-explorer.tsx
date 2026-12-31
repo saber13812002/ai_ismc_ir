@@ -237,17 +237,14 @@ export function ServicesExplorer({ services }: { services: ExplorerService[] }) 
             >
               <div className="svc-card-top">
                 <span className="svc-card-category">{s.category}</span>
-                <span className="svc-card-num" dir="ltr">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+                {publishState(s) !== "published" && (
+                  <span
+                    className={`svc-card-badge${publishState(s) === "private" ? " is-private" : ""}`}
+                  >
+                    {publishState(s) === "private" ? "پابلیک نیست" : "به زودی"}
+                  </span>
+                )}
               </div>
-              {publishState(s) !== "published" && (
-                <span
-                  className={`svc-card-badge${publishState(s) === "private" ? " is-private" : ""}`}
-                >
-                  {publishState(s) === "private" ? "پابلیک نیست" : "به زودی"}
-                </span>
-              )}
               <div className="svc-card-art">
                 <span className="svc-art-ring" />
                 <Icon name={s.icon ?? "layers"} />
@@ -272,6 +269,9 @@ export function ServicesExplorer({ services }: { services: ExplorerService[] }) 
                   <Icon name="arrow-up" />
                 </span>
               </div>
+              <span className="svc-card-num svc-card-num--bottom" dir="ltr" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
             </article>
           ))}
         </div>
