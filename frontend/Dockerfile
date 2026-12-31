@@ -27,6 +27,11 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/next.config.ts ./
+# The runtime runs as `node` (not root); Next.js needs to write its cache
+# under /app/.next (fetch-cache, prerender-manifest, etc.) at runtime.
+# Without this, requests can log:
+#   EACCES: permission denied, mkdir '/app/.next/cache/fetch-cache'
+RUN chown -R node:node /app
 USER node
 EXPOSE 3000
 CMD ["npm", "start"]
