@@ -17,6 +17,8 @@ export type Comment = {
   is_editorial?: boolean;
   /** تعداد لایک‌های این دیدگاه */
   likes_count?: number;
+  /** آیا کاربر فعلی این دیدگاه را لایک کرده است */
+  user_liked?: boolean;
   created_at: string;
   updated_at?: string;
 };

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CommentResource;
 use App\Models\Comment;
+use App\Models\CommentLike;
 use App\Models\Content;
 use App\Services\AiModerationService;
 use App\Services\AuthTraceService;
@@ -168,7 +169,7 @@ class PublicCommentController extends Controller
     }
 
     /**
-     * لایک کردن کامنت
+     * لایک کردن کامنت (toggle behavior)
      */
     public function like(Request $request, string $slug, int $commentId): JsonResponse
     {
@@ -187,13 +188,35 @@ class PublicCommentController extends Controller
             return response()->json(['message' => 'کامنت یافت نشد.'], 404);
         }
 
-        // Simple toggle via IP check (for now just increment)
-        // TODO: Implement IP-based toggle to prevent multiple likes from same IP
-        $comment->increment('likes_count');
+        $user = $request->user();
+        
+        if (!$user) {
+            return response()->json(['message' => 'برای لایک کردن باید وارد شوید.'], 401);
+        }
+
+        // Check if user has already liked this comment
+        $existingLike = CommentLike::where('comment_id', $comment->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($existingLike) {
+            // Unlike: remove the like and decrement counter
+            $existingLike->delete();
+            $comment->decrement('likes_count');
+            $liked = false;
+        } else {
+            // Like: create the like record and increment counter
+            CommentLike::create([
+                'comment_id' => $comment->id,
+                'user_id' => $user->id,
+            ]);
+            $comment->increment('likes_count');
+            $liked = true;
+        }
 
         return response()->json([
-            'message' => 'کامنت لایک شد.',
-            'likes_count' => $comment->likes_count,
+            'liked' => $liked,
+            'count' => $comment->likes_count,
         ]);
     }
 }

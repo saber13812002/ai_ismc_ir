@@ -662,13 +662,15 @@ function CommentCard({
   currentUser,
 }: CommentCardProps) {
   const [likes, setLikes] = useState<number>(comment.likes_count ?? 0);
+  const [userLiked, setUserLiked] = useState<boolean>(comment.user_liked ?? false);
   const [isLiking, setIsLiking] = useState<boolean>(false);
   const { user, getToken } = useAuth();
 
   // Sync with prop changes (e.g., after re-fetch)
   useEffect(() => {
     setLikes(comment.likes_count ?? 0);
-  }, [comment.likes_count]);
+    setUserLiked(comment.user_liked ?? false);
+  }, [comment.likes_count, comment.user_liked]);
 
   const handleLike = async () => {
     if (isLiking) return;
@@ -682,7 +684,16 @@ function CommentCard({
 
     setIsLiking(true);
     const prevLikes = likes;
-    setLikes((prev) => prev + 1);
+    const prevUserLiked = userLiked;
+
+    // Optimistically update UI
+    if (userLiked) {
+      setLikes((prev) => prev - 1);
+      setUserLiked(false);
+    } else {
+      setLikes((prev) => prev + 1);
+      setUserLiked(true);
+    }
 
     try {
       const token = getToken();
@@ -699,10 +710,17 @@ function CommentCard({
       if (!res.ok) {
         // Revert on error
         setLikes(prevLikes);
+        setUserLiked(prevUserLiked);
+      } else {
+        // Update with actual values from response
+        const data = await res.json();
+        setLikes(data.count);
+        setUserLiked(data.liked);
       }
     } catch {
       // Revert on network error
       setLikes(prevLikes);
+      setUserLiked(prevUserLiked);
     } finally {
       setIsLiking(false);
     }
@@ -754,10 +772,10 @@ function CommentCard({
             type="button"
             onClick={handleLike}
             disabled={isLiking}
-            className="article-comment-card__action-btn"
-            title="میزان بازتاب این دیدگاه"
+            className={`article-comment-card__action-btn ${userLiked ? 'article-comment-card__action-btn--liked' : ''}`}
+            title={userLiked ? "لغو بازتاب" : "بازتاب این دیدگاه"}
           >
-            <span aria-hidden="true">🤍</span>
+            <span aria-hidden="true">{userLiked ? '💙' : '🤍'}</span>
             {likes > 0 && <span>{new Intl.NumberFormat("fa-IR").format(likes)}</span>}
           </button>
 

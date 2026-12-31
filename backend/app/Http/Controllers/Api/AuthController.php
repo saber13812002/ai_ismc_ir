@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Exceptions\UnauthorizedException;
+use App\Models\CommentLike;
 use App\Models\User;
 use App\Services\AuthService;
 use App\Services\FailureLoggerService;
@@ -319,6 +320,66 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'avatar' => $user->avatar,
+            ],
+        ]);
+    }
+
+    /**
+     * دریافت پروفایل کاربر فعلی
+     */
+    public function profile(Request $request): JsonResponse
+    {
+        $user = $request->user()->load('roles');
+        
+        return response()->json([
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'avatar' => $user->avatar,
+                'roles' => $user->roles->pluck('name'),
+                'created_at' => $user->created_at,
+            ],
+        ]);
+    }
+
+    /**
+     * دریافت کامنت‌های لایک شده توسط کاربر
+     */
+    public function userLikes(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        
+        $likedComments = CommentLike::where('user_id', $user->id)
+            ->with(['comment' => function ($query) {
+                $query->with(['user', 'content']);
+            }])
+            ->orderByDesc('created_at')
+            ->paginate(20);
+
+        $data = $likedComments->getCollection()->map(function ($like) {
+            $comment = $like->comment;
+            return [
+                'id' => $comment->id,
+                'body' => $comment->body,
+                'name' => $comment->name,
+                'content' => $comment->content ? [
+                    'id' => $comment->content->id,
+                    'title' => $comment->content->title,
+                    'slug' => $comment->content->slug,
+                ] : null,
+                'liked_at' => $like->created_at,
+            ];
+        });
+
+        return response()->json([
+            'data' => $data,
+            'meta' => [
+                'current_page' => $likedComments->currentPage(),
+                'per_page' => $likedComments->perPage(),
+                'total' => $likedComments->total(),
+                'last_page' => $likedComments->lastPage(),
             ],
         ]);
     }

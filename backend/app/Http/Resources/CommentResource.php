@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\CommentLike;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -9,6 +10,14 @@ class CommentResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        // Check if the authenticated user has liked this comment
+        $userLiked = false;
+        if ($request->user()) {
+            $userLiked = CommentLike::where('comment_id', $this->id)
+                ->where('user_id', $request->user()->id)
+                ->exists();
+        }
+
         return [
             'id' => $this->id,
             'content_id' => $this->content_id,
@@ -20,6 +29,7 @@ class CommentResource extends JsonResource
             'is_editorial' => $this->is_editorial,
             'likes_count' => $this->likes_count,
             'dislikes_count' => $this->dislikes_count,
+            'user_liked' => $userLiked,
             'ai_moderation_score' => $this->ai_moderation_score,
             'ai_moderation_action' => $this->ai_moderation_action,
             'ai_moderation_reason' => $this->ai_moderation_reason,
