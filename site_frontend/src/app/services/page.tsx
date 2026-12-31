@@ -47,6 +47,7 @@ const EN_TITLE_FALLBACK: Record<string, string> = {
   "مرکز مدل‌های زبانی": "LLMHUB · MODEL WORKSPACE",
   "پایپ‌لاین تولید داده": "DATASET GENERATION PIPELINE",
   "دروازه API مدل‌ها": "AI MODEL API GATEWAY",
+  "سامانه RAG": "RAG SYSTEM",
 };
 
 async function fetchServicesPageData(): Promise<ServicesPageApiResponse | null> {
@@ -132,7 +133,7 @@ export default async function ServicesPage() {
   const heroTags: Array<{ icon?: string; text: string }> = heroContent.tags?.length
     ? heroContent.tags
     : [
-        { icon: "layers", text: "۸ خدمت معرفی‌شده" },
+        { icon: "layers", text: "۹ خدمت معرفی‌شده" },
         { icon: "building", text: "راهکارهای سازمانی" },
         { icon: "code", text: "API & AI" },
       ];

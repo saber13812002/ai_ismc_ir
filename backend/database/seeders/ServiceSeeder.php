@@ -143,6 +143,22 @@ class ServiceSeeder extends Seeder
                 ],
                 'sort_order' => 8,
             ],
+            [
+                'title' => 'سامانه RAG',
+                'en_title' => 'RAG SYSTEM',
+                'description' => 'سامانه بازیابی و تولید پاسخ مبتنی بر اسناد برای پرسش و پاسخ تخصصی.',
+                'details' => 'پلتفرم RAG برای جست‌وجوی بازیابی دانش و تولید پاسخ مبتنی بر اسناد؛ جزئیات کامل پس از اتصال سرویس در پنل مدیریت ثبت می‌شود.',
+                'icon' => 'file-search',
+                'category' => 'بازیابی و تولید دانش',
+                'filter' => 'platform',
+                'uses' => [
+                    'پرسش و پاسخ از اسناد',
+                    'بازیابی دانش سازمانی',
+                    'تولید پاسخ مبتنی بر منبع',
+                ],
+                'sort_order' => 9,
+                'link' => 'https://rag.ai.ismc.ir/',
+            ],
         ];
 
         // Create services
@@ -176,7 +192,7 @@ class ServiceSeeder extends Seeder
                     ['text' => 'چطور شروع کنیم؟', 'href' => '#workflow', 'style' => 'outline'],
                 ],
                 'tags' => [
-                    ['icon' => 'layers', 'text' => '۸ خدمت معرفی‌شده'],
+                    ['icon' => 'layers', 'text' => '۹ خدمت معرفی‌شده'],
                     ['icon' => 'building', 'text' => 'راهکارهای سازمانی'],
                     ['icon' => 'code', 'text' => 'API & AI'],
                 ],

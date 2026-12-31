@@ -13,8 +13,12 @@ interface Service {
   en_title: string | null;
   slug: string;
   description: string | null;
+  details: string | null;
   icon: string | null;
   category: string;
+  filter: string | null;
+  uses: string[] | null;
+  link: string | null;
   is_active: boolean;
   sort_order: number;
 }
@@ -24,6 +28,13 @@ const categoryOptions = [
   { value: "media", label: "رسانه" },
   { value: "platform", label: "پلتفرم" },
   { value: "other", label: "سایر" },
+];
+
+const filterOptions = [
+  { value: "", label: "بدون فیلتر" },
+  { value: "model", label: "توسعه و ارزیابی" },
+  { value: "media", label: "پردازش صوت و تصویر" },
+  { value: "platform", label: "دانش و زیرساخت" },
 ];
 
 export default function EditServicePage() {
@@ -40,8 +51,12 @@ export default function EditServicePage() {
     en_title: "",
     slug: "",
     description: "",
+    details: "",
     icon: "",
     category: "other",
+    filter: "",
+    uses: "",
+    link: "",
     is_active: true,
     sort_order: 0,
   });
@@ -61,8 +76,12 @@ export default function EditServicePage() {
           en_title: service.en_title || "",
           slug: service.slug,
           description: service.description || "",
+          details: service.details || "",
           icon: service.icon || "",
           category: service.category,
+          filter: service.filter || "",
+          uses: Array.isArray(service.uses) ? service.uses.join("\n") : "",
+          link: service.link || "",
           is_active: service.is_active,
           sort_order: service.sort_order,
         });
@@ -80,11 +99,19 @@ export default function EditServicePage() {
     setError("");
 
     try {
+      const payload = {
+        ...form,
+        uses: form.uses
+          ? form.uses.split("\n").map((line) => line.trim()).filter(Boolean)
+          : null,
+        link: form.link || null,
+      };
+
       if (id === "new") {
-        await api.post("/services", form);
+        await api.post("/services", payload);
         showToast("success", "سرویس با موفقیت ایجاد شد.");
       } else {
-        await api.put(`/services/${id}`, form);
+        await api.put(`/services/${id}`, payload);
         showToast("success", "سرویس با موفقیت به‌روزرسانی شد.");
       }
       router.push("/dashboard/services");
@@ -153,7 +180,7 @@ export default function EditServicePage() {
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-            Ø¹Ù†ÙˆØ§Ù† Ø§Ù†Ú¯Ù„ÛŒØ³ÛŒ
+            عنوان انگلیسی
           </label>
           <input
             type="text"
@@ -164,7 +191,7 @@ export default function EditServicePage() {
             placeholder="ENGLISH SUBTITLE"
           />
           <p className="text-xs text-gray-400 mt-1">
-            Ø²ÛŒØ±Ø¹Ù†ÙˆØ§Ù† Ø§Ù†Ú¯Ù„ÛŒØ³ÛŒ Ú©Ù‡ Ø²ÛŒØ± Ø¹Ù†ÙˆØ§Ù† ÙØ§Ø±Ø³ÛŒ Ø¯Ø± Ú©Ø§Ø±Øª Ø³Ø±ÙˆÛŒØ³ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯
+            زیرعنوان انگلیسی که زیر عنوان فارسی در کارت سرویس نمایش داده می‌شود
           </p>
         </div>
 
@@ -220,6 +247,66 @@ export default function EditServicePage() {
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
             placeholder="توضیحات سرویس..."
           />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            توضیحات کامل
+          </label>
+          <textarea
+            rows={6}
+            value={form.details}
+            onChange={(e) => setForm({ ...form, details: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            placeholder="توضیحات کامل سرویس (نمایش در مودال سایت)"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            فیلتر نمایش
+          </label>
+          <select
+            value={form.filter}
+            onChange={(e) => setForm({ ...form, filter: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+          >
+            {filterOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            لینک سرویس
+          </label>
+          <input
+            type="text"
+            dir="ltr"
+            value={form.link}
+            onChange={(e) => setForm({ ...form, link: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            placeholder="https://..."
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            موارد استفاده
+          </label>
+          <textarea
+            rows={4}
+            value={form.uses}
+            onChange={(e) => setForm({ ...form, uses: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            placeholder="هر خط یک مورد استفاده"
+          />
+          <p className="text-xs text-gray-400 mt-1">
+            هر خط را به‌عنوان یک مورد استفاده ثبت کنید.
+          </p>
         </div>
 
         <div>
