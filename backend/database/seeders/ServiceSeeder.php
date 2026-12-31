@@ -346,6 +346,14 @@ class ServiceSeeder extends Seeder
             ],
         ];
 
+        // رکوردهای قدیمی/جایگزین‌شده که دیگر نباید نمایش داده شوند.
+        // «ربات تبدیل صوت به متن (و فیلم به متن)» با رکورد جدیدتر
+        // «ربات تبدیل صوت و فیلم به متن» (لینک تأییدشده تلگرام/بله) جایگزین شده است.
+        $retiredTitles = [
+            'ربات تبدیل صوت به متن (و فیلم به متن)',
+        ];
+        Service::whereIn('title', $retiredTitles)->update(['is_active' => false]);
+
         // Create services (idempotent: updateOrCreate by slug to avoid
         // duplicate-key failures on re-run; also carries the new
         // publish-management fields).
