@@ -680,11 +680,11 @@
   direction: ltr;
 }
 
-/* شماره کارت در پایین-چپ کارت (RTL) — بدون تداخل با فوتر/دکمه‌ها */
+/* شماره کارت در گوشه مخالف دکمه جزئیات (RTL: سمت چپ بالا) — بدون تداخل */
 .services-page .svc-card-num--bottom {
   position: absolute;
-  inset-inline-end: 14px;
-  bottom: 12px;
+  inset-inline-start: 14px;
+  top: 12px;
   z-index: 2;
   color: #6b7383;
   opacity: 0.85;
@@ -782,14 +782,41 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  border: 0;
-  background: none;
-  padding: 4px 0;
+  border: 1.5px solid rgba(var(--svc-gold-rgb), 0.35);
+  background: rgba(var(--svc-gold-rgb), 0.08);
+  border-radius: 999px;
+  padding: 7px 16px;
   font-size: 11px;
   font-weight: 700;
   font-family: inherit;
   text-align: right;
   cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.services-page .svc-card-action:hover,
+.services-page .svc-card-action:focus {
+  border-color: rgba(var(--svc-gold-rgb), 0.65);
+  background: rgba(var(--svc-gold-rgb), 0.15);
+  box-shadow: 0 4px 16px rgba(var(--svc-gold-rgb), 0.12);
+  transform: translateY(-1px);
+}
+
+.services-page .svc-card-action:focus-visible {
+  outline: 2px solid rgba(var(--svc-gold-rgb), 0.8);
+  outline-offset: 2px;
+}
+
+html[data-theme="light"] .services-page .svc-card-action {
+  border-color: rgba(var(--svc-gold-rgb), 0.45);
+  background: rgba(var(--svc-gold-rgb), 0.06);
+}
+
+html[data-theme="light"] .services-page .svc-card-action:hover,
+html[data-theme="light"] .services-page .svc-card-action:focus {
+  border-color: rgba(var(--svc-gold-rgb), 0.75);
+  background: rgba(var(--svc-gold-rgb), 0.12);
+  box-shadow: 0 4px 16px rgba(var(--svc-gold-rgb), 0.15);
 }
 
 .services-page .svc-card-action .icon {
@@ -1868,6 +1895,318 @@ html[data-theme="light"] .services-page .svc-hero-scroll a:hover {
   .services-page .svc-modal-inner h2 {
     font-size: 21px;
   }
+}
+
+/* ── Modal related content (added 2026-12-31) ── */
+.services-page .svc-modal-related {
+  margin: 20px 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(131, 141, 161, 0.14);
+}
+
+.services-page .svc-modal-related h3 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #dfbd86;
+  margin-bottom: 12px;
+}
+
+.services-page .svc-modal-related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.services-page .svc-modal-related-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(147, 162, 187, 0.06);
+  border: 1px solid rgba(147, 162, 187, 0.12);
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.services-page .svc-modal-related-item:hover {
+  background: rgba(var(--svc-gold-rgb), 0.08);
+  border-color: rgba(var(--svc-gold-rgb), 0.25);
+  transform: translateX(-2px);
+}
+
+.services-page .svc-modal-related-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #c5ccd9;
+  flex: 1;
+  text-align: right;
+}
+
+.services-page .svc-modal-related-date {
+  font-size: 10px;
+  color: #7a8494;
+  direction: ltr;
+  margin-right: 8px;
+}
+
+.services-page .svc-modal-related-more {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 11px;
+  color: #dfbd86;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+
+.services-page .svc-modal-related-more:hover {
+  color: #f3d08c;
+}
+
+/* ── Service Detail Page (added 2026-12-31) ── */
+.services-page .svc-detail-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.services-page .svc-detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 40px;
+  padding-bottom: 30px;
+  border-bottom: 1px solid rgba(131, 141, 161, 0.14);
+}
+
+.services-page .svc-detail-icon {
+  flex-shrink: 0;
+  width: 80px;
+  height: 80px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: rgba(var(--svc-gold-rgb), 0.08);
+  border: 1px solid rgba(var(--svc-gold-rgb), 0.2);
+}
+
+.services-page .svc-detail-icon .icon {
+  width: 40px;
+  height: 40px;
+  color: #dfbd86;
+}
+
+.services-page .svc-detail-title-group {
+  flex: 1;
+}
+
+.services-page .svc-detail-title {
+  font-size: 28px;
+  font-weight: 800;
+  color: #f8f7f5;
+  margin: 0 0 8px;
+  line-height: 1.3;
+}
+
+.services-page .svc-detail-en {
+  font-size: 12px;
+  font-weight: 600;
+  color: #777f8e;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+.services-page .svc-detail-category {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--svc-gold);
+  padding: 4px 12px;
+  border: 1px solid rgba(var(--svc-gold-rgb), 0.17);
+  background: rgba(var(--svc-gold-rgb), 0.065);
+  border-radius: 999px;
+  margin-right: 8px;
+}
+
+.services-page .svc-detail-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1a1f2b;
+  background: linear-gradient(112deg, #f3d08c 0%, #d3a159 100%);
+  box-shadow: 0 4px 12px rgba(213, 155, 68, 0.25);
+}
+
+.services-page .svc-detail-badge.is-private {
+  color: #f3d7d7;
+  background: linear-gradient(112deg, #6b3a3a 0%, #4a2a2a 100%);
+}
+
+.services-page .svc-detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.services-page .svc-detail-section h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8f7f5;
+  margin-bottom: 16px;
+}
+
+.services-page .svc-detail-section p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: #a0a8b7;
+  margin: 0;
+}
+
+.services-page .svc-detail-uses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.services-page .svc-detail-uses li {
+  font-size: 13px;
+  color: #c5ccd9;
+  padding: 10px 16px;
+  background: rgba(147, 162, 187, 0.06);
+  border-radius: 8px;
+  border-right: 3px solid rgba(var(--svc-gold-rgb), 0.3);
+}
+
+.services-page .svc-detail-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.services-page .svc-detail-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(var(--svc-gold-rgb), 0.06);
+  border: 1px solid rgba(var(--svc-gold-rgb), 0.15);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.services-page .svc-detail-notice .icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: #dfbd86;
+}
+
+.services-page .svc-detail-notice span {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #c5ccd9;
+}
+
+.services-page .svc-detail-related {
+  display: grid;
+  gap: 16px;
+}
+
+.services-page .svc-related-card {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background: rgba(147, 162, 187, 0.06);
+  border: 1px solid rgba(147, 162, 187, 0.12);
+  border-radius: 12px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.services-page .svc-related-card:hover {
+  background: rgba(var(--svc-gold-rgb), 0.08);
+  border-color: rgba(var(--svc-gold-rgb), 0.25);
+  transform: translateY(-2px);
+}
+
+.services-page .svc-related-image {
+  flex-shrink: 0;
+  width: 100px;
+  height: 70px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.services-page .svc-related-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.services-page .svc-related-content {
+  flex: 1;
+}
+
+.services-page .svc-related-content h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8f7f5;
+  margin: 0 0 8px;
+}
+
+.services-page .svc-related-content p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #a0a8b7;
+  margin: 0 0 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.services-page .svc-related-content time {
+  font-size: 11px;
+  color: #7a8494;
+  direction: ltr;
+}
+
+.services-page .svc-detail-footer {
+  margin-top: 40px;
+  padding-top: 30px;
+  border-top: 1px solid rgba(131, 141, 161, 0.14);
+  text-align: center;
+}
+
+html[data-theme="light"] .services-page .svc-detail-title {
+  color: #1a1f2b;
+}
+
+html[data-theme="light"] .services-page .svc-detail-section h2 {
+  color: #1a1f2b;
+}
+
+html[data-theme="light"] .services-page .svc-detail-section p {
+  color: #5f6571;
+}
+
+html[data-theme="light"] .services-page .svc-detail-uses li {
+  color: #3a4150;
+  background: rgba(147, 162, 187, 0.08);
+}
+
+html[data-theme="light"] .services-page .svc-related-card {
+  background: rgba(147, 162, 187, 0.08);
+}
+
+html[data-theme="light"] .services-page .svc-related-content h3 {
+  color: #1a1f2b;
 }
 
 @media (prefers-reduced-motion: reduce) {

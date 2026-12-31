@@ -23,8 +23,12 @@ class PublicServiceController extends Controller
         // scheduled published_at date and the notify-me CTA. The ServiceResource
         // exposes is_published/published_at/access_mode; links of unpublished
         // services are hidden for privacy (see below).
+        // Eager load related contents for displaying in quick modal (max 3)
         $services = Service::active()
             ->ordered()
+            ->with(['contents' => function ($query) {
+                $query->select('contents.id', 'contents.title', 'contents.slug', 'contents.excerpt', 'contents.cover_image', 'contents.published_at', 'service_content_links.relation_type', 'service_content_links.sort_order');
+            }])
             ->get()
             ->map(function (Service $service) {
                 if (! $service->is_published) {

@@ -7,7 +7,7 @@ import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { showToast } from "@/components/Toast";
 import IconPickerModal from "@/components/IconPickerModal";
-import { Search } from "lucide-react";
+import { Search, X, Plus, ChevronUp, ChevronDown, Trash2 } from "lucide-react";
 
 interface Service {
   id: number;
@@ -27,6 +27,34 @@ interface Service {
   published_at: string | null;
   access_mode: string | null;
 }
+
+interface ContentLink {
+  id: number;
+  sort_order: number;
+  relation_type: string;
+  content: {
+    id: number;
+    title: string;
+    slug: string;
+    excerpt: string | null;
+    cover_image: string | null;
+    published_at: string | null;
+  };
+}
+
+interface ContentResult {
+  id: number;
+  title: string;
+  slug: string;
+  status: string;
+}
+
+const relationTypeOptions = [
+  { value: "related", label: "مرتبط" },
+  { value: "tutorial", label: "آموزش" },
+  { value: "documentation", label: "مستندات" },
+  { value: "announcement", label: "اطلاعیه" },
+];
 
 const categoryOptions = [
   { value: "model", label: "مدل" },
@@ -51,6 +79,15 @@ export default function EditServicePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+
+  // حالت مدیریت محتوای مرتبط
+  const [contentLinks, setContentLinks] = useState<ContentLink[]>([]);
+  const [linksLoading, setLinksLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<ContentResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [attachRelationType, setAttachRelationType] = useState("related");
 
   const [form, setForm] = useState({
     title: "",
@@ -103,7 +140,98 @@ export default function EditServicePage() {
         showToast("error", getErrorMessage(err));
         router.push("/dashboard/services");
       });
+
+    // بارگذاری محتوای مرتبط سرویس
+    fetchContentLinks();
   }, [id, router]);
+
+  const fetchContentLinks = () => {
+    if (id === "new") return;
+    setLinksLoading(true);
+    api
+      .get(`/services/${id}/content-links`)
+      .then((res) => {
+        setContentLinks(res.data.data || []);
+        setLinksLoading(false);
+      })
+      .catch(() => setLinksLoading(false));
+  };
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    if (query.trim().length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    setSearching(true);
+    api
+      .get("/contents", { params: { search: query.trim(), per_page: 10 } })
+      .then((res) => {
+        const items = res.data?.data || [];
+        // حذف مواردی که قبلاً متصل هستند
+        const linkedIds = new Set(contentLinks.map((l) => l.content.id));
+        setSearchResults(items.filter((c: ContentResult) => !linkedIds.has(c.id)));
+        setSearching(false);
+      })
+      .catch(() => setSearching(false));
+  };
+
+  const handleAttach = async (contentId: number) => {
+    try {
+      await api.post(`/services/${id}/content-links`, {
+        content_id: contentId,
+        sort_order: contentLinks.length,
+        relation_type: attachRelationType,
+      });
+      showToast("success", "محتوا با موفقیت متصل شد.");
+      setSearchResults((prev) => prev.filter((c) => c.id !== contentId));
+      fetchContentLinks();
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    }
+  };
+
+  const handleDetach = async (linkId: number) => {
+    try {
+      await api.delete(`/services/${id}/content-links/${linkId}`);
+      showToast("success", "اتصال محتوا حذف شد.");
+      fetchContentLinks();
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    }
+  };
+
+  const handleRelationTypeChange = async (link: ContentLink, newType: string) => {
+    try {
+      await api.put(`/services/${id}/content-links/${link.id}`, {
+        relation_type: newType,
+      });
+      setContentLinks((prev) =>
+        prev.map((l) => (l.id === link.id ? { ...l, relation_type: newType } : l))
+      );
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    }
+  };
+
+  const moveLink = async (index: number, direction: "up" | "down") => {
+    const newLinks = [...contentLinks];
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= newLinks.length) return;
+    [newLinks[index], newLinks[targetIndex]] = [newLinks[targetIndex], newLinks[index]];
+    setContentLinks(newLinks);
+    try {
+      await api.post(
+        `/services/${id}/content-links/reorder`,
+        {
+          links: newLinks.map((l, i) => ({ id: l.id, sort_order: i })),
+        }
+      );
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+      fetchContentLinks();
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -456,6 +584,144 @@ export default function EditServicePage() {
           </Link>
         </div>
       </form>
+
+      {/* Content Links Management Panel */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white">محتوای مرتبط</h2>
+          <button
+            onClick={() => setAttachOpen(!attachOpen)}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+          >
+            <Plus size={16} />
+            افزودن محتوا
+          </button>
+        </div>
+
+        {attachOpen && (
+          <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 space-y-3 border border-gray-200 dark:border-gray-700">
+            <div className="flex items-center gap-3">
+              <select
+                value={attachRelationType}
+                onChange={(e) => setAttachRelationType(e.target.value)}
+                className="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                {relationTypeOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="relative">
+              <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (e.target.value.length >= 2) {
+                    handleSearch(e.target.value);
+                  } else {
+                    setSearchResults([]);
+                  }
+                }}
+                placeholder="جستجوی محتوا برای افزودن..."
+                className="w-full pr-10 pl-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            {searching && (
+              <p className="text-sm text-gray-500">در حال جستجو...</p>
+            )}
+            {searchResults.length > 0 && (
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {searchResults.map((result) => (
+                  <div
+                    key={result.id}
+                    className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-600"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{result.title}</p>
+                      <p className="text-xs text-gray-500">{result.status === "published" ? "منتشر شده" : result.status}</p>
+                    </div>
+                    <button
+                      onClick={() => handleAttach(result.id)}
+                      className="px-3 py-1 bg-green-600 text-white rounded text-xs font-medium hover:bg-green-700 transition-colors"
+                    >
+                      افزودن
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {searchQuery.length >= 2 && !searching && searchResults.length === 0 && (
+              <p className="text-sm text-gray-500">محتوایی یافت نشد یا همگی متصل هستند.</p>
+            )}
+          </div>
+        )}
+
+        {linksLoading ? (
+          <p className="text-sm text-gray-500 text-center py-4">در حال بارگذاری...</p>
+        ) : contentLinks.length === 0 ? (
+          <p className="text-sm text-gray-500 text-center py-4">هیچ محتوای مرتبطی اضافه نشده است.</p>
+        ) : (
+          <div className="space-y-2">
+            {contentLinks.map((link, index) => (
+              <div
+                key={link.id}
+                className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700"
+              >
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <div className="flex flex-col gap-0.5">
+                    <button
+                      onClick={() => moveLink(index, "up")}
+                      disabled={index === 0}
+                      className="p-0.5 text-gray-400 hover:text-gray-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                      title="انتقال به بالا"
+                    >
+                      <ChevronUp size={14} />
+                    </button>
+                    <button
+                      onClick={() => moveLink(index, "down")}
+                      disabled={index === contentLinks.length - 1}
+                      className="p-0.5 text-gray-400 hover:text-gray-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                      title="انتقال به پایین"
+                    >
+                      <ChevronDown size={14} />
+                    </button>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                      {link.content.title}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate">/{link.content.slug}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={link.relation_type}
+                    onChange={(e) => handleRelationTypeChange(link, e.target.value)}
+                    className="px-2 py-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs focus:ring-1 focus:ring-blue-500"
+                  >
+                    {relationTypeOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => handleDetach(link.id)}
+                    className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                    title="حذف ارتباط"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <IconPickerModal
         open={iconPickerOpen}

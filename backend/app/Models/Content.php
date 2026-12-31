@@ -106,6 +106,24 @@ class Content extends Model
     }
 
     /**
+     * Get the services associated with this content.
+     */
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class, 'service_content_links')
+            ->withPivot(['sort_order', 'relation_type'])
+            ->orderByPivot('sort_order');
+    }
+
+    /**
+     * Get the service links for this content.
+     */
+    public function serviceLinks(): HasMany
+    {
+        return $this->hasMany(ServiceContentLink::class);
+    }
+
+    /**
      * فقط محتواهای منتشر شده
      */
     public function scopePublished($query)

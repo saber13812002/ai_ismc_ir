@@ -87,7 +87,9 @@ class ServiceController extends Controller
     public function show(string $slug): JsonResponse
     {
         $column = ctype_digit($slug) ? 'id' : 'slug';
-        $service = Service::where($column, $slug)->firstOrFail();
+        $service = Service::with(['contents' => function ($query) {
+            $query->select('contents.id', 'contents.title', 'contents.slug', 'contents.excerpt', 'contents.cover_image', 'contents.published_at', 'service_content_links.relation_type', 'service_content_links.sort_order');
+        }])->where($column, $slug)->firstOrFail();
 
         return response()->json([
             'data' => new ServiceResource($service),

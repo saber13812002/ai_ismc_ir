@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Service extends Model
 {
@@ -70,5 +71,23 @@ class Service extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order');
+    }
+
+    /**
+     * Get the contents associated with the service.
+     */
+    public function contents(): BelongsToMany
+    {
+        return $this->belongsToMany(Content::class, 'service_content_links')
+            ->withPivot(['sort_order', 'relation_type'])
+            ->orderByPivot('sort_order');
+    }
+
+    /**
+     * Get the content links for the service.
+     */
+    public function contentLinks(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ServiceContentLink::class);
     }
 }

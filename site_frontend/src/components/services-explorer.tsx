@@ -19,6 +19,16 @@ export type ExplorerService = {
   is_published?: boolean;
   published_at?: string | null;
   access_mode?: string | null;
+  /** Related content articles/news (added 2026-12-31) */
+  related_contents?: Array<{
+    id: number;
+    title: string;
+    slug: string;
+    excerpt?: string | null;
+    cover_image?: string | null;
+    published_at?: string | null;
+    relation_type?: string;
+  }>;
 };
 
 const FILTERS: Array<{ key: string; label: string }> = [
@@ -329,6 +339,33 @@ export function ServicesExplorer({ services }: { services: ExplorerService[] }) 
                     ))}
                   </ul>
                 </>
+              )}
+              {/* Related Content - Show max 3 articles in modal */}
+              {selected.related_contents && selected.related_contents.length > 0 && (
+                <div className="svc-modal-related">
+                  <h3>اخبار و مقالات مرتبط</h3>
+                  <div className="svc-modal-related-list">
+                    {selected.related_contents.slice(0, 3).map((content) => (
+                      <a
+                        key={content.id}
+                        href={`/articles/${content.slug}`}
+                        className="svc-modal-related-item"
+                      >
+                        <span className="svc-modal-related-title">{content.title}</span>
+                        {content.published_at && (
+                          <time className="svc-modal-related-date" dateTime={content.published_at}>
+                            {new Date(content.published_at).toLocaleDateString("fa-IR")}
+                          </time>
+                        )}
+                      </a>
+                    ))}
+                  </div>
+                  {selected.related_contents.length > 3 && (
+                    <a href={`/services/${selected.slug}`} className="svc-modal-related-more">
+                      مشاهده همه مقالات مرتبط →
+                    </a>
+                  )}
+                </div>
               )}
               <div className="svc-modal-foot">
                 {selected.link ? (

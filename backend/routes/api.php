@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\PublicController;
 use App\Http\Controllers\Api\PublicServiceController;
 use App\Http\Controllers\Api\SecuritySettingController;
 use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\ServiceContentLinkController;
 use App\Http\Controllers\Api\ServiceSectionController;
 use App\Http\Controllers\Api\SiteSettingController;
 use App\Http\Controllers\Api\TagController;
@@ -235,6 +236,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:مدیر')->group(function () {
         Route::apiResource('services', ServiceController::class);
         Route::post('services/reorder', [ServiceController::class, 'reorder']);
+        
+        // مدیریت اتصالات محتوا به خدمات - فقط مدیر
+        Route::get('services/{serviceId}/content-links', [ServiceContentLinkController::class, 'index']);
+        Route::post('services/{serviceId}/content-links', [ServiceContentLinkController::class, 'store']);
+        Route::put('services/{serviceId}/content-links/{linkId}', [ServiceContentLinkController::class, 'update']);
+        Route::patch('services/{serviceId}/content-links/{linkId}', [ServiceContentLinkController::class, 'update']);
+        Route::delete('services/{serviceId}/content-links/{linkId}', [ServiceContentLinkController::class, 'destroy']);
+        Route::post('services/{serviceId}/content-links/reorder', [ServiceContentLinkController::class, 'reorder']);
     });
 
     // مدیریت بخش‌های خدمات - فقط مدیر
