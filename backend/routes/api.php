@@ -1,4 +1,4 @@
-<?php
+?php
 
 use App\Http\Controllers\Api\AiProviderController;
 use App\Http\Controllers\Api\AuthController;
@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ContentSuggestionController;
 use App\Http\Controllers\Api\MenuItemController;
 use App\Http\Controllers\Api\PublicCommentController;
 use App\Http\Controllers\Api\PublicController;
+use App\Http\Controllers\Api\NewsletterController;
 use App\Http\Controllers\Api\PublicServiceController;
 use App\Http\Controllers\Api\SecuritySettingController;
 use App\Http\Controllers\Api\ServiceController;
@@ -82,6 +83,9 @@ Route::prefix('public')->group(function () {
     Route::get('short-link/{id}', [PublicController::class, 'shortLink']);
     Route::get('daily-pick', [PublicController::class, 'dailyPick']);
     Route::get('contents/{slug}/related-articles', [PublicController::class, 'relatedArticles']);
+
+    // Newsleter subscription (public)
+    Route::post('newsletter/subscribe', [NewsletterController::class, 'subscribe']);
 });
 
 // Public v1 contract for external consumers; preserves existing /public routes.
@@ -168,6 +172,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('comments/approve-all', [CommentController::class, 'approveAll']);
         Route::post('comments/reject-all', [CommentController::class, 'rejectAll']);
         Route::get('analytics', [PublicController::class, 'analytics']);
+
+        // Newsleter management - admin only
+        Route::get('newsletter-subscribers', [NewsletterController::class, 'index']);
+        Route::get('newsletter-subscribers/export', [NewsletterController::class, 'export']);
+        Route::patch('newsletter-subscribers/{id}', [NewsletterController::class, 'update']);
+        Route::delete('newsletter-subscribers/{id}', [NewsletterController::class, 'destroy']);
+        Route::post('newsletter-subscribers/bulk-delete', [NewsletterController::class, 'bulkDestroy']);
+
+        // Article reaction stats - admin only
+        Route::get('article-reactions/stats', [\App\Http\Controllers\Api\ArticleReactionController::class, 'stats']);
     });
 
     // مدیریت منوها - مدیر/ویراستار

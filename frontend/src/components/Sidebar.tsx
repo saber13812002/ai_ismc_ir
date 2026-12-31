@@ -25,6 +25,8 @@ import {
   Trash2,
   Brain,
   Lightbulb,
+  Mail,
+  BarChart3,
   type LucideIcon,
 } from "lucide-react";
 
@@ -42,6 +44,8 @@ const navItems: { href: string; label: string; icon: LucideIcon; roles: string[]
   { href: "/dashboard/security", label: "تنظیمات امنیتی", icon: Shield, roles: ["مدیر"], shortcut: "Alt+9" },
   { href: "/dashboard/ai-settings", label: "تنظیمات هوش مصنوعی", icon: Brain, roles: ["مدیر"], shortcut: "" },
   { href: "/dashboard/content-suggestions", label: "پیشنهادهای محتوا", icon: Lightbulb, roles: ["مدیر", "ویراستار"], shortcut: "" },
+  { href: "/dashboard/newsletter", label: "خبرنامه", icon: Mail, roles: ["مدیر"], shortcut: "" },
+  { href: "/dashboard/article-reactions", label: "آمار واکنش‌ها", icon: BarChart3, roles: ["مدیر"], shortcut: "" },
   { href: "/dashboard/recycle-bin", label: "سطل بازیافت", icon: Trash2, roles: ["مدیر", "ویراستار"], shortcut: "" },
   { href: "/dashboard/profile", label: "پروفایل", icon: User, roles: ["مدیر", "ویراستار", "نویسنده"], shortcut: "" },
 ];

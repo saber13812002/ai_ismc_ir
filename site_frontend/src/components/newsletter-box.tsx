@@ -22,13 +22,22 @@ export function NewsletterBox({ siteName }: { siteName?: string }) {
     setErrorMessage("");
 
     try {
-      // Client-side simulation or API binding
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || "/api";
+      const res = await fetch(`${apiBase}/public/newsletter/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || "خطایی در عضویت رخ داد.");
+      }
       setStatus("success");
       setEmail("");
-    } catch {
+    } catch (err: unknown) {
       setStatus("error");
-      setErrorMessage("خطایی رخ داد. لطفاً دوباره تلاش کنید.");
+      const message = err instanceof Error ? err.message : "خطایی رخ داد. لطفاً دوباره تلاش کنید.";
+      setErrorMessage(message);
     }
   };
 
