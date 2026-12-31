@@ -6,6 +6,8 @@ import Link from "next/link";
 import api from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { showToast } from "@/components/Toast";
+import IconPickerModal from "@/components/IconPickerModal";
+import { Search } from "lucide-react";
 
 interface Service {
   id: number;
@@ -45,6 +47,7 @@ export default function EditServicePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -313,13 +316,23 @@ export default function EditServicePage() {
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
             آیکون
           </label>
-          <input
-            type="text"
-            value={form.icon}
-            onChange={(e) => setForm({ ...form, icon: e.target.value })}
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            placeholder="نام آیکون یا ایموجی"
-          />
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={form.icon}
+              onChange={(e) => setForm({ ...form, icon: e.target.value })}
+              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+              placeholder="نام آیکون یا ایموجی"
+            />
+            <button
+              type="button"
+              onClick={() => setIconPickerOpen(true)}
+              className="px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm hover:bg-gray-200 dark:hover:bg-gray-600 flex items-center gap-2"
+            >
+              <Search className="w-4 h-4" />
+              انتخاب آیکون
+            </button>
+          </div>
           <p className="text-xs text-gray-400 mt-1">
             می‌توانید از نام آیکون‌های Lucide یا ایموجی استفاده کنید
           </p>
@@ -374,6 +387,16 @@ export default function EditServicePage() {
           </Link>
         </div>
       </form>
+
+      <IconPickerModal
+        open={iconPickerOpen}
+        onClose={() => setIconPickerOpen(false)}
+        onSelect={(iconName) => {
+          setForm({ ...form, icon: iconName });
+          setIconPickerOpen(false);
+        }}
+        currentIcon={form.icon}
+      />
     </div>
   );
 }
