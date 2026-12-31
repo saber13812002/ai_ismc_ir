@@ -680,11 +680,12 @@
   direction: ltr;
 }
 
-/* شماره کارت در گوشه مخالف دکمه جزئیات (RTL: سمت چپ بالا) — بدون تداخل */
+/* شماره کارت در گوشه پایین-چپ (RTL) — فیکس با left/bottom، بدون inset-inline */
 .services-page .svc-card-num--bottom {
   position: absolute;
-  inset-inline-start: 14px;
-  top: 12px;
+  bottom: 12px;
+  left: 14px;
+  right: auto;
   z-index: 2;
   color: #6b7383;
   opacity: 0.85;

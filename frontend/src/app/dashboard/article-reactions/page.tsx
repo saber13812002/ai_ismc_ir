@@ -63,9 +63,9 @@ export default function ArticleReactionsPage() {
       params.set("page", String(page));
 
       const res = await api.get(`/article-reactions/stats?${params.toString()}`);
-      setArticles(res.data.data || []);
+      setArticles(res.data.data?.data || []);
       setOverall(res.data.overall || null);
-      setMeta(res.data);
+      setMeta(res.data.data || null);
     } catch (err) {
       showToast("error", getErrorMessage(err));
     } finally {

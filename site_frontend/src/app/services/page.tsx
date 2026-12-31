@@ -41,7 +41,7 @@ const API_BASE = process.env.SITE_API_URL || "http://localhost:8000/api/v1";
 const EN_TITLE_FALLBACK: Record<string, string> = {
   "پایپ‌لاین فاین‌تیون": "FINE-TUNING PIPELINE",
   "پایپ‌لاین بنچمارک": "BENCHMARK PIPELINE",
-  "تبدیل گفتار به متن": "ASR · SPEECH TO TEXT",
+  "سرویس تبدیل صوت به متن (ASR)": "ASR · SPEECH TO TEXT",
   "استخراج متن از تصویر": "OCR · DOCUMENT INTELLIGENCE",
   "سامانه ارزیابی و بنچمارک RAG": "RAG BENCHMARK PLATFORM",
   "مرکز مدل‌های زبانی": "LLMHUB · MODEL WORKSPACE",
